@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- The markup build (`RecursiveAI.OneUI.targets`: the `.html` and `.css` component items) is packed under `buildTransitive/` instead of `build/`, so a project that references only a package built on OneUI gets it, and the generator, without referencing OneUI itself.
+
 ### Changed (API)
 
 - `UiKit.SetTreeClipboard(UiTree, IClipboard)` is public. A host calls it once per tree to connect text fields to the system clipboard; a second call replaces the first (it used to throw) and a null argument throws `ArgumentNullException`.

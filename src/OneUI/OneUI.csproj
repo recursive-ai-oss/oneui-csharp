@@ -26,7 +26,8 @@
   <ItemGroup>
     <!-- The markup compiler ships inside this package as an analyzer; consumers get it with the package. It is built first but never referenced as a library. -->
     <ProjectReference Include="../OneUI.Generators/OneUI.Generators.csproj" ReferenceOutputAssembly="false" OutputItemType="None" PrivateAssets="all" />
-    <None Include="build/RecursiveAI.OneUI.targets" Pack="true" PackagePath="build/" />
+    <!-- buildTransitive reaches projects that only reference a package depending on this one (OneApp, OneApp.Kit); direct references get it too. -->
+    <None Include="build/RecursiveAI.OneUI.targets" Pack="true" PackagePath="buildTransitive/" />
   </ItemGroup>
 
   <Target Name="PackGenerator" AfterTargets="Build" BeforeTargets="_GetPackageFiles">
