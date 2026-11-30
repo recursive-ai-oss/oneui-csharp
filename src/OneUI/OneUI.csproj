@@ -10,7 +10,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageTags>ui;components;markup;source-generator;layout;flexbox;css;nativeaot;trimmable</PackageTags>
+    <PackageTags>ui;ui-framework;components;html;css;markup;source-generator;flexbox;layout;desktop;wasm;nativeaot;trimmable</PackageTags>
     <PackageReleaseNotes>See CHANGELOG.md in the repository.</PackageReleaseNotes>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
