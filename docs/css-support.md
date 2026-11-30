@@ -24,5 +24,5 @@ grammar for, and each property's grammar from OneHtml's specification-derived pr
 
 SVG presentation properties (`fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, the `*-opacity` properties and the
 rest the SVG renderer reads from the cascade) are accepted, so icons can be coloured from a stylesheet, `currentColor` included. The table
-is not per element: the same properties pass on HTML elements, where they have no effect. `color-rendering` (not in OneHtml's table),
-`cursor`, `text-overflow`, `scrollbar-width` and `scrollbar-color` (not applied by the pinned engine) are still `OUI0101`.
+is not per element: the same properties pass on HTML elements, where they have no effect. `color-rendering` (not in OneHtml's table) is
+still `OUI0101`. `cursor`, `text-overflow`, `scrollbar-width`, `scrollbar-color` and `scrollbar-gutter` are accepted: the pinned engine applies them.

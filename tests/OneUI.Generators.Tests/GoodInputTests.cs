@@ -93,11 +93,13 @@ public class GoodInputTests
         Gen.Result bad = Gen.Run("public partial class Comp { }", "<p class=\"a\">x</p>", ".a { stroke-linecap: sharp; }");
         Assert.Contains(bad.Diagnostics, d => d.Id == "OUI0102");
 
-        // Not applied by the engine at this pin: still rejected.
-        foreach (string p in new[] { "cursor", "text-overflow", "scrollbar-width", "scrollbar-color", "color-rendering" })
+        // The engine applies these; a property it does not know is still rejected.
+        foreach (string p in new[] { "cursor", "text-overflow", "scrollbar-width", "scrollbar-color", "scrollbar-gutter" })
         {
-            Assert.False(OneUI.Generators.Css.CssSupport.IsSupported(p), p);
+            Assert.True(OneUI.Generators.Css.CssSupport.IsSupported(p), p);
         }
+
+        Assert.False(OneUI.Generators.Css.CssSupport.IsSupported("color-rendering"));
     }
 
     [Fact]
