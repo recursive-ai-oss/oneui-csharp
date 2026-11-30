@@ -11,7 +11,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - `SelectorSyntaxException` and `UiStyleException` derive from `FormatException` (they were `Exception`), and `UiStyleException` is sealed.
 - Documentation comments, README and PACKAGE.md describe OneUI as an application UI library; examples in them are checked by tests.
 
-
 ### Added
 
 - CSS table regenerated from OneHtml 1.7.0-preview.2 and OneRender 1.5.0-preview.2. The engine's SVG renderer now takes presentation properties from the page cascade, so these pass instead of `OUI0101`: `fill`, `fill-opacity`, `fill-rule`, `clip-rule`, `stroke`, `stroke-width`, `stroke-opacity`, `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`, `stroke-dashoffset`, `paint-order`, `vector-effect`, `shape-rendering`, `text-rendering`, `text-anchor`, `dominant-baseline`, `writing-mode`, `color-interpolation`, `flood-color`, `flood-opacity`, `lighting-color`, `stop-color`, `stop-opacity`, `marker-start`, `marker-mid`, `marker-end`, `font-variant`. Keyword values of nine of them are checked (`OUI0102`). `cursor`, `text-overflow`, `scrollbar-width`, `scrollbar-color` and `color-rendering` stay rejected.
@@ -21,7 +20,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - `ElementRef`, the `ref="{Member}"` markup attribute (`OUI0070`) and `ElementRef.Focus()`; change-set protocol version 2 adds `ChangeKind.Focus` and `ChangeKind.CreateElementNS` (existing kinds unchanged). The reference document tracks `ActiveElement` per the HTML focus rules, raises focus events, moves focus on Tab and implements label, Enter and Space activation for `Click` and `Press`.
 - Inline `<svg>` in templates (shapes, gradients, clip paths and masks; presentation attributes; bound attributes) created in the SVG namespace.
 - Generated members carry `<inheritdoc />`, so a library with `GenerateDocumentationFile` needs no `NoWarn`.
-
 - The retained UI tree with its C# builder, CSS-model styling, flexbox layout, display-list painting, input routing, inspection and tweens, and the base kit of themed controls.
 - Markup components: a template (`.html`), an optional scoped stylesheet (`.css`) and a partial class, compiled by a source generator that ships in the package into create code and fine-grained update code, with every binding, event, element, attribute and CSS property checked at build time (`OUI` diagnostics).
 - The change-set protocol that every document backend consumes, and a reference document with selector queries and event dispatch for tests and the harness. See `docs/markup.md`, `docs/change-sets.md`, `docs/diagnostics.md`, `docs/css-support.md`.
