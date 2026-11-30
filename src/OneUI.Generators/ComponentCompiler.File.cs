@@ -78,7 +78,9 @@ internal sealed partial class ComponentCompiler
         sb.Append("    private static readonly string[] __stateNames = new string[] { ");
         sb.Append(string.Join(", ", _state.Select(s => Lit(s.Name))));
         sb.Append(" };\n");
+        sb.Append("    /// <inheritdoc />\n");
         sb.Append("    public override global::System.Collections.Generic.IReadOnlyList<string> StateNames => __stateNames;\n");
+        sb.Append("    /// <inheritdoc />\n");
         sb.Append("    public override bool TryGetState(string name, out object? value)\n    {\n");
         if (_state.Count > 0)
         {
@@ -100,6 +102,7 @@ internal sealed partial class ComponentCompiler
         buildOffset = sb.Length;
         if (stub)
         {
+            sb.Append("    /// <inheritdoc />\n");
             sb.Append("    protected override void Build(").Append(Ns).Append(".Scope __s0, int __p0, int __b0)\n    {\n    }\n");
         }
         else

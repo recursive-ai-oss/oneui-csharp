@@ -1,0 +1,8 @@
+<div id="wrap" on:focusin='{Note(e, "wrap")}' on:focusout='{Note(e, "wrap")}'>
+  <input id="a" on:focus='{Note(e, "a")}' on:blur='{Note(e, "a")}' on:focusin='{Note(e, "a")}' on:focusout='{Note(e, "a")}' />
+  <input id="b" ref="{Second}" on:focus='{Note(e, "b")}' on:blur='{Note(e, "b")}' on:focusin='{Note(e, "b")}' on:focusout='{Note(e, "b")}' />
+  <input id="off" disabled ref="{Hidden}" />
+  <div id="plain">not focusable</div>
+  <div id="stop" tabindex="0">tab stop</div>
+  <template if="{Show}"><input id="c" /></template>
+</div>

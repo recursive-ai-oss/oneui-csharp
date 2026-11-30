@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>OneUI.TestLibrary</RootNamespace>
+    <!-- A component library as a kit author writes one: documentation on, warnings as errors, no NoWarn. The generated members must not need any. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/OneUI/OneUI.csproj" />
+    <ProjectReference Include="../../src/OneUI.Generators/OneUI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="../../src/OneUI/build/RecursiveAI.OneUI.targets" />
+
+</Project>

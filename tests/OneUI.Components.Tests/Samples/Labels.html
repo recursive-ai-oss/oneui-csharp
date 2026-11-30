@@ -1,0 +1,10 @@
+<form>
+  <label id="l" for="cb">Agree</label>
+  <input id="cb" type="checkbox" bind:checked="Agree" />
+  <label id="wrap"><span id="inner">Wrapped</span><input id="cb2" type="checkbox" bind:checked="Wrapped" /></label>
+  <label id="lockedLabel" for="locked">Locked</label>
+  <input id="locked" type="checkbox" disabled="{Locked}" />
+  <button id="b" on:click="{Presses++}">Press</button>
+  <button id="swallow" on:keydown="{e.PreventDefault()}" on:click="{Presses += 100}">Swallow</button>
+  <p id="out">{Agree}/{Wrapped}/{Presses}</p>
+</form>

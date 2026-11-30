@@ -50,6 +50,21 @@ public enum ChangeKind : byte
 
     /// <summary>Adds a style sheet that applies to the whole document. <c>Name</c> = a key that identifies it (the same key is added once), <c>Value</c> = the CSS text.</summary>
     AddStyleSheet,
+
+    /// <summary>
+    /// Creates a detached element in an XML namespace (protocol version 2). <c>Node</c> = new id, <c>Name</c> = the local name with its case kept
+    /// (<c>linearGradient</c>), <c>Value</c> = the namespace URI (<see cref="ChangeSetProtocol.SvgNamespace"/> for inline SVG). A DOM
+    /// backend calls <c>createElementNS(Value, Name)</c>. Attributes, classes, styles and listeners on it use the ordinary kinds, with
+    /// attribute names exactly as given (<c>viewBox</c>, <c>stroke-width</c>).
+    /// </summary>
+    CreateElementNS,
+
+    /// <summary>
+    /// Moves keyboard focus to an element (protocol version 2), as the DOM's <c>element.focus()</c> does: if the element is not a
+    /// focusable area, or is disabled or detached, nothing happens. <c>Node</c> = the element. The backend raises
+    /// <c>blur</c>, <c>focusout</c>, <c>focus</c> and <c>focusin</c> and reports them back through <see cref="UiContext.Dispatch"/>.
+    /// </summary>
+    Focus,
 }
 
 /// <summary>
@@ -92,9 +107,16 @@ public static class ChangeSetProtocol
 {
     /// <summary>
     /// The protocol version, incremented when a <see cref="ChangeKind"/> is added, removed or changes meaning. Backends refuse a
-    /// version they do not know. Version 1 is the first.
+    /// version they do not know. Version 1 is the first; version 2 adds <see cref="ChangeKind.CreateElementNS"/> and <see cref="ChangeKind.Focus"/>
+    /// and changes nothing else.
     /// </summary>
-    public const int Version = 1;
+    public const int Version = 2;
+
+    /// <summary>The XML namespace of SVG elements, carried by <see cref="ChangeKind.CreateElementNS"/>.</summary>
+    public const string SvgNamespace = "http://www.w3.org/2000/svg";
+
+    /// <summary>The XML namespace of HTML elements, the one <see cref="ChangeKind.CreateElement"/> creates in.</summary>
+    public const string HtmlNamespace = "http://www.w3.org/1999/xhtml";
 
     /// <summary>The id of the container node the backend owns; top-level components are inserted into it.</summary>
     public const int RootNode = 1;

@@ -1,0 +1,9 @@
+<div>
+  <div role="tablist" id="tabs">
+    <button id="t0" ref="{First}" role="tab" tabindex="{Selected == 0 ? 0 : -1}" on:click="{Pick(0)}" on:keydown="Key">One</button>
+    <button id="t1" ref="{Second}" role="tab" tabindex="{Selected == 1 ? 0 : -1}" on:click="{Pick(1)}" on:keydown="Key">Two</button>
+    <button id="t2" ref="{Third}" role="tab" tabindex="{Selected == 2 ? 0 : -1}" on:click="{Pick(2)}" on:keydown="Key">Three</button>
+  </div>
+  <button id="open" ref="{Opener}" on:click="Open">Open</button>
+  <template if="{DialogOpen}"><FocusDialog OnClose="{() => Dismiss()}" /></template>
+</div>

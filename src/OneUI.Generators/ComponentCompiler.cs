@@ -70,6 +70,12 @@ internal sealed class ComponentRef
 
     /// <summary>The slot names the component's template declares, or null for a hand-written component (any name allowed).</summary>
     public HashSet<string>? Slots { get; }
+
+    /// <summary>The assemblies that declare a component of this name when more than one referenced assembly does and the project has none of its own; null otherwise.</summary>
+    public List<string>? AmbiguousIn { get; set; }
+
+    /// <summary>Whether the component is declared in the assembly being compiled (its generated half is not in the compilation yet).</summary>
+    public bool InSource => Type.Locations.Any(l => l.IsInSource);
 }
 
 /// <summary>A span of generated code that came verbatim (with listed edits) from a binding expression, for mapping compiler errors back to the template.</summary>
@@ -129,6 +135,8 @@ internal sealed partial class ComponentCompiler
     private readonly List<Region> _regions = new List<Region>();
     private int _counter;
     private string? _scopeAttr;
+    private int _svgDepth;
+    private bool _svgAttrs;
 
     public ComponentCompiler(Compilation compilation, INamedTypeSymbol cls, List<StateInfo> state, string template, string? css, Dictionary<string, ComponentRef> components)
     {
@@ -208,6 +216,7 @@ internal sealed partial class ComponentCompiler
 
         _out.Clear();
         _regions.Clear();
+        _out.Append("    /// <inheritdoc />\n");
         _out.Append("    protected override void Build(").Append(Ns).Append(".Scope __s0, int __p0, int __b0)\n    {\n");
         if (_scopeAttr is not null)
         {

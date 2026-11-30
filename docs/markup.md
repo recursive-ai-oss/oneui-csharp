@@ -32,9 +32,43 @@ component. `Notify<Name>Changed()` is generated for state that is mutated in pla
 | Lists | `<template each="{Items}" item="todo" index="i" key="{todo.Id}">…</template>`. The key is required; rows keep their nodes while their key stays, and only rows outside the longest already-ordered run are moved. |
 | Components | `<TodoRow Title="{todo.Title}" Done="{todo.Done}" />`: the tag is the class name (capitalised). A literal (`Count="3"`) converts to string, bool, int, long, float, double. Callbacks are `Action` parameters: `OnDone="{() => Remove(todo.Id)}"`. |
 | Slots | In the child: `<slot />` and `<slot name="title">fallback</slot>`. In the parent: the tag's content fills the default slot; `<template slot="title">…</template>` fills a named one. Slot content reads the *declaring* component's state. |
+| References | `<input ref="{Search}" />` binds an `ElementRef` member (`ElementRef Search { get; } = new();`) to the element once it is created. `Search.Focus()` asks the document to focus it (see below). The reference is unbound while the element does not exist; in a list row it points at the row created last. `ref` goes on elements, not components (`OUI0070`). |
 | Lifecycle | `protected override void OnMounted()` runs after the commit that created the nodes, children before parents; `OnDisposed()` runs when the component is removed, parents before children. |
 
 Whitespace: text that touches a tag and spans a line break is dropped; other runs collapse to one space.
+
+## Components from other assemblies
+
+A tag names a component class declared in the project or in any referenced assembly whose components are written with OneUI (a
+`PackageReference` or `ProjectReference` to the library is all a consumer needs): the compiler reads their `[Param]` properties from the
+assembly's metadata, and the slot names from `ComponentSlots` attributes that it wrote into the library when it compiled it, so parameters, required
+parameters, slots and types are checked exactly as for a component in the project. A library component's scoped stylesheet is part of its
+generated code, so it is added to the document the first time the component is created; the consumer does nothing. A component the project
+declares wins over a referenced one of the same name; two referenced components of one name are `OUI0064` where used. A component written by
+hand (no template) in a library takes any slot name. Only public (or `InternalsVisibleTo`) non-generic classes with a public parameterless
+constructor count. Nothing is looked up at run time, so it is trim- and NativeAOT-safe.
+
+A library that turns on `GenerateDocumentationFile` needs no `NoWarn`: generated members carry `<inheritdoc />`.
+
+## Focus
+
+`ElementRef.Focus()` moves keyboard focus as the DOM's `focus()` does (a control, a link with `href`, an element with `tabindex`; nothing happens for
+anything else, a disabled or hidden element, or one that is not attached). Call it from `OnMounted` for initial focus, from a key handler for
+roving focus (give the selected tab `tabindex="0"` and the others `-1`), and on the opener when a dialog closes. It records a `Focus` change, which
+every backend applies after the commit's other changes; the focus events come back through `on:focus`, `on:blur`, `on:focusin` and `on:focusout`.
+Calling it on an unbound reference throws `InvalidOperationException`. See `change-sets.md` for the contract and for what the reference
+document simulates (`ActiveElement`, Tab, Enter and Space activation, label clicks).
+
+## SVG
+
+`<svg>` and these elements inside it are created in the SVG namespace: `g`, `defs`, `symbol`, `use`, `path`, `circle`, `ellipse`, `rect`, `line`,
+`polyline`, `polygon`, `linearGradient`, `radialGradient`, `stop`, `clipPath`, `mask`, `title`, `desc`. Their geometry attributes
+(`d`, `cx`, `points`, `viewBox`, ...) and the SVG 2 presentation attributes (`fill`, `stroke`, `stroke-width`, `stroke-linecap`, `opacity`,
+`transform`, `clip-path`, ...) are checked per element, `class`, `id`, `style`, `data-*` and `aria-*` are always allowed, and every attribute can be
+bound with `{expr}` like an HTML one, as can `class:` and `style:` and `on:`. Names are case-sensitive: write `viewBox`, not `viewbox` (`OUI0011`).
+`xmlns` is accepted and ignored. Inside `<svg>`, `<template if|each>` works; components, slots, HTML elements, SVG text, animation, filters,
+patterns and markers are `OUI0013`. Not supported by the native renderer yet, and so not diagnosed: the page's CSS rules do not reach elements
+inside an inline `<svg>` (set presentation attributes on the shapes; `currentColor` follows the `<svg>`'s CSS `color`).
 
 ## What updates what
 

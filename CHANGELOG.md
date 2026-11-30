@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Components from referenced assemblies: a template tag resolves component classes declared in any referenced assembly that uses OneUI, with parameters, slots (written into the library as `ComponentSlots` attributes) and scoped styles checked and applied as for local components; `OUI0064` for a name two references both declare.
+- `ElementRef`, the `ref="{Member}"` markup attribute (`OUI0070`) and `ElementRef.Focus()`; change-set protocol version 2 adds `ChangeKind.Focus` and `ChangeKind.CreateElementNS` (existing kinds unchanged). The reference document tracks `ActiveElement` per the HTML focus rules, raises focus events, moves focus on Tab and implements label, Enter and Space activation for `Click` and `Press`.
+- Inline `<svg>` in templates (shapes, gradients, clip paths and masks; presentation attributes; bound attributes) created in the SVG namespace.
+- Generated members carry `<inheritdoc />`, so a library with `GenerateDocumentationFile` needs no `NoWarn`.
+
 - The retained UI tree with its C# builder, CSS-model styling, flexbox layout, display-list painting, input routing, inspection and tweens, and the base kit of themed controls.
 - Markup components: a template (`.html`), an optional scoped stylesheet (`.css`) and a partial class, compiled by a source generator that ships in the package into create code and fine-grained update code, with every binding, event, element, attribute and CSS property checked at build time (`OUI` diagnostics).
 - The change-set protocol that every document backend consumes, and a reference document with selector queries and event dispatch for tests and the harness. See `docs/markup.md`, `docs/change-sets.md`, `docs/diagnostics.md`, `docs/css-support.md`.

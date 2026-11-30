@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/OneUI/OneUI.csproj" />
+    <!-- A separate assembly of markup components, so the cross-assembly path is trimmed and compiled ahead of time too. -->
+    <ProjectReference Include="../OneUI.TestLibrary/OneUI.TestLibrary.csproj" />
     <!-- The markup compiler, as the package ships it: an analyzer. -->
     <ProjectReference Include="../../src/OneUI.Generators/OneUI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>

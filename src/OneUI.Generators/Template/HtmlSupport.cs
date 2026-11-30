@@ -27,7 +27,6 @@ internal static class HtmlSupport
         ["object"] = "embedded content is not supported",
         ["embed"] = "embedded content is not supported",
         ["noscript"] = "there is no scripting to turn off",
-        ["svg"] = "SVG is not supported yet",
     };
 
     private static readonly HashSet<string> Global = Set(

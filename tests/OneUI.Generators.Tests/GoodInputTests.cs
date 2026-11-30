@@ -80,4 +80,35 @@ public class GoodInputTests
         Assert.False(OneUI.Generators.Css.CssSupport.IsSupported("colr"));
         Assert.False(OneUI.Generators.Css.CssSupport.IsSupported("-webkit-box-orient"));
     }
+
+    [Fact]
+    public void SvgAndRefGenerateNamespacedElementsAndBindings()
+    {
+        const string cs = "public partial class Comp { [State] public partial string Color { get; set; } public ElementRef Box { get; } = new(); }";
+        const string html = "<div ref=\"{Box}\" tabindex=\"0\"><svg viewBox=\"0 0 24 24\" stroke=\"{Color}\" xmlns=\"http://www.w3.org/2000/svg\"><linearGradient id=\"g\"><stop offset=\"0\" /></linearGradient><path d=\"M0 0h24\" stroke-width=\"2\" /></svg></div>";
+        Gen.Result r = Gen.Run(cs, html);
+        Assert.Empty(r.Diagnostics);
+        Assert.Empty(r.CompileErrors);
+        Assert.Contains(".SvgElement(\"svg\")", r.Source, StringComparison.Ordinal);
+        Assert.Contains(".SvgElement(\"linearGradient\")", r.Source, StringComparison.Ordinal);
+        Assert.Contains("\"viewBox\"", r.Source, StringComparison.Ordinal);
+        Assert.Contains("\"stroke-width\"", r.Source, StringComparison.Ordinal);
+        Assert.DoesNotContain("xmlns", r.Source, StringComparison.Ordinal);
+        Assert.Contains(".Ref((Box), __e", r.Source, StringComparison.Ordinal);
+        Assert.Contains(".Element(\"div\")", r.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TemplatedComponentsWriteTheirSlotNamesIntoTheAssembly()
+    {
+        Gen.Result r = Gen.Run("public partial class Comp { }", "<slot name=\"head\" /><slot />");
+        Assert.Contains("[assembly: global::OneUI.Components.ComponentSlots(\"App.Comp\", \"default\", \"head\")]", r.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GeneratedMembersAreDocumented()
+    {
+        Gen.Result r = Gen.Run(Counter, "<b>{Count}</b>");
+        Assert.Equal(3, r.Source.Split("/// <inheritdoc />", StringSplitOptions.None).Length - 1);
+    }
 }

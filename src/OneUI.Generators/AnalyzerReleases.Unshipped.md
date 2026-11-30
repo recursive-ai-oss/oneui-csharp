@@ -30,6 +30,8 @@ OUI0060 | OneUI.Markup | Error | Unknown component parameter
 OUI0061 | OneUI.Markup | Error | Missing required parameter
 OUI0062 | OneUI.Markup | Error | Parameter literal not supported
 OUI0063 | OneUI.Markup | Error | Unknown slot
+OUI0064 | OneUI.Markup | Error | Component name matches several referenced components
+OUI0070 | OneUI.Markup | Error | Invalid ref
 OUI0100 | OneUI.Markup | Error | CSS syntax error
 OUI0101 | OneUI.Markup | Error | Unsupported CSS property
 OUI0102 | OneUI.Markup | Error | Invalid CSS value

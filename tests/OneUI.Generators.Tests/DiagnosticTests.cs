@@ -33,14 +33,14 @@ public class DiagnosticTests
         return (line, col);
     }
 
-    private static void ExpectTemplate(string id, string html, string at, string cs = Body, string extra = "", params (string, string)[] more)
+    private static void ExpectTemplate(string id, string html, string at, string cs = Body, string extra = "", MetadataReference[]? references = null, params (string, string)[] more)
     {
         if (extra.Length > 0 && more.Length == 0)
         {
             more = [("Other", "<i>{Title}</i>")];
         }
 
-        Gen.Result r = Gen.Run(cs, html, extraCs: extra, more: more);
+        Gen.Result r = Gen.Run(cs, html, extraCs: extra, references: references, more: more);
         Diagnostic d = Assert.Single(r.Diagnostics, x => x.Id == id);
         Assert.EndsWith(".html", d.Location.GetLineSpan().Path, StringComparison.Ordinal);
         (int line, int col) = Position(html, html.IndexOf(at, StringComparison.Ordinal));
@@ -160,6 +160,62 @@ public class DiagnosticTests
     [Fact]
     public void Oui0063UnknownSlot() =>
         ExpectTemplate("OUI0063", "<Other Title=\"t\"><template slot=\"zzz\">x</template></Other>", "slot=", extra: Other, more: [("Other", "<slot name=\"a\" />")]);
+
+    private static readonly MetadataReference LibA = Gen.Library("LibA",
+        "public partial class Fancy { [Param(Required = true)] public partial string Title { get; set; } } public partial class Plain { }",
+        ("Fancy", "<div class=\"f\"><slot name=\"head\" /><slot /></div>", ".f { color: red; }"), ("Plain", "<p>x</p>", null));
+
+    private static readonly MetadataReference LibB = Gen.Library("LibB",
+        "public partial class Fancy { [Param] public partial string Title { get; set; } }", ("Fancy", "<b>b</b>", null));
+
+    [Fact]
+    public void Oui0064ComponentNameInSeveralReferences() =>
+        ExpectTemplate("OUI0064", "<p>x</p>\n<Fancy Title=\"t\" />", "<Fancy", references: [LibA, LibB]);
+
+    [Fact]
+    public void Oui0064ALocalComponentOfTheSameNameWins() =>
+        Assert.DoesNotContain(Gen.Run(Body, "<Fancy />", extraCs: "public partial class Fancy { }", references: [LibA, LibB], more: [("Fancy", "<i>mine</i>")]).Diagnostics, d => d.Id == "OUI0064");
+
+    [Fact]
+    public void ComponentsFromReferencesFollowTheSameParameterAndSlotRules()
+    {
+        ExpectTemplate("OUI0063", "<Fancy Title=\"t\"><template slot=\"zzz\">x</template></Fancy>", "slot=", references: [LibA]);
+        ExpectTemplate("OUI0060", "<Fancy Title=\"t\" Colour=\"x\" />", "Colour", references: [LibA]);
+        ExpectTemplate("OUI0061", "<Fancy />", "<Fancy", references: [LibA]);
+        ExpectTemplate("OUI0010", "<Missing />", "<Missing", references: [LibA]);
+        Gen.Result ok = Gen.Run(Body, "<Fancy Title=\"{Name}\"><template slot=\"head\">h</template>body</Fancy><Plain />", references: [LibA]);
+        Assert.Empty(ok.Diagnostics);
+        Assert.Empty(ok.CompileErrors);
+        Assert.Contains("new global::LibA.Fancy()", ok.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Oui0070RefNeedsAnElementRefMemberInBraces()
+    {
+        ExpectTemplate("OUI0070", "<input ref=\"Count\" />", "ref=");
+        ExpectTemplate("OUI0070", "<Plain ref=\"{Count}\" />", "ref=", extra: "public partial class Plain { }", more: [("Plain", "<p>x</p>")]);
+        Gen.Result wrongType = Gen.Run(Body, "<input ref=\"{Count}\" />");
+        Assert.Contains(wrongType.Diagnostics, d => d.Id == "OUI0032");
+        Gen.Result unknown = Gen.Run(Body, "<input ref=\"{Nope}\" />");
+        Assert.Contains(unknown.Diagnostics, d => d.Id == "OUI0031");
+    }
+
+    [Fact]
+    public void Oui0013SvgContent()
+    {
+        ExpectTemplate("OUI0013", "<svg><text>hi</text></svg>", "<text");
+        ExpectTemplate("OUI0013", "<svg><div></div></svg>", "<div");
+        ExpectTemplate("OUI0013", "<svg><Plain /></svg>", "<Plain", extra: "public partial class Plain { }", more: [("Plain", "<p>x</p>")]);
+        ExpectTemplate("OUI0013", "<svg><slot /></svg>", "<slot");
+    }
+
+    [Fact]
+    public void Oui0011SvgAttributesAreCaseSensitiveAndChecked()
+    {
+        ExpectTemplate("OUI0011", "<svg viewbox=\"0 0 1 1\"></svg>", "viewbox");
+        ExpectTemplate("OUI0011", "<svg><circle d=\"M0 0\" /></svg>", "d=");
+        ExpectTemplate("OUI0011", "<svg><path cx=\"1\" /></svg>", "cx=");
+    }
 
     [Fact]
     public void Oui0100CssSyntax() => ExpectCss("OUI0100", ".a { color red; }", "color red");

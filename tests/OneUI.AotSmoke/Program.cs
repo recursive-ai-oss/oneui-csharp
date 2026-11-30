@@ -64,4 +64,17 @@ string html = dom.ToHtml();
 bool markupOk = dom.QueryAll("li").Count == 1 && dom.Text("li span") == "eggs" && dom.Text("#total") == "1 left"
     && ctx.TryGetState("SmokeList/Draft", out object? draft) && (string?)draft == "";
 Console.WriteLine($"markup={markupOk} html={html.Length} commits={dom.Commits.Count}");
-return treeOk && markupOk ? 0 : 1;
+
+// A component from another assembly with its stylesheet, an inline SVG icon with a bound attribute, and a focus request through an ElementRef.
+var dom2 = new ReferenceDocument();
+var ctx2 = new UiContext(dom2);
+dom2.Context = ctx2;
+var icons = new SmokeIcons();
+ctx2.Mount(icons);
+icons.Tint = "green";
+bool libraryOk = dom2.Text("section h3") == "Smoke" && dom2.StyleSheets.Any(s => s.Css.Contains(".lib-card", StringComparison.Ordinal));
+bool svgOk = dom2.Require("svg.lib-icon").IsSvg && dom2.Require("svg.lib-icon").GetAttribute("stroke") == "green" && dom2.Require("path").Namespace == ChangeSetProtocol.SvgNamespace;
+dom2.Click("#go");
+bool focusOk = dom2.IsFocused("#field") && dom2.Commits.SelectMany(c => c.Changes).Any(c => c.Kind == ChangeKind.Focus);
+Console.WriteLine($"library={libraryOk} svg={svgOk} focus={focusOk} protocol={ChangeSetProtocol.Version}");
+return treeOk && markupOk && libraryOk && svgOk && focusOk ? 0 : 1;

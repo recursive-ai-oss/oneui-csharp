@@ -12,12 +12,19 @@ public sealed class DomNode
     private readonly Dictionary<string, string> _properties = [];
     private readonly HashSet<string> _listens = [];
 
-    internal DomNode(int id, string? tag, string? text)
+    internal DomNode(int id, string? tag, string? text, string? ns = null)
     {
         Id = id;
         Tag = tag;
         Text = text;
+        Namespace = tag is null ? null : ns ?? ChangeSetProtocol.HtmlNamespace;
     }
+
+    /// <summary>The element's namespace URI (<see cref="ChangeSetProtocol.HtmlNamespace"/> unless created with <see cref="ChangeKind.CreateElementNS"/>), or <see langword="null"/> for a text node.</summary>
+    public string? Namespace { get; }
+
+    /// <summary>Whether this is an element in the SVG namespace.</summary>
+    public bool IsSvg => Namespace == ChangeSetProtocol.SvgNamespace;
 
     /// <summary>The node id from the change set.</summary>
     public int Id { get; }
@@ -205,7 +212,7 @@ public sealed class DomNode
 /// (with bubbling and the checkbox default action) back into the <see cref="UiContext"/>.
 /// </summary>
 /// <remarks>Not thread-safe; use it on the thread that drives the context.</remarks>
-public sealed class ReferenceDocument : IChangeSink
+public sealed partial class ReferenceDocument : IChangeSink
 {
     private readonly Dictionary<int, DomNode> _nodes = [];
     private readonly List<ChangeSet> _commits = [];
@@ -247,6 +254,8 @@ public sealed class ReferenceDocument : IChangeSink
         {
             Apply(c);
         }
+
+        DrainFocusEvents();
     }
 
     /// <summary>Finds the first element, in document order, that matches a selector.</summary>
@@ -313,83 +322,6 @@ public sealed class ReferenceDocument : IChangeSink
     /// <returns>The node or null.</returns>
     public DomNode? Node(int id) => _nodes.GetValueOrDefault(id);
 
-    /// <summary>Dispatches a click on the first match: bubbles it, and for a checkbox or radio button first toggles <c>checked</c> and then sends <c>input</c> and <c>change</c>. Disabled elements ignore it.</summary>
-    /// <param name="selector">The selector.</param>
-    /// <exception cref="InvalidOperationException">Nothing matches, or no context is attached.</exception>
-    public void Click(string selector)
-    {
-        DomNode n = Require(selector);
-        if (n.GetAttribute("disabled") is not null)
-        {
-            return;
-        }
-
-        Run(() =>
-        {
-            Dispatch(n, new MouseEvent("click") { Target = n.Id });
-            if (n.Tag == "input" && n.GetAttribute("type") is "checkbox" or "radio")
-            {
-                bool now = n.GetAttribute("type") == "radio" || n.GetProperty("checked") != "true";
-                n.SetProp("checked", now ? "true" : "false");
-                Dispatch(n, new InputEvent("input") { Target = n.Id, Checked = now });
-                Dispatch(n, new InputEvent("change") { Target = n.Id, Checked = now });
-            }
-        });
-    }
-
-    /// <summary>Types into a text control: sets its <c>value</c> property, then sends <c>input</c> (and <c>change</c> when <paramref name="commit"/>).</summary>
-    /// <param name="selector">The selector.</param>
-    /// <param name="value">The control's new value.</param>
-    /// <param name="commit">Whether to also send <c>change</c>, as when the control loses focus.</param>
-    public void Input(string selector, string value, bool commit = false)
-    {
-        DomNode n = Require(selector);
-        if (n.GetAttribute("disabled") is not null)
-        {
-            return;
-        }
-
-        Run(() =>
-        {
-            n.SetProp("value", value);
-            Dispatch(n, new InputEvent("input") { Target = n.Id, Value = value });
-            if (commit)
-            {
-                Dispatch(n, new InputEvent("change") { Target = n.Id, Value = value });
-            }
-        });
-    }
-
-    /// <summary>Presses and releases a key on the first match: <c>keydown</c> then <c>keyup</c>.</summary>
-    /// <param name="selector">The selector.</param>
-    /// <param name="key">The key value, such as <c>"Enter"</c>.</param>
-    /// <param name="modifiers">The modifier keys held.</param>
-    public void Press(string selector, string key, EventModifiers modifiers = EventModifiers.None)
-    {
-        DomNode n = Require(selector);
-        Run(() =>
-        {
-            Dispatch(n, new KeyboardEvent("keydown") { Target = n.Id, Key = key, Code = key, Modifiers = modifiers });
-            Dispatch(n, new KeyboardEvent("keyup") { Target = n.Id, Key = key, Code = key, Modifiers = modifiers });
-        });
-    }
-
-    /// <summary>Sends <c>focus</c> (which does not bubble) to the first match.</summary>
-    /// <param name="selector">The selector.</param>
-    public void Focus(string selector)
-    {
-        DomNode n = Require(selector);
-        Run(() => Dispatch(n, new FocusEvent("focus") { Target = n.Id }));
-    }
-
-    /// <summary>Sends <c>blur</c> to the first match.</summary>
-    /// <param name="selector">The selector.</param>
-    public void Blur(string selector)
-    {
-        DomNode n = Require(selector);
-        Run(() => Dispatch(n, new FocusEvent("blur") { Target = n.Id }));
-    }
-
     /// <summary>Dispatches any event at the first match, bubbling when the event type bubbles.</summary>
     /// <param name="selector">The selector.</param>
     /// <param name="create">Builds the event given the target node id.</param>
@@ -405,7 +337,11 @@ public sealed class ReferenceDocument : IChangeSink
     private void Run(Action a)
     {
         UiContext ctx = Context ?? throw new InvalidOperationException("Set ReferenceDocument.Context to the UiContext before dispatching events.");
-        ctx.Batch(a);
+        ctx.Batch(() =>
+        {
+            a();
+            DrainFocusEvents();
+        });
     }
 
     private void Dispatch(DomNode target, DomEvent e)
@@ -444,9 +380,9 @@ public sealed class ReferenceDocument : IChangeSink
         return n.IsElement ? n : throw new ChangeSetException($"{what}: node {id} is not an element.");
     }
 
-    private void Create(int id, string? tag, string? text)
+    private void Create(int id, string? tag, string? text, string? ns = null)
     {
-        if (id <= 0 || !_nodes.TryAdd(id, new DomNode(id, tag, text)))
+        if (id <= 0 || !_nodes.TryAdd(id, new DomNode(id, tag, text, ns)))
         {
             throw new ChangeSetException($"Create: node id {id} is invalid or already used.");
         }
@@ -509,6 +445,12 @@ public sealed class ReferenceDocument : IChangeSink
     private void Forget(DomNode n)
     {
         _nodes.Remove(n.Id);
+        if (ReferenceEquals(n, ActiveElement))
+        {
+            // As in the DOM, removing the focused element leaves the document with no focused element.
+            ActiveElement = null;
+        }
+
         foreach (DomNode c in n.Children)
         {
             Forget(c);
@@ -521,6 +463,12 @@ public sealed class ReferenceDocument : IChangeSink
         {
             case ChangeKind.CreateElement:
                 Create(c.Node, c.Name ?? throw new ChangeSetException("CreateElement without a tag."), null);
+                break;
+            case ChangeKind.CreateElementNS:
+                Create(c.Node, c.Name ?? throw new ChangeSetException("CreateElementNS without a name."), null, c.Value ?? throw new ChangeSetException("CreateElementNS without a namespace."));
+                break;
+            case ChangeKind.Focus:
+                FocusRequested(Element(c.Node, "Focus"));
                 break;
             case ChangeKind.CreateText:
                 Create(c.Node, null, c.Value ?? "");

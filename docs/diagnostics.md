@@ -12,7 +12,7 @@ The markup compiler reports every problem with a stable id, at the line and colu
 | OUI0010 | Unknown element or component. | Use an HTML element, or a component class name starting with a capital letter. |
 | OUI0011 | The element has no such attribute. | Fix the spelling; `data-*` and `aria-*` are always allowed. |
 | OUI0012 | Unknown directive prefix. | The directives are `on:`, `bind:`, `class:` and `style:`. |
-| OUI0013 | The element is not allowed in a component template (`script`, `style`, `iframe`, ...). | Use the class for behaviour and the `.css` file for styles. |
+| OUI0013 | The element is not allowed in a component template (`script`, `style`, `iframe`, ...), or not allowed inside `<svg>` (SVG text, HTML elements, components, slots, animation, filters). | Use the class for behaviour and the `.css` file for styles; inside `<svg>` use the shapes listed in `markup.md`; put text in an HTML element beside the icon. |
 | OUI0014 | An HTML event attribute such as `onclick`. | Use `on:click="Handler"`. |
 | OUI0015 | `style="..."` contains `{...}`. | Bind one property at a time: `style:color="{expr}"`. |
 | OUI0020 | Unknown DOM event in `on:`. | The message lists the events. |
@@ -30,6 +30,8 @@ The markup compiler reports every problem with a stable id, at the line and colu
 | OUI0061 | A required parameter is missing. | Pass it. |
 | OUI0062 | A literal cannot become the parameter's type. | Use `Name="{expr}"`. |
 | OUI0063 | The component has no such slot. | Use a name from its `<slot name="...">`. |
+| OUI0064 | Two referenced assemblies declare a component with this name, and the project declares none. | Rename one, or declare a component of that name in the project to choose it. |
+| OUI0070 | `ref` is not `ref="{Member}"`, or is on a component tag. | Bind an element: `<input ref="{Search}" />` with `ElementRef Search { get; } = new();`. |
 | OUI0100 | CSS syntax error. | Fix the declaration or rule. |
 | OUI0101 | The CSS property is not supported by the renderer. | See `docs/css-support.md`; the message suggests the closest name. |
 | OUI0102 | The value is not valid for the property. | The message lists the keywords. |

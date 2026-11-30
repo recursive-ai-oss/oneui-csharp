@@ -155,6 +155,21 @@ public sealed class UiContext
         return id;
     }
 
+    /// <summary>Allocates a node id, records <see cref="ChangeKind.CreateElementNS"/> and returns the id.</summary>
+    /// <param name="ns">The namespace URI, for example <see cref="ChangeSetProtocol.SvgNamespace"/>.</param>
+    /// <param name="localName">The element's local name, case kept.</param>
+    /// <returns>The new, detached element's id.</returns>
+    public int CreateElementNS(string ns, string localName)
+    {
+        int id = _nextId++;
+        Record(new Change(ChangeKind.CreateElementNS, id, Name: localName, Value: ns));
+        return id;
+    }
+
+    /// <summary>Records <see cref="ChangeKind.Focus"/>: asks the document to move keyboard focus to an element, as the DOM's <c>focus()</c> does. Does nothing when the element is not focusable.</summary>
+    /// <param name="node">The element id. Call on the UI thread.</param>
+    public void Focus(int node) => Record(new Change(ChangeKind.Focus, node));
+
     /// <summary>Allocates a node id, records <see cref="ChangeKind.CreateText"/> and returns the id.</summary>
     /// <param name="text">The text data.</param>
     /// <returns>The new, detached text node's id.</returns>

@@ -119,6 +119,35 @@ public sealed class Scope
         return id;
     }
 
+    /// <summary>Creates a detached element in the SVG namespace.</summary>
+    /// <param name="tag">The local name, case kept (<c>path</c>, <c>linearGradient</c>).</param>
+    /// <param name="scopeAttribute">The scoped-style attribute name to set on the element, or <see langword="null"/>.</param>
+    /// <returns>The node id.</returns>
+    public int SvgElement(string tag, string? scopeAttribute = null)
+    {
+        int id = Context.CreateElementNS(ChangeSetProtocol.SvgNamespace, tag);
+        if (scopeAttribute is not null)
+        {
+            Context.SetAttribute(id, scopeAttribute, "");
+        }
+
+        return id;
+    }
+
+    /// <summary>Binds an <see cref="ElementRef"/> to an element this scope created; the binding ends when the scope is disposed.</summary>
+    /// <param name="reference">The reference; the last element bound wins when a list row binds it again.</param>
+    /// <param name="node">The element id.</param>
+    public void Ref(ElementRef reference, int node)
+    {
+        if (reference is null)
+        {
+            throw new InvalidOperationException("A ref target is null; initialise it in the component: ElementRef Search { get; } = new();");
+        }
+
+        reference.Bind(Context, node);
+        OnDispose(() => reference.Unbind(node));
+    }
+
     /// <summary>Creates a detached text node with fixed data.</summary>
     /// <param name="text">The data.</param>
     /// <returns>The node id.</returns>

@@ -20,7 +20,7 @@ internal static class Diag
     public static readonly DiagnosticDescriptor BadState = E("OUI0005", "State property cannot be generated", "{0}");
 
     public static readonly DiagnosticDescriptor UnknownElement = E("OUI0010", "Unknown element",
-        "Unknown element '<{0}>'; use an HTML element, or a component class name (capitalised, e.g. '<TodoItem>') defined in this project");
+        "Unknown element '<{0}>'; use an HTML element, or a component class name (capitalised, e.g. '<TodoItem>') defined in this project or a referenced assembly");
     public static readonly DiagnosticDescriptor UnknownAttribute = E("OUI0011", "Unknown attribute",
         "'<{0}>' has no attribute '{1}'; check the spelling, or use a data-* or aria-* attribute");
     public static readonly DiagnosticDescriptor UnknownDirective = E("OUI0012", "Unknown directive",
@@ -61,6 +61,11 @@ internal static class Diag
         "Parameter '{0}' is {1}; pass it as an expression in braces: {0}=\"{{...}}\"");
     public static readonly DiagnosticDescriptor UnknownSlot = E("OUI0063", "Unknown slot",
         "Component '{0}' has no slot '{1}'");
+
+    public static readonly DiagnosticDescriptor AmbiguousComponent = E("OUI0064", "Component name matches several referenced components",
+        "Component '{0}' is declared in several referenced assemblies ({1}); rename one, or declare a component of that name in this project to choose it");
+
+    public static readonly DiagnosticDescriptor RefAttribute = E("OUI0070", "Invalid ref", "{0}");
 
     public static readonly DiagnosticDescriptor CssSyntax = E("OUI0100", "CSS syntax error", "{0}");
     public static readonly DiagnosticDescriptor CssProperty = E("OUI0101", "Unsupported CSS property",

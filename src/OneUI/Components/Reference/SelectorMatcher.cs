@@ -189,7 +189,7 @@ internal sealed class SelectorMatcher
         }
         else if (i < t.Length && (char.IsLetter(t[i]) || t[i] == '_'))
         {
-            c.Tag = Ident(t, ref i).ToLowerInvariant();
+            c.Tag = Ident(t, ref i);
             any = true;
         }
 
@@ -380,7 +380,7 @@ internal sealed class SelectorMatcher
 
         public bool Matches(DomNode n)
         {
-            if (!n.IsElement || (Tag is not null && n.Tag != Tag))
+            if (!n.IsElement || (Tag is not null && !string.Equals(n.Tag, Tag, n.IsSvg ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)))
             {
                 return false;
             }

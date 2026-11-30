@@ -81,6 +81,12 @@ internal sealed partial class ComponentCompiler
     private void EmitElement(TElement el, string s, string parent, string before, Dictionary<string, string> vars, int ind)
     {
         string tag = el.Tag;
+        if (tag == "svg" || _svgDepth > 0)
+        {
+            EmitSvgElement(el, s, parent, before, vars, ind);
+            return;
+        }
+
         if (HtmlSupport.TryUnsupported(tag, out string reason))
         {
             Report(Diag.UnsupportedElement, el.Start, el.Start + 1 + tag.Length, tag, reason);
@@ -104,8 +110,64 @@ internal sealed partial class ComponentCompiler
         Line(ind, s + ".Insert(" + parent + ", " + node + ", " + before + ");");
     }
 
+    /// <summary>An element in the SVG namespace: <c>svg</c> itself or anything inside it. Names keep their case, and only SVG elements may appear inside.</summary>
+    private void EmitSvgElement(TElement el, string s, string parent, string before, Dictionary<string, string> vars, int ind)
+    {
+        string tag = el.Tag;
+        if (SvgSupport.TryUnsupported(tag, out string reason))
+        {
+            Report(Diag.UnsupportedElement, el.Start, el.Start + 1 + tag.Length, tag, reason);
+            return;
+        }
+
+        if (!SvgSupport.IsKnownElement(tag))
+        {
+            Report(Diag.UnsupportedElement, el.Start, el.Start + 1 + tag.Length, tag, "only SVG elements may appear inside <svg> (" + SvgSupport.ElementList + ")");
+            return;
+        }
+
+        string node = Next("e");
+        Line(ind, "int " + node + " = " + s + ".SvgElement(" + Lit(tag) + (_scopeAttr is null ? "" : ", " + Lit(_scopeAttr)) + ");");
+        _svgAttrs = true;
+        foreach (Attr a in el.Attrs)
+        {
+            EmitAttr(el, a, node, s, vars, ind);
+        }
+
+        _svgAttrs = false;
+        _svgDepth++;
+        EmitChildren(el.Kids, s, node, "0", nested: true, vars, ind);
+        _svgDepth--;
+        Line(ind, s + ".Insert(" + parent + ", " + node + ", " + before + ");");
+    }
+
+    private void EmitRef(Attr a, string node, string s, Dictionary<string, string> vars, int ind)
+    {
+        if (!a.HasValue || !a.IsPureExpr)
+        {
+            Report(Diag.RefAttribute, a.NameStart, a.End, "'ref' needs a member of type ElementRef in braces: ref=\"{Search}\"");
+            return;
+        }
+
+        Expr e = Analyze(a.Parts[0].Text, a.Parts[0].Start, vars);
+        if (e.Failed)
+        {
+            return;
+        }
+
+        _out.Append(' ', ind * 4).Append(s).Append(".Ref(");
+        WriteExpr(e);
+        _out.Append(", ").Append(node).Append(");\n");
+    }
+
     private void EmitAttr(TElement el, Attr a, string node, string s, Dictionary<string, string> vars, int ind)
     {
+        if (a.Prefix is null && a.Name == "ref")
+        {
+            EmitRef(a, node, s, vars, ind);
+            return;
+        }
+
         string nameEnd = a.Name;
         int nameEndOffset = a.NameStart + a.Name.Length;
         switch (a.Prefix)
@@ -141,14 +203,14 @@ internal sealed partial class ComponentCompiler
                 return;
         }
 
-        string name = a.Name.ToLowerInvariant();
-        if (name.StartsWith("on", StringComparison.Ordinal) && HtmlSupport.Events.ContainsKey(name.Substring(2)))
+        string name = _svgAttrs ? a.Name : a.Name.ToLowerInvariant();
+        if (name.StartsWith("on", StringComparison.OrdinalIgnoreCase) && HtmlSupport.Events.ContainsKey(name.Substring(2).ToLowerInvariant()))
         {
-            Report(Diag.InlineEventAttribute, a.NameStart, nameEndOffset, a.Name, name.Substring(2));
+            Report(Diag.InlineEventAttribute, a.NameStart, nameEndOffset, a.Name, name.Substring(2).ToLowerInvariant());
             return;
         }
 
-        if (!HtmlSupport.IsKnownAttribute(el.Tag, name))
+        if (!(_svgAttrs ? SvgSupport.IsKnownAttribute(el.Tag, name) : HtmlSupport.IsKnownAttribute(el.Tag, name)))
         {
             Report(Diag.UnknownAttribute, a.NameStart, nameEndOffset, el.Tag, a.Name);
             return;
@@ -173,6 +235,12 @@ internal sealed partial class ComponentCompiler
                 Report(ci.Descriptor, ci.Start, ci.End, ci.Args);
             }
 
+            return;
+        }
+
+        if (_svgAttrs && name == "xmlns")
+        {
+            // The namespace is carried by the element itself; the attribute is accepted so pasted icon markup builds.
             return;
         }
 
@@ -562,6 +630,12 @@ internal sealed partial class ComponentCompiler
 
     private void EmitSlot(TElement el, string s, string parent, string before, Dictionary<string, string> vars, int ind)
     {
+        if (_svgDepth > 0)
+        {
+            Report(Diag.UnsupportedElement, el.Start, el.Start + 5, "slot", "slots cannot be used inside <svg>, because slot content is created as HTML");
+            return;
+        }
+
         string name = el.Get("name")?.Literal.Trim() ?? "default";
         if (el.Get("name")?.HasExpr == true)
         {
@@ -588,9 +662,26 @@ internal sealed partial class ComponentCompiler
 
     private void EmitComponent(TElement el, string s, string parent, string before, Dictionary<string, string> vars, int ind)
     {
+        if (_svgDepth > 0)
+        {
+            Report(Diag.UnsupportedElement, el.Start, el.Start + 1 + el.Tag.Length, el.Tag, "components cannot be used inside <svg>, because their elements are created as HTML; keep the shapes in this template");
+            return;
+        }
+
+        if (el.Attrs.FirstOrDefault(x => x.Prefix is null && x.Name == "ref") is { } refAttr)
+        {
+            Report(Diag.RefAttribute, refAttr.NameStart, refAttr.End, "'ref' binds an element, not a component; put it on an element in the component's own template");
+        }
+
         if (!_components.TryGetValue(el.Tag, out ComponentRef? comp))
         {
             Report(Diag.UnknownElement, el.Start, el.Start + 1 + el.Tag.Length, el.Tag);
+            return;
+        }
+
+        if (comp.AmbiguousIn is not null)
+        {
+            Report(Diag.AmbiguousComponent, el.Start, el.Start + 1 + el.Tag.Length, el.Tag, string.Join(", ", comp.AmbiguousIn));
             return;
         }
 

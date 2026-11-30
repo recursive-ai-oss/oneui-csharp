@@ -7,6 +7,29 @@ public sealed class StateAttribute : Attribute
 {
 }
 
+/// <summary>
+/// Written by the markup compiler into an assembly that declares markup components: the slot names of one component's template, so a
+/// project that references the assembly can check <c>&lt;template slot="..."&gt;</c> against them at build time. Not for hand-written use.
+/// </summary>
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
+public sealed class ComponentSlotsAttribute : Attribute
+{
+    /// <summary>Creates the attribute.</summary>
+    /// <param name="componentType">The component's full type name, such as <c>Kit.Button</c>.</param>
+    /// <param name="slots">The slot names its template declares (<c>"default"</c> for the unnamed one).</param>
+    public ComponentSlotsAttribute(string componentType, params string[] slots)
+    {
+        ComponentType = componentType;
+        Slots = slots;
+    }
+
+    /// <summary>The component's full type name.</summary>
+    public string ComponentType { get; }
+
+    /// <summary>The slot names its template declares.</summary>
+    public string[] Slots { get; }
+}
+
 /// <summary>Marks a partial property of a component as a parameter a parent sets from its template (<c>&lt;Child Title="{x}"&gt;</c>). It is state like <see cref="StateAttribute"/>.</summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class ParamAttribute : Attribute
