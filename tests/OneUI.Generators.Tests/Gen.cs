@@ -1,0 +1,56 @@
+using System.Collections.Immutable;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Text;
+using OneUI.Generators;
+
+namespace OneUI.Generators.Tests;
+
+/// <summary>Runs the markup compiler in-process on a class, a template and an optional stylesheet.</summary>
+internal static class Gen
+{
+    private sealed class Text(string path, string content) : AdditionalText
+    {
+        public override string Path { get; } = path;
+
+        public override SourceText GetText(CancellationToken cancellationToken = default) => SourceText.From(content);
+    }
+
+    public sealed record Result(ImmutableArray<Diagnostic> Diagnostics, string Source, ImmutableArray<Diagnostic> CompileErrors);
+
+    private static readonly MetadataReference[] Refs = BuildRefs();
+
+    private static MetadataReference[] BuildRefs()
+    {
+        var trusted = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
+        var list = trusted.Where(p => Path.GetFileName(p) is "System.Runtime.dll" or "System.Private.CoreLib.dll" or "System.Collections.dll" or "System.Linq.dll" or "System.Console.dll" or "netstandard.dll" or "System.Threading.Tasks.dll")
+            .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+        list.Add(MetadataReference.CreateFromFile(typeof(OneUI.Components.Component).Assembly.Location));
+        return [.. list];
+    }
+
+    /// <summary>One component <c>Name</c>: <paramref name="cs"/> is the class body, <paramref name="html"/> its template.</summary>
+    public static Result Run(string cs, string html, string? css = null, string name = "Comp", string extraCs = "", params (string Name, string Html)[] more)
+    {
+        string source = "using OneUI.Components;\nnamespace App;\n" + cs + "\n" + extraCs;
+        var trees = new[] { CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), "/proj/" + name + ".cs") };
+        var comp = CSharpCompilation.Create("t", trees, Refs, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        var texts = new List<AdditionalText> { new Text("/proj/" + name + ".html", html) };
+        if (css is not null)
+        {
+            texts.Add(new Text("/proj/" + name + ".css", css));
+        }
+
+        foreach ((string n, string h) in more)
+        {
+            texts.Add(new Text("/proj/" + n + ".html", h));
+        }
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create([new MarkupGenerator().AsSourceGenerator()], additionalTexts: texts,
+            parseOptions: new CSharpParseOptions(LanguageVersion.Latest));
+        driver = driver.RunGeneratorsAndUpdateCompilation(comp, out Compilation output, out ImmutableArray<Diagnostic> diags);
+        string generated = string.Join("\n", driver.GetRunResult().GeneratedTrees.Select(t => t.GetText().ToString()));
+        ImmutableArray<Diagnostic> errors = output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToImmutableArray();
+        return new Result(diags, generated, errors);
+    }
+}

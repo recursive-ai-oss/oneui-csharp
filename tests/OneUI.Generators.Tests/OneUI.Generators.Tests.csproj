@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/OneUI/OneUI.csproj" />
+    <ProjectReference Include="../../src/OneUI.Generators/OneUI.Generators.csproj" />
+    <!-- Tests only: runs the generator in-process against small inputs. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,14 @@
+<form>
+  <input id="name" type="text" bind:value="Name" />
+  <input id="agree" type="checkbox" bind:checked="Agree" />
+  <template if="{Agree}">
+    <p id="thanks">Thanks, {Name}!</p>
+  </template>
+  <template else-if="{Name.Length > 0}">
+    <p id="almost">Almost there, {Name}</p>
+  </template>
+  <template else>
+    <p id="hint">Tick to agree</p>
+  </template>
+  <span id="len" title="{Name.Length} chars" style:color='{Agree ? "green" : null}'>{Name.Length}</span>
+</form>

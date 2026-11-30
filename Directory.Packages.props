@@ -7,6 +7,15 @@
     <PackageVersion Include="RecursiveAI.OneFont" Version="1.4.0" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The markup compiler runs inside the compiler; PrivateAssets="all" keeps it out of consumers. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- tools/css-table only: the engine packages whose property tables feed the generator. -->
+    <PackageVersion Include="RecursiveAI.OneHtml" Version="1.6.0" />
+    <PackageVersion Include="RecursiveAI.OneRender" Version="1.4.0" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Test projects only. -->
     <PackageVersion Include="xunit.v3" Version="4.0.2" />
   </ItemGroup>

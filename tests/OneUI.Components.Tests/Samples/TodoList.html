@@ -1,0 +1,7 @@
+<h1>{Title}</h1>
+<ul>
+  <template each="{Items}" item="todo" index="i" key="{todo.Id}">
+    <li data-id="{todo.Id}" class:done="{todo.Done}">{i}: {todo.Title}</li>
+  </template>
+</ul>
+<p id="count">{Items.Count} items</p>

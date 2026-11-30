@@ -24,6 +24,21 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The markup compiler ships inside this package as an analyzer; consumers get it with the package. It is built first but never referenced as a library. -->
+    <ProjectReference Include="../OneUI.Generators/OneUI.Generators.csproj" ReferenceOutputAssembly="false" OutputItemType="None" PrivateAssets="all" />
+    <None Include="build/RecursiveAI.OneUI.targets" Pack="true" PackagePath="build/" />
+  </ItemGroup>
+
+  <Target Name="PackGenerator" AfterTargets="Build" BeforeTargets="_GetPackageFiles">
+    <MSBuild Projects="../OneUI.Generators/OneUI.Generators.csproj" Targets="GetTargetPath">
+      <Output TaskParameter="TargetOutputs" ItemName="_GeneratorDll" />
+    </MSBuild>
+    <ItemGroup>
+      <None Include="@(_GeneratorDll)" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="$(LibName).Tests" />
     <InternalsVisibleTo Include="$(LibName).Kit.Tests" />
   </ItemGroup>

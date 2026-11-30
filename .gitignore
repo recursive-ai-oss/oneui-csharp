@@ -19,6 +19,7 @@
 !/docs/
 !/testdata/
 !/tools/
+!/samples/
 
 bin/
 obj/

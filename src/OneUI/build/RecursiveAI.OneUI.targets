@@ -1,0 +1,9 @@
+<Project>
+
+  <!-- Every .html file and its .css neighbour in the project is a component template for the markup compiler (the class with the same
+       name pairs with it). Set OneUIMarkupGlob to false to choose the files yourself with <AdditionalFiles>. -->
+  <ItemGroup Condition="'$(OneUIMarkupGlob)' != 'false'">
+    <AdditionalFiles Include="**/*.html;**/*.css" Exclude="$(BaseOutputPath)/**;$(BaseIntermediateOutputPath)/**;bin/**;obj/**;wwwroot/**" />
+  </ItemGroup>
+
+</Project>

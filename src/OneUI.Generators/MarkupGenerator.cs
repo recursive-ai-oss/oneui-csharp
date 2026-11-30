@@ -1,0 +1,280 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.IO;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Text;
+using OneUI.Generators.Template;
+
+namespace OneUI.Generators;
+
+/// <summary>
+/// Turns each <c>Name.html</c> (and optional <c>Name.css</c>) supplied as additional files into the partial class <c>Name</c>:
+/// code that creates the nodes and fine-grained updates for the state they read, after checking every name in the template.
+/// </summary>
+[Generator(LanguageNames.CSharp)]
+public sealed class MarkupGenerator : IIncrementalGenerator
+{
+    private const string StateAttr = "OneUI.Components.StateAttribute";
+    private const string ParamAttr = "OneUI.Components.ParamAttribute";
+
+    /// <inheritdoc />
+    public void Initialize(IncrementalGeneratorInitializationContext context)
+    {
+        IncrementalValuesProvider<AdditionalText> files = context.AdditionalTextsProvider.Where(t =>
+            t.Path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) || t.Path.EndsWith(".css", StringComparison.OrdinalIgnoreCase));
+        IncrementalValueProvider<(Compilation Left, ImmutableArray<AdditionalText> Right)> all = context.CompilationProvider.Combine(files.Collect());
+        context.RegisterSourceOutput(all, (spc, pair) => Run(spc, pair.Left, pair.Right));
+    }
+
+    private sealed class Template
+    {
+        public AdditionalText File { get; set; } = null!;
+
+        public SourceText Text { get; set; } = null!;
+
+        public string Name { get; set; } = "";
+
+        public string Dir { get; set; } = "";
+
+        public AdditionalText? Css { get; set; }
+
+        public SourceText? CssText { get; set; }
+
+        public HashSet<string> Slots { get; } = new HashSet<string>();
+    }
+
+    private static void Run(SourceProductionContext spc, Compilation compilation, ImmutableArray<AdditionalText> files)
+    {
+        var templates = new List<Template>();
+        var css = new Dictionary<string, AdditionalText>(StringComparer.OrdinalIgnoreCase);
+        foreach (AdditionalText f in files)
+        {
+            if (f.Path.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
+            {
+                css[Path.ChangeExtension(f.Path, null)] = f;
+            }
+        }
+
+        foreach (AdditionalText f in files)
+        {
+            if (!f.Path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) || f.GetText(spc.CancellationToken) is not { } text)
+            {
+                continue;
+            }
+
+            var t = new Template { File = f, Text = text, Name = Path.GetFileNameWithoutExtension(f.Path), Dir = Path.GetDirectoryName(f.Path) ?? "" };
+            if (css.TryGetValue(Path.ChangeExtension(f.Path, null), out AdditionalText? c) && c.GetText(spc.CancellationToken) is { } ct)
+            {
+                t.Css = c;
+                t.CssText = ct;
+            }
+
+            CollectSlots(TemplateParser.Parse(text.ToString()).Roots, t.Slots);
+            templates.Add(t);
+        }
+
+        if (templates.Count == 0)
+        {
+            return;
+        }
+
+        List<INamedTypeSymbol> classes = AllClasses(compilation.Assembly.GlobalNamespace).ToList();
+        var byTemplateName = templates.GroupBy(t => t.Name).ToDictionary(g => g.Key, g => g.First());
+        var components = new Dictionary<string, ComponentRef>();
+        foreach (INamedTypeSymbol c in classes)
+        {
+            if (components.ContainsKey(c.Name))
+            {
+                continue;
+            }
+
+            bool templated = byTemplateName.ContainsKey(c.Name);
+            if (templated || ComponentCompiler.DerivesFromComponent(c))
+            {
+                components[c.Name] = new ComponentRef(c, templated ? byTemplateName[c.Name].Slots : null);
+            }
+        }
+
+        foreach (Template t in templates)
+        {
+            spc.CancellationToken.ThrowIfCancellationRequested();
+            Compile(spc, compilation, t, classes, components);
+        }
+    }
+
+    private static void CollectSlots(IEnumerable<TNode> nodes, HashSet<string> slots)
+    {
+        foreach (TNode n in nodes)
+        {
+            if (n is TElement el)
+            {
+                if (el.Tag == "slot")
+                {
+                    slots.Add(el.Get("name")?.Literal.Trim() ?? "default");
+                }
+
+                CollectSlots(el.Kids, slots);
+            }
+        }
+    }
+
+    private static IEnumerable<INamedTypeSymbol> AllClasses(INamespaceSymbol ns)
+    {
+        foreach (INamespaceOrTypeSymbol m in ns.GetMembers())
+        {
+            if (m is INamespaceSymbol child)
+            {
+                foreach (INamedTypeSymbol t in AllClasses(child))
+                {
+                    yield return t;
+                }
+            }
+            else if (m is INamedTypeSymbol { TypeKind: TypeKind.Class } type && type.Locations.Any(l => l.IsInSource))
+            {
+                yield return type;
+            }
+        }
+    }
+
+    private static Location At(AdditionalText file, SourceText text, int start, int end)
+    {
+        start = Math.Max(0, Math.Min(start, text.Length));
+        end = Math.Max(start, Math.Min(end, text.Length));
+        var span = new TextSpan(start, end - start);
+        return Location.Create(file.Path, span, text.Lines.GetLinePositionSpan(span));
+    }
+
+    private static void Compile(SourceProductionContext spc, Compilation compilation, Template t, List<INamedTypeSymbol> classes, Dictionary<string, ComponentRef> components)
+    {
+        List<INamedTypeSymbol> candidates = classes.Where(c => c.Name == t.Name).ToList();
+        if (candidates.Count == 0)
+        {
+            spc.ReportDiagnostic(Diagnostic.Create(Diag.NoClass, At(t.File, t.Text, 0, 0), Path.GetFileName(t.File.Path), t.Name));
+            return;
+        }
+
+        INamedTypeSymbol? cls = candidates.Count == 1 ? candidates[0] : null;
+        if (cls is null)
+        {
+            List<INamedTypeSymbol> near = candidates.Where(c => c.Locations.Any(l => l.IsInSource && string.Equals(Path.GetDirectoryName(l.SourceTree?.FilePath ?? ""), t.Dir, StringComparison.OrdinalIgnoreCase))).ToList();
+            cls = near.Count == 1 ? near[0] : null;
+        }
+
+        if (cls is null)
+        {
+            spc.ReportDiagnostic(Diagnostic.Create(Diag.AmbiguousClass, At(t.File, t.Text, 0, 0), Path.GetFileName(t.File.Path), t.Name));
+            return;
+        }
+
+        Location clsLoc = cls.Locations.FirstOrDefault(l => l.IsInSource) ?? Location.None;
+        string? classProblem = null;
+        if (cls.IsGenericType)
+        {
+            classProblem = "is generic; markup components cannot be generic";
+        }
+        else if (cls.ContainingType is not null)
+        {
+            classProblem = "is nested; declare the component at namespace level";
+        }
+        else if (cls.IsStatic)
+        {
+            classProblem = "is static";
+        }
+        else if (!cls.DeclaringSyntaxReferences.All(r => r.GetSyntax() is Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax cd && cd.Modifiers.Any(m => m.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.PartialKeyword))))
+        {
+            classProblem = "must be 'partial' so the markup compiler can add the generated half";
+        }
+        else if (cls.BaseType is { SpecialType: not SpecialType.System_Object } bt && !ComponentCompiler.DerivesFromComponent(cls))
+        {
+            classProblem = "derives from '" + bt.ToDisplayString() + "'; a markup component derives from OneUI.Components.Component (leave the base off and it is added)";
+        }
+
+        if (classProblem is not null)
+        {
+            spc.ReportDiagnostic(Diagnostic.Create(Diag.BadClass, clsLoc, cls.Name, classProblem));
+            return;
+        }
+
+        var state = new List<StateInfo>();
+        bool stateOk = true;
+        foreach (IPropertySymbol p in cls.GetMembers().OfType<IPropertySymbol>())
+        {
+            AttributeData? attr = p.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() is StateAttr or ParamAttr);
+            if (attr is null)
+            {
+                continue;
+            }
+
+            Location pl = p.Locations.FirstOrDefault(l => l.IsInSource) ?? clsLoc;
+            string? problem = null;
+            if (!p.IsPartialDefinition)
+            {
+                problem = "Property '" + p.Name + "' must be declared 'partial' so change tracking can be generated: [State] public partial " + p.Type.ToDisplayString() + " " + p.Name + " { get; set; }";
+            }
+            else if (p.IsStatic)
+            {
+                problem = "Property '" + p.Name + "' is static; component state belongs to an instance";
+            }
+            else if (p.SetMethod is null || p.SetMethod.IsInitOnly || p.GetMethod is null)
+            {
+                problem = "Property '" + p.Name + "' needs both 'get' and 'set' (a setter can be private)";
+            }
+            else if (state.Count >= 63)
+            {
+                problem = "A component can have at most 63 state and parameter properties";
+            }
+
+            if (problem is not null)
+            {
+                spc.ReportDiagnostic(Diagnostic.Create(Diag.BadState, pl, problem));
+                stateOk = false;
+                continue;
+            }
+
+            state.Add(new StateInfo
+            {
+                Name = p.Name,
+                Type = ComponentCompiler.TypeText(p.Type),
+                Symbol = p.Type,
+                Index = state.Count,
+                IsParam = attr.AttributeClass!.ToDisplayString() == ParamAttr,
+                Access = ComponentCompiler.AccessText(p.DeclaredAccessibility),
+                GetAccess = p.GetMethod!.DeclaredAccessibility == p.DeclaredAccessibility ? null : ComponentCompiler.AccessText(p.GetMethod.DeclaredAccessibility),
+                SetAccess = p.SetMethod!.DeclaredAccessibility == p.DeclaredAccessibility ? null : ComponentCompiler.AccessText(p.SetMethod.DeclaredAccessibility),
+                Partial = true,
+            });
+        }
+
+        var cc = new ComponentCompiler(compilation, cls, state, t.Text.ToString(), t.CssText?.ToString(), components);
+        string build = stateOk ? cc.EmitBuild() : "";
+        string source = cc.EmitFile(build, stub: !stateOk, out int buildOffset);
+        if (stateOk && cc.Issues.Count == 0)
+        {
+            foreach (Region r in cc.Regions)
+            {
+                r.GenStart += buildOffset;
+                r.GenEnd += buildOffset;
+            }
+
+            IEnumerable<INamedTypeSymbol> others = components.Values.Select(c => c.Type).Where(c => !SymbolEqualityComparer.Default.Equals(c, cls));
+            cc.Issues.AddRange(ComponentCompiler.CheckGenerated(compilation, source, cc.Regions, buildOffset, others));
+        }
+
+        foreach (Issue i in cc.Issues)
+        {
+            AdditionalText f = i.InCss && t.Css is not null ? t.Css : t.File;
+            SourceText text = i.InCss && t.CssText is not null ? t.CssText : t.Text;
+            spc.ReportDiagnostic(Diagnostic.Create(i.Descriptor, At(f, text, i.Start, i.End), i.Args));
+        }
+
+        if (cc.Issues.Count > 0 && stateOk)
+        {
+            source = cc.EmitFile("", stub: true, out _);
+        }
+
+        string ns = cls.ContainingNamespace.IsGlobalNamespace ? "" : cls.ContainingNamespace.ToDisplayString() + ".";
+        spc.AddSource(ns + cls.Name + ".oui.g.cs", SourceText.From(source, System.Text.Encoding.UTF8));
+    }
+}

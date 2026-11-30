@@ -1,0 +1,123 @@
+namespace OneUI.Components;
+
+/// <summary>The kind of one mutation in a <see cref="ChangeSet"/>. The meaning of <see cref="Change.Node"/>, <see cref="Change.Other"/>, <see cref="Change.Before"/>, <see cref="Change.Name"/> and <see cref="Change.Value"/> per kind is documented on each member.</summary>
+public enum ChangeKind : byte
+{
+    /// <summary>Creates a detached element. <c>Node</c> = new id, <c>Name</c> = lower-case tag name.</summary>
+    CreateElement,
+
+    /// <summary>Creates a detached text node. <c>Node</c> = new id, <c>Value</c> = its data.</summary>
+    CreateText,
+
+    /// <summary>Inserts a detached node. <c>Node</c> = parent id, <c>Other</c> = child id, <c>Before</c> = the sibling to insert before, or 0 to append.</summary>
+    Insert,
+
+    /// <summary>Moves a node that is already in the tree (same identity, same listeners). Fields as <see cref="Insert"/>.</summary>
+    Move,
+
+    /// <summary>Detaches a node and destroys it with its whole subtree; the ids are never reused. <c>Node</c> = the subtree root.</summary>
+    Remove,
+
+    /// <summary>Sets an attribute. <c>Node</c>, <c>Name</c>, <c>Value</c>. Setting <c>class</c> replaces the whole class list.</summary>
+    SetAttribute,
+
+    /// <summary>Removes an attribute. <c>Node</c>, <c>Name</c>.</summary>
+    RemoveAttribute,
+
+    /// <summary>Replaces the data of a text node. <c>Node</c>, <c>Value</c>.</summary>
+    SetText,
+
+    /// <summary>Adds a class to the element's class list. <c>Node</c>, <c>Name</c> = the class.</summary>
+    AddClass,
+
+    /// <summary>Removes a class from the element's class list. <c>Node</c>, <c>Name</c> = the class.</summary>
+    RemoveClass,
+
+    /// <summary>Sets one inline style declaration. <c>Node</c>, <c>Name</c> = the CSS property (or a <c>--custom</c> property), <c>Value</c> = its value.</summary>
+    SetStyle,
+
+    /// <summary>Removes one inline style declaration. <c>Node</c>, <c>Name</c> = the CSS property.</summary>
+    RemoveStyle,
+
+    /// <summary>Sets a DOM property that is not an attribute (<c>value</c> and <c>checked</c> of form controls; <c>checked</c> carries <c>"true"</c> or <c>"false"</c>). <c>Node</c>, <c>Name</c>, <c>Value</c>.</summary>
+    SetProperty,
+
+    /// <summary>Starts delivering events of one type from a node. <c>Node</c>, <c>Name</c> = the DOM event type (<c>"click"</c>).</summary>
+    AddListener,
+
+    /// <summary>Stops delivering events of one type from a node. <c>Node</c>, <c>Name</c> = the DOM event type.</summary>
+    RemoveListener,
+
+    /// <summary>Adds a style sheet that applies to the whole document. <c>Name</c> = a key that identifies it (the same key is added once), <c>Value</c> = the CSS text.</summary>
+    AddStyleSheet,
+}
+
+/// <summary>
+/// One mutation of the document. Plain data so a backend (the native DOM, a JavaScript bridge, a test document) can read it
+/// without knowing anything else about the component model. Fields a kind does not use are 0 or <see langword="null"/>.
+/// </summary>
+/// <param name="Kind">What the change does.</param>
+/// <param name="Node">The id of the node the change is about (the parent for <see cref="ChangeKind.Insert"/> and <see cref="ChangeKind.Move"/>).</param>
+/// <param name="Other">The child id for <see cref="ChangeKind.Insert"/> and <see cref="ChangeKind.Move"/>.</param>
+/// <param name="Before">The sibling id to insert before; 0 appends.</param>
+/// <param name="Name">A tag, attribute, class, style property, DOM property or event type name, depending on <paramref name="Kind"/>.</param>
+/// <param name="Value">An attribute, text, style or property value, or a style sheet's text.</param>
+public readonly record struct Change(ChangeKind Kind, int Node, int Other = 0, int Before = 0, string? Name = null, string? Value = null);
+
+/// <summary>
+/// An ordered batch of changes that a backend applies as one atomic step: one commit per state-change batch. Ids in a change set
+/// are integers allocated by the producer; <see cref="ChangeSetProtocol.RootNode"/> (1) is the container the backend owns and every
+/// other node is created by a <see cref="ChangeKind.CreateElement"/> or <see cref="ChangeKind.CreateText"/> before it is used.
+/// </summary>
+public sealed class ChangeSet
+{
+    internal ChangeSet(long sequence, Change[] changes)
+    {
+        Sequence = sequence;
+        Changes = changes;
+    }
+
+    /// <summary>The protocol version of this change set; see <see cref="ChangeSetProtocol.Version"/>.</summary>
+    public int Version { get; } = ChangeSetProtocol.Version;
+
+    /// <summary>1 for the first commit of a context, then increasing by 1; a backend can detect a dropped commit.</summary>
+    public long Sequence { get; }
+
+    /// <summary>The changes in the order to apply them.</summary>
+    public IReadOnlyList<Change> Changes { get; }
+}
+
+/// <summary>Constants of the change-set protocol that every backend shares.</summary>
+public static class ChangeSetProtocol
+{
+    /// <summary>
+    /// The protocol version, incremented when a <see cref="ChangeKind"/> is added, removed or changes meaning. Backends refuse a
+    /// version they do not know. Version 1 is the first.
+    /// </summary>
+    public const int Version = 1;
+
+    /// <summary>The id of the container node the backend owns; top-level components are inserted into it.</summary>
+    public const int RootNode = 1;
+}
+
+/// <summary>The consumer of commits: a document that applies them. Implemented by the reference document, and by the native and browser backends.</summary>
+public interface IChangeSink
+{
+    /// <summary>
+    /// Applies one commit. Called on the thread that runs the <see cref="UiContext"/> (the UI thread), never re-entrantly. May throw
+    /// <see cref="ChangeSetException"/> for a change that names a node that does not exist; the producer does not retry.
+    /// </summary>
+    /// <param name="changes">The commit; valid only for the duration of the call unless the sink keeps the reference.</param>
+    void Apply(ChangeSet changes);
+}
+
+/// <summary>Thrown by a sink for a change that cannot be applied (an unknown node id, an insert that would create a cycle).</summary>
+public sealed class ChangeSetException : Exception
+{
+    /// <summary>Creates the exception with a message.</summary>
+    /// <param name="message">What was wrong.</param>
+    public ChangeSetException(string message)
+        : base(message)
+    {
+    }
+}
