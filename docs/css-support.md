@@ -1,8 +1,8 @@
 # CSS support in component stylesheets
 
 A component stylesheet, a `style:prop` directive and a static `style="…"` attribute are checked at build time against a table of what
-the renderer draws: the properties onerender computes (190 longhands) and the shorthands onerender or OneHtml expand (78), plus custom
-properties (`--x`). An unknown property is `OUI0101` with the closest name suggested. For the 59 properties whose grammar is only
+the renderer draws: the properties onerender computes plus the SVG presentation properties its SVG renderer takes from the page cascade (219 longhands) and the shorthands onerender or OneHtml expand (78), plus custom
+properties (`--x`). An unknown property is `OUI0101` with the closest name suggested. For the 68 properties whose grammar is only
 keywords (for example `flex-direction`) the value is checked too (`OUI0102`); other values are checked for balance and emptiness only,
 until the renderer's typed parsers are reachable from a build-time tool. `var()` and `env()` values are not checked.
 
@@ -21,3 +21,8 @@ dotnet <artifacts>/bin/css-table/debug/css-table.dll src/OneUI.Generators/Css/Cs
 The tool references the pinned `RecursiveAI.OneRender` and `RecursiveAI.OneHtml` packages (versions in `Directory.Packages.props`). It reads
 the property list onerender computes (an internal table, read by reflection), its shorthand expander's names, the shorthands OneHtml has a
 grammar for, and each property's grammar from OneHtml's specification-derived property table. Rerun it when those packages are bumped.
+
+SVG presentation properties (`fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, the `*-opacity` properties and the
+rest the SVG renderer reads from the cascade) are accepted, so icons can be coloured from a stylesheet, `currentColor` included. The table
+is not per element: the same properties pass on HTML elements, where they have no effect. `color-rendering` (not in OneHtml's table),
+`cursor`, `text-overflow`, `scrollbar-width` and `scrollbar-color` (not applied by the pinned engine) are still `OUI0101`.

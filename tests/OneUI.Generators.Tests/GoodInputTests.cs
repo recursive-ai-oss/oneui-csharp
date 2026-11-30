@@ -82,6 +82,25 @@ public class GoodInputTests
     }
 
     [Fact]
+    public void SvgPaintPropertiesAreAcceptedAndCheckedInStylesheets()
+    {
+        const string good = ".a { fill: currentColor; stroke: var(--x); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; "
+            + "fill-opacity: .5; stroke-opacity: 1; stroke-dasharray: 4 2; fill-rule: evenodd; }";
+        Gen.Result r = Gen.Run("public partial class Comp { }", "<p class=\"a\">x</p>", good);
+        Assert.Empty(r.Diagnostics);
+        Assert.Empty(r.CompileErrors);
+
+        Gen.Result bad = Gen.Run("public partial class Comp { }", "<p class=\"a\">x</p>", ".a { stroke-linecap: sharp; }");
+        Assert.Contains(bad.Diagnostics, d => d.Id == "OUI0102");
+
+        // Not applied by the engine at this pin: still rejected.
+        foreach (string p in new[] { "cursor", "text-overflow", "scrollbar-width", "scrollbar-color", "color-rendering" })
+        {
+            Assert.False(OneUI.Generators.Css.CssSupport.IsSupported(p), p);
+        }
+    }
+
+    [Fact]
     public void SvgAndRefGenerateNamespacedElementsAndBindings()
     {
         const string cs = "public partial class Comp { [State] public partial string Color { get; set; } public ElementRef Box { get; } = new(); }";
