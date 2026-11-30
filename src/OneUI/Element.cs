@@ -53,7 +53,7 @@ public partial class Element
         }
     }
 
-    /// <summary>Free-form data for the game's own use; the UI never reads it.</summary>
+    /// <summary>Free-form data for your own use; the UI never reads it.</summary>
     public object? Tag { get; set; }
 
     /// <summary>What the element is for, such as <c>button</c>, <c>slider</c> or <c>row</c>. Components set it; the JSON dump prints it, so scenarios can find controls by role. It has no effect on layout or painting.</summary>

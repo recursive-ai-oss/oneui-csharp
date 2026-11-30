@@ -246,7 +246,7 @@ internal sealed class TextEditor
         CaretVisual = Map.VisualOf(Caret);
     }
 
-    // Replaces the whole text (the game changed it); the caret goes to the end unless it still fits where it was.
+    // Replaces the whole text (the app changed it); the caret goes to the end unless it still fits where it was.
     public void SetText(string text, bool caretToEnd)
     {
         Text = text;

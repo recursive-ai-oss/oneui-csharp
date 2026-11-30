@@ -89,9 +89,8 @@ internal sealed class TweenNode
 }
 
 /// <summary>
-/// A set of tweens that all run on one clock. Games and the UI share one: <c>game.Tweens</c> is the set the UI's style transitions run in, and the host
-/// advances it once per frame by the view time that passed. A tween changes values and calls back; it never touches the simulation, so replays and
-/// state hashes are the same with or without tweens.
+/// A set of tweens that all run on one clock. The UI and your code share one: <see cref="UiTree.Tweens"/> is the set the UI's style transitions run in, and the host
+/// advances it once per frame by the time that passed. A tween changes values and calls back; it never touches your application state itself.
 /// </summary>
 /// <remarks>
 /// Tweens are pooled: starting and running them allocates nothing once the pool is warm (the delegate you pass is yours to keep alive).

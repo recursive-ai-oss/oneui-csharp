@@ -12,7 +12,7 @@ public enum LengthUnit : byte
     Px,
     /// <summary>A percentage of the reference box for the property, as in CSS.</summary>
     Percent,
-    /// <summary>UI units: one unit is <see cref="UiTree.Scale"/> pixels, so a layout written in UI units follows the player's UI scale setting.</summary>
+    /// <summary>UI units: one unit is <see cref="UiTree.Scale"/> pixels, so a layout written in UI units follows the user's UI scale setting.</summary>
     Ui,
 }
 

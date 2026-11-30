@@ -11,7 +11,7 @@ public static partial class UiKit
     /// <typeparam name="T">The value type.</typeparam>
     /// <param name="choices">The options, in order.</param>
     /// <param name="get">Reads the chosen value, every frame.</param>
-    /// <param name="set">Called with the value the player chose.</param>
+    /// <param name="set">Called with the value the user chose.</param>
     /// <param name="id">The id, or null.</param>
     /// <param name="placeholder">Shown while the value matches no option.</param>
     public static Element Dropdown<T>(IReadOnlyList<Choice<T>> choices, Func<T> get, Action<T> set, string? id = null, string placeholder = "")

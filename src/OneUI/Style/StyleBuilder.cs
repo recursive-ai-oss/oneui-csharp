@@ -426,7 +426,7 @@ public sealed class StyleBuilder
 }
 
 /// <summary>A style rule, selector or property was malformed.</summary>
-public class UiStyleException : Exception
+public sealed class UiStyleException : FormatException
 {
     /// <summary>Creates the exception with a message that says what to fix.</summary>
     public UiStyleException(string message) : base(message)

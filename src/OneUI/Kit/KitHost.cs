@@ -3,16 +3,14 @@ namespace OneUI.Kit;
 /// <summary>
 /// Installs the kit into a <see cref="UiTree"/>: adds the theme, owns the tooltip layer and the input glyph bindings, and keeps the kit's notion of time.
 /// Create one per tree, call <see cref="Advance"/> once per frame with the frame time (tooltips wait for a delay, and the UI never reads a clock itself),
-/// and send input through <see cref="Dispatch"/> or straight to the tree; either way glyphs learn which device the player is using.
+/// and send input through <see cref="Dispatch"/> or straight to the tree; either way glyphs learn which device the user is using.
 /// </summary>
 /// <example>
 /// <code>
-/// private KitHost _kit = null!;
+/// var kit = new KitHost(tree);      // default theme and tooltip layer
 ///
-/// public override void Style(UiTree ui) =&gt; _kit = new KitHost(ui);      // default theme and tooltip layer
-///
-/// // In a screen builder: _kit.Tooltip(UiKit.Button("New game", Start), "Begins a fresh run").
-/// // Once per frame, with the seconds since the last one (for example from OnEachFrame): _kit.Advance(seconds);
+/// // When building a screen: kit.Tooltip(UiKit.Button("Save", Save), "Writes the file").
+/// // Once per frame, with the seconds since the last one: kit.Advance(seconds);
 /// </code>
 /// </example>
 public sealed class KitHost
@@ -28,7 +26,7 @@ public sealed class KitHost
 
     /// <summary>Adds the theme and the tooltip layer to <paramref name="tree"/>.</summary>
     /// <param name="tree">The UI to install into.</param>
-    /// <param name="theme">The style sheet to add; the default theme (<see cref="KitTheme.Create"/>) when null. Add game styles after it so they win ties.</param>
+    /// <param name="theme">The style sheet to add; the default theme (<see cref="KitTheme.Create"/>) when null. Add app styles after it so they win ties.</param>
     public KitHost(UiTree tree, StyleSheet? theme = null)
     {
         Tree = tree ?? throw new ArgumentNullException(nameof(tree));
@@ -52,7 +50,7 @@ public sealed class KitHost
 
     /// <summary>
     /// Swaps the kit's style sheet for another, for example <c>KitTheme.Create(KitTokens.Light)</c>. The tree keeps every element; styles are resolved again on the next frame.
-    /// The new sheet takes the old one's place in the cascade, so game sheets added after the kit's still win ties.
+    /// The new sheet takes the old one's place in the cascade, so app sheets added after the kit's still win ties.
     /// </summary>
     public void SetTheme(StyleSheet theme)
     {
@@ -61,7 +59,7 @@ public sealed class KitHost
         Theme = theme;
     }
 
-    /// <summary>Which device the player used last, and what each action looks like on it.</summary>
+    /// <summary>Which device the user used last, and what each action looks like on it.</summary>
     public InputGlyphs Glyphs { get; } = new();
 
     /// <summary>Seconds a pointer or focus must rest on a target before its tooltip appears.</summary>

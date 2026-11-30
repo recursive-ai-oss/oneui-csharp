@@ -94,7 +94,7 @@ public sealed record KitTokens
     public Length FocusWidth { get; init; } = Length.Ui(2);
 }
 
-/// <summary>Builds the style sheet that gives every kit component its look. A game adds the sheet (or lets <see cref="KitHost"/> do it) and then adds its own rules, which win ties.</summary>
+/// <summary>Builds the style sheet that gives every kit component its look. An app adds the sheet (or lets <see cref="KitHost"/> do it) and then adds its own rules, which win ties.</summary>
 public static class KitTheme
 {
     /// <summary>Creates the kit's style sheet from a set of tokens.</summary>
@@ -313,7 +313,7 @@ public static class KitTheme
     /// <summary>
     /// The color tokens the theme defines, in a fixed order. The ones that carry text or an indicator are made legible: a token that would fall under the WCAG AA ratio against what it is
     /// drawn on is moved toward white or black just far enough (<see cref="KitContrast.Ensure"/>), and the state colors (hover, pressed and disabled fills, the text on them) are derived from
-    /// the base tokens, so a game theme made of kit tokens cannot end up unreadable. <see cref="ThemeLint"/> reports what is still wrong when a game overrides tokens by hand.
+    /// the base tokens, so an app theme made of kit tokens cannot end up unreadable. <see cref="ThemeLint"/> reports what is still wrong when an app overrides tokens by hand.
     /// </summary>
     internal static (string Name, Color Color)[] Palette(KitTokens t)
     {

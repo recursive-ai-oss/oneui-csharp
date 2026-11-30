@@ -25,7 +25,7 @@ public sealed record ThemeLintReport(bool Passed, int Checked, IReadOnlyList<Con
 /// Checks that a theme's colors stay legible. The pairs are the ones the kit's components actually draw: text on every surface it sits on, text on
 /// the filled variants in each state, disabled text (which WCAG exempts, but which must stay readable at 3:1), and the non-text indicators (the focus ring,
 /// the outline of checkboxes, radios, sliders and inputs, the accent fill of checked and filled parts, scroll thumbs) at 3:1.
-/// Use <see cref="Check(KitTokens)"/> on tokens in a test, or <see cref="Check(UiTree)"/> on a running UI to include a game's own token overrides.
+/// Use <see cref="Check(KitTokens)"/> on tokens in a test, or <see cref="Check(UiTree)"/> on a running UI to include an app's own token overrides.
 /// </summary>
 public static class ThemeLint
 {
@@ -67,7 +67,7 @@ public static class ThemeLint
         });
     }
 
-    /// <summary>Checks the tokens in effect on a UI tree's root: the kit's theme as the cascade resolved it, with any token a game sheet overrides. Resolve styles with one frame first.</summary>
+    /// <summary>Checks the tokens in effect on a UI tree's root: the kit's theme as the cascade resolved it, with any token an app sheet overrides. Resolve styles with one frame first.</summary>
     public static ThemeLintReport Check(UiTree tree)
     {
         ArgumentNullException.ThrowIfNull(tree);

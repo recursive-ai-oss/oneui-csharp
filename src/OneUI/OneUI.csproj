@@ -4,13 +4,13 @@
     <AssemblyName>$(LibName)</AssemblyName>
     <RootNamespace>$(LibName)</RootNamespace>
     <PackageId>$(PackagePrefix)$(LibName)</PackageId>
-    <Description>Retained UI component tree for .NET with CSS-model styling, flexbox layout, painting to a display list, input routing and a base kit of themed controls (buttons, text input, lists, tables, tabs, dialogs). Built with a C# builder; no dependency beyond .NET and OneFont.</Description>
+    <Description>UI component model for .NET: HTML and CSS markup components with a C# class, checked at build time by a source generator, plus a C# builder with CSS-model styling, flexbox layout, display-list painting, input routing and a kit of themed controls. Depends only on .NET and OneFont.</Description>
     <IsAotCompatible>true</IsAotCompatible>
     <IsTrimmable>true</IsTrimmable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageTags>ui;layout;flexbox;css;components;nativeaot;trimmable</PackageTags>
+    <PackageTags>ui;components;markup;source-generator;layout;flexbox;css;nativeaot;trimmable</PackageTags>
     <PackageReleaseNotes>See CHANGELOG.md in the repository.</PackageReleaseNotes>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>

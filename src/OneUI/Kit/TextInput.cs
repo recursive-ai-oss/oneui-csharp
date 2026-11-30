@@ -1,6 +1,6 @@
 namespace OneUI.Kit;
 
-/// <summary>Where copied text goes. A windowed game's fields use the system clipboard; <see cref="MemoryClipboard"/> keeps text inside the process (headless runs and tests).</summary>
+/// <summary>Where copied text goes. A windowed app's fields use the system clipboard; <see cref="MemoryClipboard"/> keeps text inside the process (headless runs and tests).</summary>
 public interface IClipboard
 {
     /// <summary>The text on the clipboard, or null when there is none.</summary>
@@ -27,7 +27,7 @@ public sealed class MemoryClipboard : IClipboard
 /// Editing works on grapheme clusters: a letter with its accents, or an emoji sequence, is one step for the arrow keys, Backspace and Delete.
 /// Arrow keys move the caret through the text as it looks on screen, also where left-to-right and right-to-left text mix. Shift extends the selection; Ctrl (or Cmd) with A, C, X, V selects all, copies, cuts and pastes.
 /// Home and End go to the start and end of the text. Enter calls the submit callback. Up, Down, Tab and the gamepad d-pad leave the field.
-/// The text is the game's: the field reads it through <c>get</c> every frame and reports edits through <c>set</c>, so a game that refuses an edit by not storing it sees it undone.
+/// The text is the app's: the field reads it through <c>get</c> every frame and reports edits through <c>set</c>, so an app that refuses an edit by not storing it sees it undone.
 /// In password mode the field shows bullets, never copies, and keeps the text out of <see cref="Element.Value"/>.
 /// </summary>
 public sealed class TextInputView : Element
@@ -433,13 +433,25 @@ public sealed class TextInputView : Element
 
 public static partial class UiKit
 {
-    /// <summary>The fallback clipboard for fields without an explicit clipboard or a hosted tree clipboard. Defaults to in-process memory; a game can set its own.</summary>
+    /// <summary>The fallback clipboard for fields without an explicit clipboard or a hosted tree clipboard. Defaults to in-process memory; an app can set its own.</summary>
     public static IClipboard DefaultClipboard { get; set; } = new MemoryClipboard();
 
-    // A field can be built after another game starts, or moved between trees. Resolve the host clipboard from its current owner, not process-wide construction order.
+    // A field can be built after another tree is hosted, or moved between trees. Resolve the host clipboard from its current owner, not process-wide construction order.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UiTree, IClipboard> TreeClipboards = new();
 
-    internal static void SetTreeClipboard(UiTree tree, IClipboard clipboard) => TreeClipboards.Add(tree, clipboard);
+    /// <summary>
+    /// Sets the clipboard that every text field in <paramref name="tree"/> uses unless the field was given one explicitly. A host calls this once per
+    /// tree to connect fields to the system clipboard; calling it again replaces the earlier clipboard. The tree is held weakly.
+    /// </summary>
+    /// <param name="tree">The tree whose fields use the clipboard.</param>
+    /// <param name="clipboard">The clipboard to use.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="tree"/> or <paramref name="clipboard"/> is null.</exception>
+    public static void SetTreeClipboard(UiTree tree, IClipboard clipboard)
+    {
+        ArgumentNullException.ThrowIfNull(tree);
+        ArgumentNullException.ThrowIfNull(clipboard);
+        TreeClipboards.AddOrUpdate(tree, clipboard);
+    }
 
     internal static IClipboard? TreeClipboard(UiTree? tree) => tree is not null && TreeClipboards.TryGetValue(tree, out var clipboard) ? clipboard : null;
 

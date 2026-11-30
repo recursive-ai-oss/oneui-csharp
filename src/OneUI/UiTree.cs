@@ -39,8 +39,8 @@ public sealed partial class UiTree
     }
 
     /// <summary>
-    /// The tweens of this UI, on the UI's clock: style transitions (<c>transition: opacity 150ms</c>) run here, and so do the ones a game starts. Whoever runs the
-    /// frame loop calls <see cref="TweenSet.Advance"/> on it once per frame; the game host does that with the view time that passed.
+    /// The tweens of this UI, on the UI's clock: style transitions (<c>transition: opacity 150ms</c>) run here, and so do the ones an app starts. Whoever runs the
+    /// frame loop calls <see cref="TweenSet.Advance"/> on it once per frame; the host does that with the view time that passed.
     /// </summary>
     public TweenSet Tweens { get; } = new();
 
@@ -519,7 +519,7 @@ public sealed partial class UiTree
 
     private static int Specificity((Rule Rule, int Order) m) => m.Rule.Selector.Specificity;
 
-    // The parsed form of a `transition` value, kept by its text so equal values parse once. The cache is bounded in case a game generates many.
+    // The parsed form of a `transition` value, kept by its text so equal values parse once. The cache is bounded in case an app generates many.
     private TransitionSpec[]? SpecsFor(string? text)
     {
         if (string.IsNullOrEmpty(text))
@@ -663,7 +663,7 @@ public sealed partial class UiTree
         }
     }
 
-    /// <summary>Reads a color token (such as <c>--kit-accent</c>) as the cascade resolved it on the root, game overrides included. False when the token is not defined, or is not a color. Styles resolve on the first frame, so call it after one.</summary>
+    /// <summary>Reads a color token (such as <c>--kit-accent</c>) as the cascade resolved it on the root, app overrides included. False when the token is not defined, or is not a color. Styles resolve on the first frame, so call it after one.</summary>
     /// <param name="name">The token name, with its leading <c>--</c>.</param>
     /// <param name="color">The color, when found.</param>
     public bool TryGetColorToken(string name, out Color color)

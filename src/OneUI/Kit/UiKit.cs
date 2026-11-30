@@ -1,20 +1,20 @@
 namespace OneUI.Kit;
 
 /// <summary>
-/// The component kit: factory methods that return ready-made <see cref="Element"/> trees for the controls a game screen needs.
-/// Every component is "controlled": it reads its value from a lambda you give it and reports changes through another, so the game's own
+/// The component kit: factory methods that return ready-made <see cref="Element"/> trees for the controls an app screen needs.
+/// Every component is "controlled": it reads its value from a lambda you give it and reports changes through another, so your own
 /// state stays the single source of truth. Components are styled by classes (<c>kit-button</c>, <c>kit-slider</c> and so on) and theme tokens
-/// (<c>--kit-accent</c> and so on) from <see cref="KitTheme"/>, which a game extends instead of forking. They set <see cref="Element.Role"/> and
+/// (<c>--kit-accent</c> and so on) from <see cref="KitTheme"/>, which an app extends instead of forking. They set <see cref="Element.Role"/> and
 /// <see cref="Element.Value"/>, which the JSON dump prints, and take an optional <c>id</c> that also names their parts (<c>id/thumb</c>).
-/// Install the theme once with <see cref="KitHost"/> (from <c>GameDefinition.Style</c>), then build screens from these methods.
+/// Install the theme once with <see cref="KitHost"/>, then build screens from these methods.
 /// </summary>
 /// <example>
-/// A settings screen: the lambdas read and write the game's own settings object, and the kit holds no state of its own.
+/// A settings screen: the lambdas read and write your own settings object, and the kit holds no state of its own.
 /// <code>
-/// screens.Add("settings", game =&gt; UiKit.Card("Settings",
+/// tree.Root.Add(UiKit.Card("Settings",
 ///     UiKit.Slider(() =&gt; options.Volume, v =&gt; options.Volume = v, min: 0, max: 10, id: "volume"),
 ///     UiKit.Toggle("Fullscreen", () =&gt; options.Fullscreen, v =&gt; options.Fullscreen = v, id: "fullscreen"),
-///     UiKit.Button("Back", () =&gt; game.OpenScreen("main"), id: "back", kind: ButtonKind.Primary)));
+///     UiKit.Button("Back", () =&gt; OpenScreen("main"), id: "back", kind: ButtonKind.Primary)));
 /// </code>
 /// </example>
 public static partial class UiKit

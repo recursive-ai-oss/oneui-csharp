@@ -31,7 +31,7 @@ public sealed class StyleSheet
         return this;
     }
 
-    /// <summary>Appends all rules of another sheet, so a game can extend a shared UI library's sheet.</summary>
+    /// <summary>Appends all rules of another sheet, so an app can extend a shared UI library's sheet.</summary>
     public StyleSheet Include(StyleSheet other)
     {
         ArgumentNullException.ThrowIfNull(other);

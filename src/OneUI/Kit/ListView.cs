@@ -352,10 +352,10 @@ public static partial class UiKit
     /// <param name="createRow">Builds an empty row.</param>
     /// <param name="bindRow">Shows an item in a row: the row, the item and its index.</param>
     /// <param name="rowHeight">The height of every row, in UI units or pixels.</param>
-    /// <param name="onSelect">Called with the item and index when the selection changes by the player or by <see cref="ListView{T}.Select"/>.</param>
+    /// <param name="onSelect">Called with the item and index when the selection changes by the user or by <see cref="ListView{T}.Select"/>.</param>
     /// <param name="onActivate">Called when Enter, Space or the confirm button is pressed on the selected item.</param>
     /// <param name="id">The id, or null.</param>
-    /// <param name="version">Optional counter the game bumps when items change in place; a change refreshes the rows.</param>
+    /// <param name="version">Optional counter the app bumps when items change in place; a change refreshes the rows.</param>
     public static ListView<T> VirtualList<T>(
         Func<IReadOnlyList<T>> items,
         Func<Element> createRow,

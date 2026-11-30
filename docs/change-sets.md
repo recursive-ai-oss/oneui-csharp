@@ -2,13 +2,13 @@
 
 The seam between components and whatever shows them. A `UiContext` collects the mutations that components make and hands them to an
 `IChangeSink` as one `ChangeSet` per batch; the sink is a document: the reference document in this package, and the native and
-browser backends elsewhere. Version `ChangeSetProtocol.Version` = 2 (see [Version 2](#version-2-svg-elements-and-focus)).
+browser backends in RecursiveAI.OneApp. Version `ChangeSetProtocol.Version` = 2 (see [Version 2](#version-2-svg-elements-and-focus)).
 
 ## Nodes and ids
 
 Ids are integers allocated by the context, starting at 2; id `ChangeSetProtocol.RootNode` (1) is the container the sink owns, and top-level
 components are inserted into it. A node is created detached (`CreateElement`, `CreateText`) before anything else mentions its id. Ids are never reused,
-so a sink can keep a plain array or dictionary indexed by id, and a bridge can send ids over a boundary without lifetime games.
+so a sink can keep a plain array or dictionary indexed by id, and a bridge can send ids over a boundary without tracking lifetimes.
 
 ## Changes
 

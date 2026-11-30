@@ -4,7 +4,7 @@ namespace OneUI.Kit;
 /// A modal dialog (kind <c>Dialog</c>, role <c>dialog</c>): a full-screen scrim over everything with a panel in the middle. While it is open the pointer cannot reach what is behind it,
 /// and focus, Tab and the d-pad stay inside it. Opening it focuses the element marked <see cref="FocusHelpers.AsDefaultFocus"/> (else the first button); closing it gives focus back to what had it.
 /// Escape and the back button close it and call the cancel callback. Parts: <c>id/panel</c>, <c>id/title</c>, <c>id/buttons</c>.
-/// Open and close it from game code with <see cref="Open"/> and <see cref="Close"/>, or follow a flag with <see cref="BindOpen"/>.
+/// Open and close it from app code with <see cref="Open"/> and <see cref="Close"/>, or follow a flag with <see cref="BindOpen"/>.
 /// </summary>
 public sealed class DialogView : Element
 {
@@ -168,8 +168,8 @@ public static partial class UiKit
     /// </summary>
     /// <param name="title">The heading.</param>
     /// <param name="message">The question.</param>
-    /// <param name="onConfirm">Called when the player confirms.</param>
-    /// <param name="onCancel">Called when the player cancels or presses Escape; may be null.</param>
+    /// <param name="onConfirm">Called when the user confirms.</param>
+    /// <param name="onCancel">Called when the user cancels or presses Escape; may be null.</param>
     /// <param name="confirmText">The confirm button's label.</param>
     /// <param name="cancelText">The cancel button's label.</param>
     /// <param name="id">The id, or null.</param>

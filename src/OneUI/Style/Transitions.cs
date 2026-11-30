@@ -207,7 +207,7 @@ internal static class TransitionParser
     }
 }
 
-// A running or finished style transition of one property of one element. Its tween lives in the tree's TweenSet, so style transitions and game tweens
+// A running or finished style transition of one property of one element. Its tween lives in the tree's TweenSet, so style transitions and app tweens
 // share one clock and one listing.
 internal sealed class UiTransition(Element element, StyleProp prop) : ITweenTarget
 {

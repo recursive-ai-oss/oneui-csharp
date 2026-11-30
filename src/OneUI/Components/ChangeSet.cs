@@ -134,7 +134,7 @@ public interface IChangeSink
 }
 
 /// <summary>Thrown by a sink for a change that cannot be applied (an unknown node id, an insert that would create a cycle).</summary>
-public sealed class ChangeSetException : Exception
+public sealed class ChangeSetException : InvalidOperationException
 {
     /// <summary>Creates the exception with a message.</summary>
     /// <param name="message">What was wrong.</param>

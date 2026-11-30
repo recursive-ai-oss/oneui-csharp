@@ -104,7 +104,7 @@ public static class FocusHelpers
 
     /// <summary>
     /// Focuses the first element below <paramref name="screen"/> marked with <see cref="AsDefaultFocus"/> that can take focus, or else the first focusable element.
-    /// Call it when a screen opens, so a controller player is never left with nothing focused.
+    /// Call it when a screen opens, so a gamepad user is never left with nothing focused.
     /// </summary>
     /// <returns>The element that took focus, or null when the screen has nothing focusable.</returns>
     public static Element? FocusDefault(UiTree tree, Element screen)

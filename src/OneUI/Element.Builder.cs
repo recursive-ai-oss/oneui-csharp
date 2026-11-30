@@ -214,7 +214,7 @@ public partial class Element
     /// <param name="enabled">Returns true when the element should react.</param>
     public Element BindEnabled(Func<bool> enabled) => Bind(new EnabledBinding(enabled ?? throw new ArgumentNullException(nameof(enabled))));
 
-    /// <summary>Re-applies inline style every frame, for values that follow game state; unchanged values cost nothing.</summary>
+    /// <summary>Re-applies inline style every frame, for values that follow app state; unchanged values cost nothing.</summary>
     public Element BindStyle(Action<StyleBuilder> apply) => Bind(new StyleBinding(apply ?? throw new ArgumentNullException(nameof(apply))));
 
     /// <summary>Runs a lambda against the element every frame, before styles are resolved.</summary>
@@ -235,7 +235,7 @@ public partial class Element
     }
 
     /// <summary>Runs <paramref name="action"/> on click or activation.</summary>
-    /// <param name="action">Runs on a pointer click, a touch tap, or Enter / the gamepad's confirm button while the element has focus. A view handler: send a command here instead of writing synced state.</param>
+    /// <param name="action">Runs on a pointer click, a touch tap, or Enter / the gamepad's confirm button while the element has focus. Keep it short: change your state and let the bindings follow.</param>
     public Element OnClick(Action action)
     {
         ArgumentNullException.ThrowIfNull(action);

@@ -43,6 +43,21 @@ public class TextInputTests
     }
 
     [Fact]
+    public void SetTreeClipboardReplacesTheEarlierClipboardAndRejectsNull()
+    {
+        var tree = new UiTree();
+        var first = new MemoryClipboard();
+        var second = new MemoryClipboard();
+        UiKit.SetTreeClipboard(tree, first);
+        UiKit.SetTreeClipboard(tree, second);
+        var field = UiKit.TextInput();
+        tree.Root.Add(field);
+        Assert.Same(second, field.Clipboard);
+        Assert.Throws<ArgumentNullException>(() => UiKit.SetTreeClipboard(tree, null!));
+        Assert.Throws<ArgumentNullException>(() => UiKit.SetTreeClipboard(null!, first));
+    }
+
+    [Fact]
     public void TypingInsertsAtTheCaretAndBackspaceAndDeleteRemove()
     {
         var (s, input, text) = Make("ac");

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (API)
+
+- `UiKit.SetTreeClipboard(UiTree, IClipboard)` is public. A host calls it once per tree to connect text fields to the system clipboard; a second call replaces the first (it used to throw) and a null argument throws `ArgumentNullException`.
+- `ChangeSetException` derives from `InvalidOperationException` (it was `Exception`), like `UiTreeException` and `TweenException`.
+- `SelectorSyntaxException` and `UiStyleException` derive from `FormatException` (they were `Exception`), and `UiStyleException` is sealed.
+- Documentation comments, README and PACKAGE.md describe OneUI as an application UI library; examples in them are checked by tests.
+
+
 ### Added
 
 - CSS table regenerated from OneHtml 1.7.0-preview.2 and OneRender 1.5.0-preview.2. The engine's SVG renderer now takes presentation properties from the page cascade, so these pass instead of `OUI0101`: `fill`, `fill-opacity`, `fill-rule`, `clip-rule`, `stroke`, `stroke-width`, `stroke-opacity`, `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`, `stroke-dashoffset`, `paint-order`, `vector-effect`, `shape-rendering`, `text-rendering`, `text-anchor`, `dominant-baseline`, `writing-mode`, `color-interpolation`, `flood-color`, `flood-opacity`, `lighting-color`, `stop-color`, `stop-opacity`, `marker-start`, `marker-mid`, `marker-end`, `font-variant`. Keyword values of nine of them are checked (`OUI0102`). `cursor`, `text-overflow`, `scrollbar-width`, `scrollbar-color` and `color-rendering` stay rejected.

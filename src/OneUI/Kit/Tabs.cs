@@ -9,7 +9,7 @@ public static partial class UiKit
     /// </summary>
     /// <param name="pages">The pages, in tab order.</param>
     /// <param name="selected">Reads the selected page index, every frame.</param>
-    /// <param name="select">Called with the index of the tab the player picked.</param>
+    /// <param name="select">Called with the index of the tab the user picked.</param>
     /// <param name="id">The id, or null.</param>
     public static Element Tabs(IReadOnlyList<TabPage> pages, Func<int> selected, Action<int> select, string? id = null)
     {

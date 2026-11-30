@@ -1,6 +1,6 @@
 namespace OneUI.Kit;
 
-/// <summary>The kind of device the player last used, which decides what an <see cref="InputGlyphs"/> glyph shows.</summary>
+/// <summary>The kind of device the user last used, which decides what an <see cref="InputGlyphs"/> glyph shows.</summary>
 public enum InputDevice
 {
     /// <summary>Keyboard: the glyph is a key cap with the key's name.</summary>
@@ -12,7 +12,7 @@ public enum InputDevice
 }
 
 /// <summary>
-/// Maps game actions to the button each device uses, and tracks which device the player used last, so a prompt such as "Press (A) to buy" can show the right picture.
+/// Maps game actions to the button each device uses, and tracks which device the user used last, so a prompt such as "Press (A) to buy" can show the right picture.
 /// Bind actions once, feed every input event through <see cref="Observe"/> (the tree reports every dispatched event to the kit), and put <see cref="UiKit.InputGlyph"/> elements in the UI.
 /// </summary>
 public sealed class InputGlyphs
@@ -42,7 +42,7 @@ public sealed class InputGlyphs
         return this;
     }
 
-    /// <summary>Changes only an action's gamepad control, keeping its keyboard and mouse names; for a source that learns the real button at run time (the player's own controller layout). An unbound action gets a gamepad-only binding.</summary>
+    /// <summary>Changes only an action's gamepad control, keeping its keyboard and mouse names; for a source that learns the real button at run time (the user's own controller layout). An unbound action gets a gamepad-only binding.</summary>
     /// <param name="action">The action's name.</param>
     /// <param name="gamepad">The gamepad control name (see <see cref="Bind"/>), or null for none.</param>
     public void SetGamepad(string action, string? gamepad)
@@ -58,7 +58,7 @@ public sealed class InputGlyphs
         Version++;
     }
 
-    /// <summary>Sets the device directly, for a game that learns about the device from somewhere other than UI events.</summary>
+    /// <summary>Sets the device directly, for an app that learns about the device from somewhere other than UI events.</summary>
     public void SetDevice(InputDevice device)
     {
         if (device != Device)
@@ -134,7 +134,7 @@ public sealed class InputGlyphs
 public static partial class UiKit
 {
     /// <summary>
-    /// A picture of the control an action uses on the device the player used last (kind <c>InputGlyph</c>, role <c>img</c>). <see cref="Element.Value"/> is <c>device:name</c>, such as <c>gamepad:a</c> or <c>keyboard:Enter</c>.
+    /// A picture of the control an action uses on the device the user used last (kind <c>InputGlyph</c>, role <c>img</c>). <see cref="Element.Value"/> is <c>device:name</c>, such as <c>gamepad:a</c> or <c>keyboard:Enter</c>.
     /// Keyboard glyphs are a key cap with the key's name as text; the others are pictures from <see cref="KitArt"/>, which must be registered in the art atlas.
     /// The element has the class <c>keyboard</c>, <c>mouse</c> or <c>gamepad</c>, and <c>unbound</c> when the action has no binding.
     /// </summary>

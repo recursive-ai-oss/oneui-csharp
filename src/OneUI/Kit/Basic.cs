@@ -60,7 +60,7 @@ public static partial class UiKit
     /// </summary>
     /// <param name="text">The label.</param>
     /// <param name="get">Reads the state, every frame.</param>
-    /// <param name="set">Called with the new state when the player activates the button.</param>
+    /// <param name="set">Called with the new state when the user activates the button.</param>
     /// <param name="id">The id, or null.</param>
     /// <param name="kind">The look; the switched-on tint replaces the variant's fill.</param>
     public static Element ToggleButton(string text, Func<bool> get, Action<bool> set, string? id = null, ButtonKind kind = ButtonKind.Normal)
@@ -104,7 +104,7 @@ public static partial class UiKit
     /// </summary>
     /// <param name="label">The text beside the box.</param>
     /// <param name="get">Reads the state, every frame.</param>
-    /// <param name="set">Called with the new state when the player toggles it.</param>
+    /// <param name="set">Called with the new state when the user toggles it.</param>
     /// <param name="id">The id, or null.</param>
     public static Element Toggle(string label, Func<bool> get, Action<bool> set, string? id = null)
     {
@@ -137,7 +137,7 @@ public static partial class UiKit
     /// <typeparam name="T">The value type.</typeparam>
     /// <param name="choices">The options, in order.</param>
     /// <param name="get">Reads the selected value, every frame.</param>
-    /// <param name="set">Called with the value of the option the player picks.</param>
+    /// <param name="set">Called with the value of the option the user picks.</param>
     /// <param name="id">The id, or null.</param>
     /// <param name="horizontal">Lay the options out in a row; the default is a column.</param>
     public static Element RadioGroup<T>(IReadOnlyList<Choice<T>> choices, Func<T> get, Action<T> set, string? id = null, bool horizontal = false)

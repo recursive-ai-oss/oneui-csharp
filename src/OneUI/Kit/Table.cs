@@ -20,7 +20,7 @@ public sealed class TableColumn<T>
     /// <param name="title">The header text.</param>
     /// <param name="text">Gives a cell's text for an item; it runs when a row is bound, not every frame.</param>
     /// <param name="width">The width; flexible with a share of 1 by default.</param>
-    /// <param name="sortable">True when clicking the header asks the game to sort by this column.</param>
+    /// <param name="sortable">True when clicking the header asks the app to sort by this column.</param>
     /// <param name="alignEnd">Right-align the cells (numbers).</param>
     public TableColumn(string title, Func<T, string> text, ColumnWidth? width = null, bool sortable = true, bool alignEnd = false)
     {
@@ -36,7 +36,7 @@ public sealed class TableColumn<T>
     /// <param name="createCell">Builds an empty cell; it runs once per recycled row.</param>
     /// <param name="bindCell">Shows an item in a cell; it runs when the row is bound.</param>
     /// <param name="width">The width; flexible with a share of 1 by default.</param>
-    /// <param name="sortable">True when clicking the header asks the game to sort by this column.</param>
+    /// <param name="sortable">True when clicking the header asks the app to sort by this column.</param>
     public TableColumn(string title, Func<Element> createCell, Action<Element, T> bindCell, ColumnWidth? width = null, bool sortable = false)
     {
         Title = title ?? throw new ArgumentNullException(nameof(title));
@@ -67,8 +67,8 @@ public sealed class TableColumn<T>
 
 /// <summary>
 /// A table (kind <c>Table</c>, role <c>table</c>) with a header row and a virtualized body, so 5,000 rows cost about as much as 30.
-/// The header cells are kind <c>HeaderCell</c>, role <c>columnheader</c>, ids <c>id/header/0</c>...; a sortable one is focusable, and a click or Enter asks the game to sort
-/// (first ascending, then flipping) through the callback: the game sorts its list, and the table rebinds the rows and keeps the same item selected.
+/// The header cells are kind <c>HeaderCell</c>, role <c>columnheader</c>, ids <c>id/header/0</c>...; a sortable one is focusable, and a click or Enter asks the app to sort
+/// (first ascending, then flipping) through the callback: the app sorts its list, and the table rebinds the rows and keeps the same item selected.
 /// The sorted header has the classes <c>sorted</c> and <c>asc</c> or <c>desc</c>. The body is a <see cref="ListView{T}"/> (<see cref="Body"/>): it takes focus,
 /// Up/Down/PageUp/PageDown/Home/End move the selection, and Enter or the confirm button activates the selected row. Rows are role <c>row</c>, ids <c>id/row/n</c>; the body is <c>id/body</c>.
 /// </summary>
@@ -258,7 +258,7 @@ public static partial class UiKit
     /// <param name="onSelect">Called with the item and its index when the selection changes.</param>
     /// <param name="onActivate">Called when Enter, Space or the confirm button is pressed on the selected row.</param>
     /// <param name="id">The id, or null.</param>
-    /// <param name="version">Optional counter the game bumps when rows change in place.</param>
+    /// <param name="version">Optional counter the app bumps when rows change in place.</param>
     public static TableView<T> Table<T>(
         IReadOnlyList<TableColumn<T>> columns,
         Func<IReadOnlyList<T>> rows,

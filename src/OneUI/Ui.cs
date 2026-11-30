@@ -3,15 +3,15 @@ namespace OneUI;
 /// <summary>
 /// Factory methods that read like a layout: <c>Ui.Column(Ui.Label("Hello"), Ui.Button("OK", Accept))</c>. Each returns an
 /// <see cref="Element"/>; chain its builder methods (<see cref="Element.Padding(Length)"/>, <see cref="Element.Gap"/>, <see cref="Element.Named"/>) to style it,
-/// and return the root from a screen builder passed to <c>ScreenSet.Add</c>. Text and visibility follow game state through bindings
-/// (<see cref="Element.BindText(Func{string})"/>), which are lambdas re-read every frame: read synced state in them, never write it.
+/// and add the root to <see cref="UiTree.Root"/>. Text and visibility follow your state through bindings
+/// (<see cref="Element.BindText(Func{string})"/>), which are lambdas re-read every frame: read state in them, never write it.
 /// </summary>
 /// <example>
-/// A screen with a live counter and a button that sends a command:
+/// A screen with a live counter and a button that changes it:
 /// <code>
-/// screens.Add("main", game =&gt; Ui.Column(
-///         Ui.Label(() =&gt; $"Coins: {((Jar)game.World.Entities[0]).Coins}").Named("coins"),
-///         Ui.Button("Add a coin", () =&gt; ((Jar)game.World.Entities[0]).Send.Add(1)).Named("add"))
+/// tree.Root.Add(Ui.Column(
+///         Ui.Label(() =&gt; $"Count: {count}").Named("count"),
+///         Ui.Button("Add one", () =&gt; count++).Named("add"))
 ///     .Gap(Length.Px(8))
 ///     .Padding(Length.Px(16)));
 /// </code>

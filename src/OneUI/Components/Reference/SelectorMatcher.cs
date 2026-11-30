@@ -4,7 +4,7 @@ using System.Globalization;
 namespace OneUI.Components.Reference;
 
 /// <summary>Thrown for a selector the reference document cannot parse.</summary>
-public sealed class SelectorSyntaxException : Exception
+public sealed class SelectorSyntaxException : FormatException
 {
     /// <summary>Creates the exception.</summary>
     /// <param name="message">What was wrong.</param>
