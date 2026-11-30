@@ -77,4 +77,15 @@ bool svgOk = dom2.Require("svg.lib-icon").IsSvg && dom2.Require("svg.lib-icon").
 dom2.Click("#go");
 bool focusOk = dom2.IsFocused("#field") && dom2.Commits.SelectMany(c => c.Changes).Any(c => c.Kind == ChangeKind.Focus);
 Console.WriteLine($"library={libraryOk} svg={svgOk} focus={focusOk} protocol={ChangeSetProtocol.Version}");
-return treeOk && markupOk && libraryOk && svgOk && focusOk ? 0 : 1;
+
+// Timers on a manual clock, and the layout and focus queries.
+var clock = new ManualScheduler();
+ctx2.Scheduler = clock;
+int fired = 0;
+using IDisposable every = ctx2.SetInterval(TimeSpan.FromSeconds(1), () => fired++);
+clock.Advance(TimeSpan.FromSeconds(3));
+dom2.SetBox("svg.lib-icon", new DomRect(5, 6, 16, 16));
+DomRect? box = ctx2.GetBoundingClientRect(dom2.Require("svg.lib-icon").Id);
+bool queriesOk = fired == 3 && box?.Right == 21 && ctx2.GetViewportSize().Width > 0 && ctx2.GetTabbableNodes(dom2.Root.Id).Count > 0;
+Console.WriteLine($"timers={fired} box={box} queries={queriesOk}");
+return treeOk && markupOk && libraryOk && svgOk && focusOk && queriesOk ? 0 : 1;

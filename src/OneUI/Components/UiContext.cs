@@ -16,7 +16,7 @@ namespace OneUI.Components;
 /// a component written by hand calls them too. They only record a change; ids are never reused.
 /// </para>
 /// </remarks>
-public sealed class UiContext
+public sealed partial class UiContext
 {
     private readonly IChangeSink _sink;
     private readonly List<Change> _pending = [];
@@ -28,6 +28,7 @@ public sealed class UiContext
     private int _nextId = ChangeSetProtocol.RootNode + 1;
     private int _depth;
     private bool _flushing;
+    private bool _busy;
     private long _sequence;
 
     /// <summary>Creates a context that commits to a sink.</summary>
@@ -378,26 +379,8 @@ public sealed class UiContext
                     throw new InvalidOperationException("State keeps changing during updates (more than 1000 rounds); a binding or handler sets state that re-triggers itself.");
                 }
 
-                bool any = false;
-                while (_dirty.Count > 0)
-                {
-                    Component[] batch = [.. _dirty];
-                    _dirty.Clear();
-                    foreach (Component c in batch)
-                    {
-                        c.RunDirty();
-                    }
-
-                    any = true;
-                }
-
-                if (_pending.Count > 0)
-                {
-                    var set = new ChangeSet(++_sequence, [.. _pending]);
-                    _pending.Clear();
-                    _sink.Apply(set);
-                    any = true;
-                }
+                bool any = RunDirtyAll();
+                any |= ApplyPending();
 
                 if (_afterCommit.Count > 0)
                 {

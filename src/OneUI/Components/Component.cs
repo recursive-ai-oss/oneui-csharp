@@ -56,6 +56,7 @@ public abstract class Component
     private Dictionary<string, SlotContent>? _slots;
     private ulong _dirty;
     private bool _mounted;
+    private List<UiTimer>? _timers;
 
     /// <summary>The name used in state paths and diagnostics; the class name unless a generated override says otherwise.</summary>
     public virtual string ComponentName => GetType().Name;
@@ -84,6 +85,44 @@ public abstract class Component
     /// <summary>Runs when the component is being removed, before its nodes go. Parents run before their children.</summary>
     protected virtual void OnDisposed()
     {
+    }
+
+    /// <summary>
+    /// Runs a callback once after a delay, on the UI thread, as one batch, and cancels it when the component is removed. Call it while
+    /// the component is mounted (from <see cref="OnMounted"/>, an event handler or another timer).
+    /// </summary>
+    /// <param name="delay">The delay; zero or more.</param>
+    /// <param name="callback">The work.</param>
+    /// <returns>A handle; disposing it cancels the timer early.</returns>
+    /// <exception cref="InvalidOperationException">The component is not mounted, or the host set no <see cref="UiContext.Scheduler"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="delay"/> is negative or infinite.</exception>
+    protected IDisposable SetTimeout(TimeSpan delay, Action callback) => Track(Context.CreateTimer(delay, callback, repeat: false));
+
+    /// <summary>
+    /// Runs a callback every <paramref name="interval"/>, on the UI thread, as one batch each time, until the component is removed or the
+    /// handle is disposed.
+    /// </summary>
+    /// <param name="interval">The period; greater than zero.</param>
+    /// <param name="callback">The work.</param>
+    /// <returns>A handle; disposing it stops the timer.</returns>
+    /// <exception cref="InvalidOperationException">The component is not mounted, or the host set no <see cref="UiContext.Scheduler"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is not greater than zero.</exception>
+    protected IDisposable SetInterval(TimeSpan interval, Action callback)
+    {
+        if (interval <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(interval), "An interval must be greater than zero.");
+        }
+
+        return Track(Context.CreateTimer(interval, callback, repeat: true));
+    }
+
+    private UiTimer Track(UiTimer timer)
+    {
+        _timers ??= [];
+        _timers.RemoveAll(t => !t.IsActive);
+        _timers.Add(timer);
+        return timer;
     }
 
     /// <summary>Sets a state field and, if the value changed, marks the state index dirty so the bindings that read it run before the next commit.</summary>
@@ -187,6 +226,16 @@ public abstract class Component
 
         _mounted = false;
         OnDisposed();
+        if (_timers is not null)
+        {
+            foreach (UiTimer t in _timers)
+            {
+                t.Dispose();
+            }
+
+            _timers = null;
+        }
+
         _parent?._children.Remove(this);
     }
 

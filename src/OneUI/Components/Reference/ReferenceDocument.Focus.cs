@@ -330,18 +330,24 @@ public sealed partial class ReferenceDocument
     private static int TabIndexOf(DomNode n) =>
         HasIntegerTabIndex(n) ? int.Parse(n.GetAttribute("tabindex")!.Trim(), System.Globalization.CultureInfo.InvariantCulture) : 0;
 
-    /// <summary>The next element in the sequential focus navigation order (HTML, "sequential focus navigation"): positive <c>tabindex</c> values first in ascending order, then the rest in tree order; elements with a negative <c>tabindex</c> are focusable but skipped. Wraps around.</summary>
-    private DomNode? NextInTabOrder(DomNode from, bool backwards)
+    /// <summary>The elements Tab reaches inside <paramref name="scope"/> (not the scope itself): positive <c>tabindex</c> values ascending, then the rest in tree order; negative <c>tabindex</c> elements are focusable but left out.</summary>
+    private static List<DomNode> TabOrder(DomNode scope)
     {
         var order = new List<DomNode>();
-        Walk(Root, x =>
+        Walk(scope, x =>
         {
-            if (!ReferenceEquals(x, Root) && IsFocusable(x) && TabIndexOf(x) >= 0)
+            if (!ReferenceEquals(x, scope) && IsFocusable(x) && TabIndexOf(x) >= 0)
             {
                 order.Add(x);
             }
         });
-        order = [.. order.Where(x => TabIndexOf(x) > 0).OrderBy(x => TabIndexOf(x)).Concat(order.Where(x => TabIndexOf(x) == 0))];
+        return [.. order.Where(x => TabIndexOf(x) > 0).OrderBy(x => TabIndexOf(x)).Concat(order.Where(x => TabIndexOf(x) == 0))];
+    }
+
+    /// <summary>The next element in the sequential focus navigation order (HTML, "sequential focus navigation"); wraps around.</summary>
+    private DomNode? NextInTabOrder(DomNode from, bool backwards)
+    {
+        List<DomNode> order = TabOrder(Root);
         if (order.Count == 0)
         {
             return null;

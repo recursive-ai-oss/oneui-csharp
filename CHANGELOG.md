@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Layout and focus queries for components: `IDocumentQueries` (implemented by a sink, defaulting through `UiContext.Queries`) with `GetBoundingClientRect`, `GetViewportSize`, `GetScrollMetrics`, `GetTabbableNodes`, `FocusFirstTabbable`, `GetActiveElement`, `Contains` and `IsInert` on `UiContext`, the same on `ElementRef`, and `UiContext.Commit()`. Every query commits pending changes first. The reference document answers from test-set boxes (`SetBox`, `BoxResolver`, `Viewport`, `SetScrollMetrics`). The change-set protocol stays at version 2.
+- Timers: `IUiScheduler` set on `UiContext.Scheduler`, `UiContext.SetTimeout`/`SetInterval`, and protected `Component.SetTimeout`/`SetInterval` that cancel with the component; `ManualScheduler` for deterministic tests.
 - Components from referenced assemblies: a template tag resolves component classes declared in any referenced assembly that uses OneUI, with parameters, slots (written into the library as `ComponentSlots` attributes) and scoped styles checked and applied as for local components; `OUI0064` for a name two references both declare.
 - `ElementRef`, the `ref="{Member}"` markup attribute (`OUI0070`) and `ElementRef.Focus()`; change-set protocol version 2 adds `ChangeKind.Focus` and `ChangeKind.CreateElementNS` (existing kinds unchanged). The reference document tracks `ActiveElement` per the HTML focus rules, raises focus events, moves focus on Tab and implements label, Enter and Space activation for `Click` and `Press`.
 - Inline `<svg>` in templates (shapes, gradients, clip paths and masks; presentation attributes; bound attributes) created in the SVG namespace.

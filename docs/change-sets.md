@@ -60,6 +60,38 @@ element focused and raises no event. There is no `Blur` change; focus leaves an 
 
 In markup, `ref="{Member}"` binds an `ElementRef` to an element and `ElementRef.Focus()` records the change (`UiContext.Focus(node)` is the low-level call).
 
+## Layout and focus queries, and timers
+
+None of these travel through the change-set protocol, which stays at version 2.
+
+**Queries.** A sink that can answer questions about the document it holds also implements `IDocumentQueries`; `UiContext.Queries` defaults to
+the sink (assign it to supply them separately, and check `HasQueries`). Component code asks the context, or an `ElementRef`:
+
+| Call | Answer (CSS pixels, CSSOM View names) |
+|---|---|
+| `GetBoundingClientRect(node)` / `ElementRef.GetBoundingClientRect()` | the border box in viewport coordinates (`DomRect`: `X Y Width Height Left Top Right Bottom`), or `null` for an element with no box (unknown, detached, `display: none`) |
+| `GetViewportSize()` | `DomSize` (`innerWidth`, `innerHeight`) |
+| `GetScrollMetrics(node)` | `ScrollMetrics`: `ScrollLeft ScrollTop ScrollWidth ScrollHeight ClientWidth ClientHeight`, or `null` |
+| `GetTabbableNodes(root)` | the elements inside `root` that Tab reaches, in sequential focus order (positive `tabindex` ascending, then tree order); no negative `tabindex`, disabled, `hidden`, `display: none` or inert elements |
+| `FocusFirstTabbable(root)` | records a `Focus` for the first of those; `false` when there is none |
+| `GetActiveElement()`, `Contains(ancestor, node)`, `IsInert(node)` | `document.activeElement` (0 for none), `Node.contains` (inclusive), and whether the element or an ancestor has `inert` |
+
+Rule: every query first commits what has been recorded (recomputing dirty bindings), exactly like a forced synchronous layout, so an element created
+or moved earlier in the same batch or handler has its box. `UiContext.Commit()` does the same without asking anything, for code that needs a fresh
+`ElementRef` bound before it uses it. Queries throw `InvalidOperationException` from inside a binding expression or while a sink is applying a commit
+(including events a sink delivers from inside `Apply`), and when the backend answers none. A sink implements the interface by answering from its
+document as of the last commit, running layout first if it is stale; an unknown node id gets the "none" answer, never an exception.
+
+The reference document answers from boxes a test chooses: `SetBox(selector, rect)`, `BoxResolver` (a function for tests that move things),
+`Viewport`, `SetScrollMetrics`. An element with neither has no box. Focus answers use the same HTML rules as `Press`/`Focus`. Scroll offsets are
+read-only; setting them is not part of the interface yet.
+
+**Timers.** The host sets `UiContext.Scheduler` (`IUiScheduler.Schedule(delay, callback)`: run once on the UI thread, return a handle that cancels).
+`UiContext.SetTimeout` and `SetInterval` run their callback as one batch, like an event handler, and return an `IDisposable` that cancels (also from
+inside the callback). A component's protected `SetTimeout`/`SetInterval` do the same and cancel when the component is removed. Intervals are
+re-armed when they fire, so a slow callback never queues extra runs. Tests use `ManualScheduler`: `Advance(span)` runs what is due, in order, each
+at its own due time; `Now` and `PendingCount` show the state.
+
 ## Events back
 
 The sink reports events through `UiContext.Dispatch(nodeId, DomEvent)` for each node on the path that has a listener (the listeners
@@ -88,5 +120,5 @@ once when the outermost batch ends, and the result is one `ChangeSet`. Lifecycle
     button-type input or link with `href`; Space (`" "`) clicks a button, button-type input, checkbox or radio button when released.
   - Elements are `DomNode`s with `Namespace` and `IsSvg`; selectors match type names case-sensitively on SVG elements.
 - A backend that keeps its own tree needs (version 2) `CreateElementNS` and `Focus`, and `Insert`/`Move` with a `Before` sibling, `Remove` of a subtree, and per-node attribute, class,
-  inline-style, text and property setters. Nothing else is required; no query is ever sent back.
+  inline-style, text and property setters. Nothing else is required to apply commits; queries are a separate, optional interface (below).
 - Moves are minimal: a keyed list update moves only the rows outside the longest run that is already in order.

@@ -1,0 +1,17 @@
+<div id="host">
+  <button id="anchor" ref="{Anchor}" on:click="{Toggle()}">Open</button>
+  <template if="{Open}">
+    <div id="panel" ref="{Panel}">
+      <span id="plain">text</span>
+      <button id="minus" tabindex="-1">skipped</button>
+      <a id="link" href="#x">link</a>
+      <input id="third" tabindex="2" />
+      <input id="second" tabindex="1" />
+      <button id="off" disabled>off</button>
+      <div id="gone" hidden><button id="hb">hidden</button></div>
+      <div id="quiet" inert><button id="ib">inert</button></div>
+      <div id="zero" tabindex="0">zero</div>
+      <button id="ok">OK</button>
+    </div>
+  </template>
+</div>
