@@ -1,0 +1,11 @@
+<div>
+  <input id="draft" bind:value="Draft" />
+  <button id="add" on:click="Add" disabled="{Draft.Length == 0}">Add</button>
+  <ul>
+    <template each="{Items}" item="item" key="{item}">
+      <li><span>{item}</span> <button on:click="{Remove(item)}">x</button></li>
+    </template>
+  </ul>
+  <template if="{Items.Count > 0}"><p id="total">{Items.Count} left</p></template>
+  <template else><p id="total">nothing</p></template>
+</div>

@@ -1,0 +1,203 @@
+using Microsoft.CodeAnalysis;
+using Xunit;
+
+namespace OneUI.Generators.Tests;
+
+/// <summary>Each diagnostic fires on a minimal bad input, at the right place in the template, and leaves no follow-on compiler errors.</summary>
+public class DiagnosticTests
+{
+    private const string Body =
+        "public partial class Comp { [State] public partial int Count { get; set; } [State] public partial string Name { get; set; } " +
+        "public string Prop => \"\"; public void Inc() { } public void WithArg(MouseEvent e) { } public void Bad(string s) { } public void Open() { } }";
+
+    private const string Other =
+        "public partial class Other { [Param(Required = true)] public partial string Title { get; set; } [Param] public partial int Num { get; set; } }";
+
+    private static (int Line, int Col) Position(string text, int offset)
+    {
+        int line = 1;
+        int col = 1;
+        for (int i = 0; i < offset; i++)
+        {
+            if (text[i] == '\n')
+            {
+                line++;
+                col = 1;
+            }
+            else
+            {
+                col++;
+            }
+        }
+
+        return (line, col);
+    }
+
+    private static void ExpectTemplate(string id, string html, string at, string cs = Body, string extra = "", params (string, string)[] more)
+    {
+        if (extra.Length > 0 && more.Length == 0)
+        {
+            more = [("Other", "<i>{Title}</i>")];
+        }
+
+        Gen.Result r = Gen.Run(cs, html, extraCs: extra, more: more);
+        Diagnostic d = Assert.Single(r.Diagnostics, x => x.Id == id);
+        Assert.EndsWith(".html", d.Location.GetLineSpan().Path, StringComparison.Ordinal);
+        (int line, int col) = Position(html, html.IndexOf(at, StringComparison.Ordinal));
+        Assert.Equal(line - 1, d.Location.GetLineSpan().StartLinePosition.Line);
+        Assert.Equal(col - 1, d.Location.GetLineSpan().StartLinePosition.Character);
+        Assert.Empty(r.CompileErrors);
+    }
+
+    private static void ExpectCss(string id, string css, string at)
+    {
+        Gen.Result r = Gen.Run(Body, "<p class=\"a\">x</p>", css);
+        Diagnostic d = Assert.Single(r.Diagnostics, x => x.Id == id);
+        Assert.EndsWith(".css", d.Location.GetLineSpan().Path, StringComparison.Ordinal);
+        (int line, int col) = Position(css, css.IndexOf(at, StringComparison.Ordinal));
+        Assert.Equal(line - 1, d.Location.GetLineSpan().StartLinePosition.Line);
+        Assert.Equal(col - 1, d.Location.GetLineSpan().StartLinePosition.Character);
+        Assert.Empty(r.CompileErrors);
+    }
+
+    private static void ExpectCode(string id, string cs, string html = "<p>x</p>", string name = "Comp", string extra = "")
+    {
+        Gen.Result r = Gen.Run(cs, html, name: name, extraCs: extra);
+        Assert.Contains(r.Diagnostics, x => x.Id == id);
+    }
+
+    [Fact]
+    public void Oui0001TemplateWithoutClass() => ExpectCode("OUI0001", Body, name: "Nope");
+
+    [Fact]
+    public void Oui0002AmbiguousClass() => ExpectCode("OUI0002", Body, extra: "namespace B { public partial class Comp { } }");
+
+    [Fact]
+    public void Oui0003ClassMustBePartial() => ExpectCode("OUI0003", "public class Comp { }");
+
+    [Fact]
+    public void Oui0003ClassWithAForeignBase() => ExpectCode("OUI0003", "public partial class Comp : System.Exception { }");
+
+    [Fact]
+    public void Oui0004TemplateSyntax() => ExpectTemplate("OUI0004", "<div>\n  <p>text\n</div>", "</div>");
+
+    [Fact]
+    public void Oui0004UnterminatedBrace() => ExpectTemplate("OUI0004", "<p>{Count</p>", "{Count");
+
+    [Fact]
+    public void Oui0005StateMustBePartial() =>
+        ExpectCode("OUI0005", "public partial class Comp { [State] public int Count { get; set; } }");
+
+    [Fact]
+    public void Oui0010UnknownElement() => ExpectTemplate("OUI0010", "<div></div>\n<blink>x</blink>", "<blink");
+
+    [Fact]
+    public void Oui0010UnknownComponent() => ExpectTemplate("OUI0010", "<Missing />", "<Missing");
+
+    [Fact]
+    public void Oui0011UnknownAttribute() => ExpectTemplate("OUI0011", "<div foo=\"1\"></div>", "foo=");
+
+    [Fact]
+    public void Oui0012UnknownDirective() => ExpectTemplate("OUI0012", "<div foo:bar=\"1\"></div>", "foo:bar");
+
+    [Fact]
+    public void Oui0013UnsupportedElement() => ExpectTemplate("OUI0013", "<script>alert(1)</script>", "<script");
+
+    [Fact]
+    public void Oui0014InlineEventAttribute() => ExpectTemplate("OUI0014", "<button onclick=\"Inc\">x</button>", "onclick");
+
+    [Fact]
+    public void Oui0015DynamicStyle() => ExpectTemplate("OUI0015", "<div style=\"color: {Name}\"></div>", "style=");
+
+    [Fact]
+    public void Oui0020UnknownEvent() => ExpectTemplate("OUI0020", "<button on:clik=\"Inc\">x</button>", "clik");
+
+    [Fact]
+    public void Oui0021HandlerNotFound() => ExpectTemplate("OUI0021", "<button on:click=\"Nope\">x</button>", "Nope");
+
+    [Fact]
+    public void Oui0022HandlerSignatureMismatch() => ExpectTemplate("OUI0022", "<button on:click=\"Bad\">x</button>", "Bad");
+
+    [Fact]
+    public void Oui0030ExpressionSyntax() => ExpectTemplate("OUI0030", "<p>\n  {Count +}\n</p>", "}\n");
+
+    [Fact]
+    public void Oui0031UnknownName() => ExpectTemplate("OUI0031", "<p>{Count} and {Missing}</p>", "Missing");
+
+    [Fact]
+    public void Oui0031UnknownMember() => ExpectTemplate("OUI0031", "<p>{Name.Nope}</p>", "Nope");
+
+    [Fact]
+    public void Oui0032TypeMismatch() => ExpectTemplate("OUI0032", "<template if=\"{Count}\"><p>x</p></template>", "Count");
+
+    [Fact]
+    public void Oui0032ParameterTypeMismatch() => ExpectTemplate("OUI0032", "<Other Title=\"t\" Num=\"{Name}\" />", "Name", extra: Other);
+
+    [Fact]
+    public void Oui0040BindOnWrongElement() => ExpectTemplate("OUI0040", "<div bind:value=\"Name\"></div>", "bind:value");
+
+    [Fact]
+    public void Oui0041BindTargetNotAssignable() => ExpectTemplate("OUI0041", "<input bind:value=\"Prop\" />", "Prop");
+
+    [Fact]
+    public void Oui0050ElseWithoutIf() => ExpectTemplate("OUI0050", "<p>x</p><template else><p>y</p></template>", "else");
+
+    [Fact]
+    public void Oui0051EachWithoutKey() => ExpectTemplate("OUI0051", "<template each=\"{new[] { 1 }}\" item=\"i\"><p>{i}</p></template>", "<template");
+
+    [Fact]
+    public void Oui0052PlainTemplate() => ExpectTemplate("OUI0052", "<template><p>x</p></template>", "<template");
+
+    [Fact]
+    public void Oui0060UnknownParameter() => ExpectTemplate("OUI0060", "<Other Title=\"t\" Foo=\"1\" />", "Foo", extra: Other);
+
+    [Fact]
+    public void Oui0061MissingRequiredParameter() => ExpectTemplate("OUI0061", "<Other Num=\"1\" />", "<Other", extra: Other);
+
+    [Fact]
+    public void Oui0062LiteralNotConvertible() => ExpectTemplate("OUI0062", "<Other Title=\"t\" Num=\"abc\" />", "Num=", extra: Other);
+
+    [Fact]
+    public void Oui0063UnknownSlot() =>
+        ExpectTemplate("OUI0063", "<Other Title=\"t\"><template slot=\"zzz\">x</template></Other>", "slot=", extra: Other, more: [("Other", "<slot name=\"a\" />")]);
+
+    [Fact]
+    public void Oui0100CssSyntax() => ExpectCss("OUI0100", ".a { color red; }", "color red");
+
+    [Fact]
+    public void Oui0101UnknownCssProperty() => ExpectCss("OUI0101", ".a {\n  colr: red;\n}", "colr");
+
+    [Fact]
+    public void Oui0102InvalidCssValue() => ExpectCss("OUI0102", ".a { flex-direction: sideways; }", "sideways");
+
+    [Fact]
+    public void Oui0103UnsupportedCssConstruct() => ExpectCss("OUI0103", "@import url(x.css);\n.a { color: red; }", "@import");
+
+    [Fact]
+    public void Oui0103UnsupportedPseudoClass() => ExpectCss("OUI0103", ".a:bogus { color: red; }", ":bogus");
+
+    [Fact]
+    public void Oui0101InInlineStyleAndStyleDirective()
+    {
+        Gen.Result r = Gen.Run(Body, "<p style=\"colr: red\" style:wdth=\"{Name}\">x</p>");
+        Assert.Equal(2, r.Diagnostics.Count(d => d.Id == "OUI0101"));
+        Assert.Empty(r.CompileErrors);
+    }
+
+    [Fact]
+    public void EveryDiagnosticIdIsDocumentedAndTested()
+    {
+        string[] ids = typeof(Diag).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+            .Select(f => ((DiagnosticDescriptor)f.GetValue(null)!).Id).Where(i => i != "OUI0110").ToArray();
+        string tests = File.ReadAllText(Path.Combine(Root(), "tests/OneUI.Generators.Tests/DiagnosticTests.cs"));
+        string docs = File.ReadAllText(Path.Combine(Root(), "docs/diagnostics.md"));
+        foreach (string id in ids)
+        {
+            Assert.Contains(string.Concat("Oui", id.AsSpan(3)), tests, StringComparison.Ordinal);
+            Assert.Contains(id, docs, StringComparison.Ordinal);
+        }
+    }
+
+    internal static string Root([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "../.."));
+}

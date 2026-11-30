@@ -1,0 +1,83 @@
+using Xunit;
+
+namespace OneUI.Generators.Tests;
+
+public class GoodInputTests
+{
+    private const string Counter =
+        "public partial class Comp { [State] public partial int Count { get; set; } void Increment() => Count++; }";
+
+    private static string Golden(string name, string actual)
+    {
+        string path = Path.Combine(DiagnosticTests.Root(), "tests/OneUI.Generators.Tests/golden", name);
+        if (Environment.GetEnvironmentVariable("ONEUI_UPDATE_GOLDEN") == "1" || !File.Exists(path))
+        {
+            File.WriteAllText(path, actual);
+        }
+
+        return File.ReadAllText(path);
+    }
+
+    [Fact]
+    public void CounterGeneratesTheExpectedCode()
+    {
+        Gen.Result r = Gen.Run(Counter, "<button class=\"btn\" on:click=\"Increment\">Clicked {Count} times</button>");
+        Assert.Empty(r.Diagnostics);
+        Assert.Empty(r.CompileErrors);
+        Assert.Equal(Golden("counter.g.cs.txt", r.Source).ReplaceLineEndings("\n"), r.Source.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public void ListsConditionalsBindingsAndComponentsGenerateCode()
+    {
+        const string cs = "public partial class Comp { [State] public partial System.Collections.Generic.List<string> Items { get; set; } [State] public partial string Draft { get; set; } " +
+            "[State] public partial bool Open { get; set; } void Add() { } }";
+        const string html = """
+            <input bind:value="Draft" placeholder="New item" />
+            <button on:click="{Add()}" disabled="{Draft.Length == 0}" class:primary="{Open}" style:opacity="{Open ? 1 : 0.5}">Add</button>
+            <ul>
+              <template each="{Items}" item="item" index="i" key="{item}">
+                <li class='row {(i % 2 == 0 ? "even" : "odd")}'>{i + 1}. {item}</li>
+              </template>
+            </ul>
+            <template if="{Open}"><p>open</p></template><template else><p>closed</p></template>
+            """;
+        Gen.Result r = Gen.Run(cs, html);
+        Assert.Empty(r.Diagnostics);
+        Assert.Empty(r.CompileErrors);
+        Assert.Contains(".Each(", r.Source, StringComparison.Ordinal);
+        Assert.Contains(".BindValue(", r.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DependenciesAreTheStateEachBindingReads()
+    {
+        const string cs = "public partial class Comp { [State] public partial int A { get; set; } [State] public partial int B { get; set; } [State] public partial int C { get; set; } }";
+        Gen.Result r = Gen.Run(cs, "<p title=\"{A}\"><b>{B}</b><i>{A + C}</i></p>");
+        Assert.Empty(r.Diagnostics);
+        Assert.Contains("\"title\", 0x1UL", r.Source, StringComparison.Ordinal);
+        Assert.Contains(".Text(0x2UL", r.Source, StringComparison.Ordinal);
+        Assert.Contains(".Text(0x5UL", r.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EventTableMatchesTheRuntime()
+    {
+        foreach ((string type, string payload) in OneUI.Generators.Template.HtmlSupport.Events)
+        {
+            Assert.Equal(payload, OneUI.Components.DomEvents.PayloadOf(type)?.Name);
+        }
+    }
+
+    [Fact]
+    public void CssTableKnowsTheCommonProperties()
+    {
+        foreach (string p in new[] { "display", "color", "margin", "padding", "border-radius", "flex", "gap", "background", "font-size", "--brand" })
+        {
+            Assert.True(OneUI.Generators.Css.CssSupport.IsSupported(p), p);
+        }
+
+        Assert.False(OneUI.Generators.Css.CssSupport.IsSupported("colr"));
+        Assert.False(OneUI.Generators.Css.CssSupport.IsSupported("-webkit-box-orient"));
+    }
+}

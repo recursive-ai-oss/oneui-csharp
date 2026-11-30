@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>TodoSample</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- In an app these two lines are one PackageReference to RecursiveAI.OneUI, which carries the markup compiler. -->
+    <ProjectReference Include="../../src/OneUI/OneUI.csproj" />
+    <ProjectReference Include="../../src/OneUI.Generators/OneUI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Import Project="../../src/OneUI/build/RecursiveAI.OneUI.targets" />
+
+</Project>

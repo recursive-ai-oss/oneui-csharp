@@ -1,4 +1,7 @@
 using OneUI;
+using OneUI.AotSmoke;
+using OneUI.Components;
+using OneUI.Components.Reference;
 using OneUI.Kit;
 
 // Builds a small screen with the C# builder and the kit, styles and lays it out, then clicks a button and types into a field.
@@ -45,4 +48,20 @@ Settle();
 
 var list = tree.DisplayList.ToText();
 Console.WriteLine($"clicks={clicks} name={name} field={field.FieldText} caret={field.CaretIndex} button={r.Width:0}x{r.Height:0} displayListBytes={list.Length}");
-return clicks == 1 && name == "Ada" && field.FieldText == "Ada" && r.Width > 0 && list.Contains("Hello", StringComparison.Ordinal) ? 0 : 1;
+bool treeOk = clicks == 1 && name == "Ada" && field.FieldText == "Ada" && r.Width > 0 && list.Contains("Hello", StringComparison.Ordinal);
+
+// A markup component: generated create and update code, a keyed list, a conditional and two-way binding, on the reference document.
+var dom = new ReferenceDocument();
+var ctx = new UiContext(dom);
+dom.Context = ctx;
+ctx.Mount(new SmokeList());
+dom.Input("#draft", "milk");
+dom.Click("#add");
+dom.Input("#draft", "eggs");
+dom.Click("#add");
+dom.Click("li:first-child button");
+string html = dom.ToHtml();
+bool markupOk = dom.QueryAll("li").Count == 1 && dom.Text("li span") == "eggs" && dom.Text("#total") == "1 left"
+    && ctx.TryGetState("SmokeList/Draft", out object? draft) && (string?)draft == "";
+Console.WriteLine($"markup={markupOk} html={html.Length} commits={dom.Commits.Count}");
+return treeOk && markupOk ? 0 : 1;

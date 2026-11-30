@@ -11,6 +11,10 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/OneUI/OneUI.csproj" />
+    <!-- The markup compiler, as the package ships it: an analyzer. -->
+    <ProjectReference Include="../../src/OneUI.Generators/OneUI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
+
+  <Import Project="../../src/OneUI/build/RecursiveAI.OneUI.targets" />
 
 </Project>

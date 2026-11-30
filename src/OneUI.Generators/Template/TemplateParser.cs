@@ -249,7 +249,9 @@ internal sealed class TemplateParser
                 int close = FindClose(_i);
                 if (close < 0)
                 {
-                    break;
+                    // ParseParts reports the unterminated brace; the text ends at the next tag.
+                    _i++;
+                    continue;
                 }
 
                 _i = close + 1;
@@ -257,12 +259,6 @@ internal sealed class TemplateParser
             }
 
             _i++;
-        }
-
-        // An unterminated '{' consumes to the end; ParseParts reports it.
-        if (_i < _t.Length && _t[_i] != '<')
-        {
-            _i = _t.Length;
         }
 
         string raw = _t.Substring(start, _i - start);

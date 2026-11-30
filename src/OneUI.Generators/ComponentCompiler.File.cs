@@ -160,14 +160,14 @@ internal sealed partial class ComponentCompiler
 
             int start = d.Location.SourceSpan.Start;
             int end = d.Location.SourceSpan.End;
-            Region? r = regions.FirstOrDefault(x => start >= x.GenStart && start <= x.GenEnd);
+            Region? r = regions.FirstOrDefault(x => start >= x.GenStart - 1 && start <= x.GenEnd + 1);
             if (r is null)
             {
                 issues.Add(new Issue(Diag.Internal, 0, 1, false, d.Id + ": " + d.GetMessage()));
                 continue;
             }
 
-            int s = r.MapBack(start);
+            int s = r.MapBack(Math.Max(start, r.GenStart));
             int e = Math.Max(s + 1, r.MapBack(Math.Min(end, r.GenEnd)));
             DiagnosticDescriptor desc = d.Id switch
             {

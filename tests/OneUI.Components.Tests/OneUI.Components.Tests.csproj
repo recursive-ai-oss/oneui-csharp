@@ -4,6 +4,7 @@
     <ProjectReference Include="../../src/OneUI/OneUI.csproj" />
     <!-- The markup compiler, as the package ships it: an analyzer, never a library reference. -->
     <ProjectReference Include="../../src/OneUI.Generators/OneUI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../samples/Todo/Todo.csproj" />
   </ItemGroup>
 
   <Import Project="../../src/OneUI/build/RecursiveAI.OneUI.targets" />

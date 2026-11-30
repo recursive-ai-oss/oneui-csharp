@@ -123,6 +123,7 @@ internal sealed partial class ComponentCompiler
     private readonly Dictionary<string, ComponentRef> _components;
     private readonly List<StateInfo> _state;
     private readonly HashSet<string> _methods = new HashSet<string>();
+    private readonly HashSet<string> _otherMembers = new HashSet<string>();
     private readonly Dictionary<string, StateInfo> _stateByName = new Dictionary<string, StateInfo>();
     private readonly StringBuilder _out = new StringBuilder();
     private readonly List<Region> _regions = new List<Region>();
@@ -143,13 +144,19 @@ internal sealed partial class ComponentCompiler
             _stateByName[s.Name] = s;
         }
 
-        for (INamedTypeSymbol? t = cls; t is not null; t = t.BaseType)
+        for (INamedTypeSymbol? t = cls; t is not null && t.ToDisplayString() != "OneUI.Components.Component"; t = t.BaseType)
         {
             foreach (ISymbol m in t.GetMembers())
             {
                 if (m is IMethodSymbol { MethodKind: MethodKind.Ordinary })
                 {
                     _methods.Add(m.Name);
+                }
+                else if (m is IPropertySymbol or IFieldSymbol && !m.IsImplicitlyDeclared && !_stateByName.ContainsKey(m.Name)
+                    && m is not IFieldSymbol { IsConst: true } && m is not IFieldSymbol { IsStatic: true, IsReadOnly: true })
+                {
+                    // A plain member may compute from state; bindings that read it re-check after any change.
+                    _otherMembers.Add(m.Name);
                 }
             }
         }
@@ -296,6 +303,19 @@ internal sealed partial class ComponentCompiler
             }
         }
 
+        // A lambda passed as a whole (a callback parameter) is not run by the binding, so it reads nothing now.
+        if (node is LambdaExpressionSyntax)
+        {
+            info.Text = ApplyEdits(src, node, vars, declared, info, collectDeps: false);
+            return info;
+        }
+
+        info.Text = ApplyEdits(src, node, vars, declared, info, collectDeps: true);
+        return info;
+    }
+
+    private string ApplyEdits(string src, ExpressionSyntax node, Dictionary<string, string> vars, HashSet<string> declared, Expr info, bool collectDeps)
+    {
         foreach (IdentifierNameSyntax id in node.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
         {
             string name = id.Identifier.ValueText;
@@ -307,7 +327,16 @@ internal sealed partial class ComponentCompiler
             if (vars.TryGetValue(name, out string? rep))
             {
                 info.Edits.Add((id.SpanStart, id.Span.Length, rep));
-                info.Deps |= Scope_ItemDeps;
+                if (collectDeps)
+                {
+                    info.Deps |= Scope_ItemDeps;
+                }
+
+                continue;
+            }
+
+            if (!collectDeps)
+            {
                 continue;
             }
 
@@ -315,7 +344,7 @@ internal sealed partial class ComponentCompiler
             {
                 info.Deps |= 1UL << st.Index;
             }
-            else if (_methods.Contains(name) && id.Parent is InvocationExpressionSyntax inv && inv.Expression == id)
+            else if (_otherMembers.Contains(name) || (_methods.Contains(name) && id.Parent is InvocationExpressionSyntax inv && inv.Expression == id))
             {
                 info.Deps = ulong.MaxValue;
             }
@@ -331,13 +360,7 @@ internal sealed partial class ComponentCompiler
         }
 
         sb.Append(src, pos, src.Length - pos);
-        info.Text = sb.ToString();
-        if (info.Deps == ulong.MaxValue)
-        {
-            return info;
-        }
-
-        return info;
+        return sb.ToString();
     }
 
     private const ulong Scope_ItemDeps = 1UL << 63;
