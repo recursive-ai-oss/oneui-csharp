@@ -274,7 +274,7 @@ internal sealed partial class ComponentCompiler
         if (a.IsPureExpr)
         {
             Expr e = Analyze(a.Parts[0].Text, a.Parts[0].Start, vars);
-            _out.Append(' ', ind * 4).Append(s).Append(".Attr(").Append(node).Append(", ").Append(Lit(name)).Append(", ").Append(DepsLit(e.Deps)).Append(", () => ").Append(Ns).Append(".Fmt.N(");
+            _out.Append(' ', ind * 4).Append(s).Append(".Attr(").Append(node).Append(", ").Append(Lit(name)).Append(", ").Append(DepsLit(e.Deps)).Append(", () => ").Append("global::OneUI.GeneratorSupport.Fmt.N(");
             WriteExpr(e);
             _out.Append("));\n");
             return;
@@ -316,7 +316,7 @@ internal sealed partial class ComponentCompiler
         if (a.IsPureExpr)
         {
             Expr e = Analyze(a.Parts[0].Text, a.Parts[0].Start, vars);
-            _out.Append(' ', ind * 4).Append(s).Append(".Style(").Append(node).Append(", ").Append(Lit(prop)).Append(", ").Append(DepsLit(e.Deps)).Append(", () => ").Append(Ns).Append(".Fmt.N(");
+            _out.Append(' ', ind * 4).Append(s).Append(".Style(").Append(node).Append(", ").Append(Lit(prop)).Append(", ").Append(DepsLit(e.Deps)).Append(", () => ").Append("global::OneUI.GeneratorSupport.Fmt.N(");
             WriteExpr(e);
             _out.Append("));\n");
             return;
@@ -803,7 +803,7 @@ internal sealed partial class ComponentCompiler
         string ss = Next("s");
         string sp = Next("p");
         string sb = Next("b");
-        Line(ind, c + ".SetSlot(" + Lit(name) + ", new " + Ns + ".SlotContent(this, (" + Ns + ".Scope " + ss + ", int " + sp + ", int " + sb + ") =>");
+        Line(ind, c + ".SetSlot(" + Lit(name) + ", new global::OneUI.GeneratorSupport.SlotContent(this, (" + Ns + ".Scope " + ss + ", int " + sp + ", int " + sb + ") =>");
         Line(ind, "{");
         EmitChildren(content, ss, sp, sb, nested: false, vars, ind + 1);
         Line(ind, "}));");

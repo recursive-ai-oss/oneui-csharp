@@ -464,7 +464,7 @@ internal sealed partial class ComponentCompiler
             {
                 Expr e = Analyze(p.Text, p.Start, vars);
                 deps |= e.Deps;
-                _out.Append(Ns).Append(".Fmt.S(");
+                _out.Append("global::OneUI.GeneratorSupport.Fmt.S(");
                 WriteExpr(e);
                 _out.Append(')');
             }

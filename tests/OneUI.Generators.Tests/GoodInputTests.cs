@@ -123,7 +123,7 @@ public class GoodInputTests
     public void TemplatedComponentsWriteTheirSlotNamesIntoTheAssembly()
     {
         Gen.Result r = Gen.Run("public partial class Comp { }", "<slot name=\"head\" /><slot />");
-        Assert.Contains("[assembly: global::OneUI.Components.ComponentSlots(\"App.Comp\", \"default\", \"head\")]", r.Source, StringComparison.Ordinal);
+        Assert.Contains("[assembly: global::OneUI.GeneratorSupport.ComponentSlots(\"App.Comp\", \"default\", \"head\")]", r.Source, StringComparison.Ordinal);
     }
 
     [Fact]

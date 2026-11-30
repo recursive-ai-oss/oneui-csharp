@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using OneUI.GeneratorSupport;
+
 namespace OneUI.Components;
 
 /// <summary>Marks a partial property of a component as state: the markup compiler implements it so that setting a different value updates exactly the nodes that read it.</summary>
@@ -5,29 +8,6 @@ namespace OneUI.Components;
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class StateAttribute : Attribute
 {
-}
-
-/// <summary>
-/// Written by the markup compiler into an assembly that declares markup components: the slot names of one component's template, so a
-/// project that references the assembly can check <c>&lt;template slot="..."&gt;</c> against them at build time. Not for hand-written use.
-/// </summary>
-[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
-public sealed class ComponentSlotsAttribute : Attribute
-{
-    /// <summary>Creates the attribute.</summary>
-    /// <param name="componentType">The component's full type name, such as <c>Kit.Button</c>.</param>
-    /// <param name="slots">The slot names its template declares (<c>"default"</c> for the unnamed one).</param>
-    public ComponentSlotsAttribute(string componentType, params string[] slots)
-    {
-        ComponentType = componentType;
-        Slots = slots;
-    }
-
-    /// <summary>The component's full type name.</summary>
-    public string ComponentType { get; }
-
-    /// <summary>The slot names its template declares.</summary>
-    public string[] Slots { get; }
 }
 
 /// <summary>Marks a partial property of a component as a parameter a parent sets from its template (<c>&lt;Child Title="{x}"&gt;</c>). It is state like <see cref="StateAttribute"/>.</summary>
@@ -130,6 +110,7 @@ public abstract class Component
     /// <param name="field">The backing field.</param>
     /// <param name="value">The new value.</param>
     /// <param name="index">The state index, 0 to 62.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     protected void SetState<T>(ref T field, T value, int index)
     {
         if (EqualityComparer<T>.Default.Equals(field, value))
@@ -162,6 +143,7 @@ public abstract class Component
     /// <param name="name">The property name.</param>
     /// <param name="value">The value, boxed.</param>
     /// <returns>Whether the component has that state.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public virtual bool TryGetState(string name, out object? value)
     {
         value = null;
@@ -169,11 +151,13 @@ public abstract class Component
     }
 
     /// <summary>The names of the component's state properties. Generated for markup components.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public virtual IReadOnlyList<string> StateNames => [];
 
     /// <summary>Sets the content a parent passes for a slot, before the component is mounted. Generated parents call this.</summary>
     /// <param name="name">The slot name; <c>"default"</c> for the unnamed one.</param>
     /// <param name="content">The content.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public void SetSlot(string name, SlotContent content)
     {
         _slots ??= [];

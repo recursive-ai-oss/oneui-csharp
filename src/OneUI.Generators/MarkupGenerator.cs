@@ -108,7 +108,7 @@ public sealed class MarkupGenerator : IIncrementalGenerator
         EmitSlotManifest(spc, components);
     }
 
-    private const string SlotsAttr = "OneUI.Components.ComponentSlotsAttribute";
+    private const string SlotsAttr = "OneUI.GeneratorSupport.ComponentSlotsAttribute";
 
     /// <summary>
     /// Adds the component classes declared in referenced assemblies that themselves use OneUI, so a template can name them. The slot names
@@ -197,7 +197,7 @@ public sealed class MarkupGenerator : IIncrementalGenerator
         foreach (ComponentRef c in components.Values.Where(c => c.InSource && c.Slots is not null).OrderBy(c => c.Type.ToDisplayString(), StringComparer.Ordinal))
         {
             any = true;
-            sb.Append("[assembly: global::OneUI.Components.ComponentSlots(").Append(ComponentCompiler.Lit(c.Type.ToDisplayString()));
+            sb.Append("[assembly: global::OneUI.GeneratorSupport.ComponentSlots(").Append(ComponentCompiler.Lit(c.Type.ToDisplayString()));
             foreach (string slot in c.Slots!.OrderBy(x => x, StringComparer.Ordinal))
             {
                 sb.Append(", ").Append(ComponentCompiler.Lit(slot));

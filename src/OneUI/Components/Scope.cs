@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using OneUI.GeneratorSupport;
+
 namespace OneUI.Components;
 
 /// <summary>Builds the nodes of one block (a component's template, a conditional branch, a list row or slot content) into <paramref name="parent"/>, before the sibling <paramref name="before"/> (0 appends).</summary>
@@ -34,27 +37,6 @@ public sealed class Row<T>
     public int Index { get; internal set; }
 }
 
-/// <summary>Markup passed to a component between its tags (or inside a <c>&lt;template slot="name"&gt;</c>): a block built in the declaring component's scope, so its bindings follow the declaring component's state.</summary>
-public sealed class SlotContent
-{
-    /// <summary>Creates slot content.</summary>
-    /// <param name="owner">The component whose state the content's bindings read (the one that declared the content).</param>
-    /// <param name="build">Builds the content.</param>
-    public SlotContent(Component owner, BlockBuilder build)
-    {
-        ArgumentNullException.ThrowIfNull(owner);
-        ArgumentNullException.ThrowIfNull(build);
-        Owner = owner;
-        Build = build;
-    }
-
-    /// <summary>The declaring component.</summary>
-    public Component Owner { get; }
-
-    /// <summary>Builds the content.</summary>
-    public BlockBuilder Build { get; }
-}
-
 /// <summary>
 /// The lifetime of a block of nodes: it creates nodes, attaches the bindings and listeners that belong to them, and on disposal
 /// removes the nodes and everything it registered. The markup compiler emits calls on this type; a component written by hand uses
@@ -69,9 +51,11 @@ public sealed class SlotContent
 public sealed class Scope
 {
     /// <summary>Dependency bit for values that come from a list row (its item or index). Component state indices are 0 to 62.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public const ulong ItemDeps = 1UL << 63;
 
     /// <summary>Dependency mask that matches every change; for bindings that call methods whose inputs are unknown.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public const ulong AllDeps = ulong.MaxValue;
 
     private readonly List<Subscription> _subs = [];
@@ -356,6 +340,7 @@ public sealed class Scope
     /// <summary>Runs an action now and again whenever state it depends on changes; used to pass parameters to child components.</summary>
     /// <param name="deps">The state the action reads.</param>
     /// <param name="action">The action; it should only assign when the value differs (state setters already do).</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public void Param(ulong deps, Action action)
     {
         action();

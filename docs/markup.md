@@ -89,3 +89,21 @@ Every property must be one the renderer supports (`css-support.md`).
 A component is a class deriving from `Component` whose `Build(Scope, int parent, int before)` calls the same `Scope` methods the
 generated code does (`Element`, `Text`, `Attr`, `ClassIf`, `Style`, `Listen`, `BindValue`, `If`, `Each`, `Child`, `Slot`, `Insert`) and
 whose state setters call `SetState`. `tests/OneUI.Components.Tests/HandWrittenTests.cs` has one.
+
+## Types for generated code
+
+The markup compiler's output calls a few public types that exist only for it. They live in the `OneUI.GeneratorSupport` namespace, are
+hidden from IntelliSense (`[EditorBrowsable(Never)]`) and are not a stable authoring API: they can change in any release, so application
+code does not name them.
+
+| Type | Was | Used for |
+|---|---|---|
+| `OneUI.GeneratorSupport.Fmt` | `OneUI.Components.Fmt` | text of `{expr}` bindings |
+| `OneUI.GeneratorSupport.SlotContent` | `OneUI.Components.SlotContent` | markup a parent passes into a slot |
+| `OneUI.GeneratorSupport.ComponentSlotsAttribute` | `OneUI.Components.ComponentSlotsAttribute` | slot names written into a library assembly |
+
+Members that only generated code calls stay on their types and are hidden the same way: `Component.SetState`, `Component.SetSlot`,
+`Component.TryGetState`, `Component.StateNames`, `Scope.Param`, `Scope.ItemDeps` and `Scope.AllDeps`.
+
+Both authoring and generated code use these, so they stay in `OneUI.Components`: `Component`, `Scope`, `BlockBuilder`, `Row<T>` and
+`RowBuilder<T>` (a component written without markup overrides `Build` and calls `Scope`), `StateAttribute`, `ParamAttribute`, `ElementRef`.
