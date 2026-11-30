@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The one* family: the only packages the library may depend on. -->
+    <PackageVersion Include="RecursiveAI.OneFont" Version="1.4.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Test projects only. -->
+    <PackageVersion Include="xunit.v3" Version="4.0.2" />
+  </ItemGroup>
+</Project>

@@ -1,6 +1,6 @@
-using OneGame.Tweens;
+using OneUI.Tweens;
 
-namespace OneGame.UI.Tests;
+namespace OneUI.Tests;
 
 /// <summary>Easing functions against their definitions: CSS Easing Functions Level 1 for cubic-bezier, steps and linear, and the usual closed forms for the named curves.</summary>
 public class EasingTests

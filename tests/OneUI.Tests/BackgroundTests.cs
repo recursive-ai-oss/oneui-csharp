@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace OneGame.UI.Tests;
+namespace OneUI.Tests;
 
 /// <summary>Background repeat, size and position resolve to tile geometry in the display list.</summary>
 public class BackgroundTests

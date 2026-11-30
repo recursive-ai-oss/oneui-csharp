@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 // Shared key handling: arrow keys and d-pad steps along one axis, as one handler pair.
 internal static class NavigationKeys

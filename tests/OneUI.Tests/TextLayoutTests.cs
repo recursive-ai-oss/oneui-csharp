@@ -1,4 +1,4 @@
-namespace OneGame.UI.Tests;
+namespace OneUI.Tests;
 
 // The stand-in measurer makes a 10px font 6px per character and 12px per line, so every number below can be checked by hand.
 public class TextLayoutTests

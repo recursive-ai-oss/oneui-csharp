@@ -1,4 +1,4 @@
-namespace OneGame.UI.Tests;
+namespace OneUI.Tests;
 
 public class HitFocusTests
 {

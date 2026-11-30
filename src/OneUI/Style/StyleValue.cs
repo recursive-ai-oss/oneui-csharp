@@ -1,4 +1,4 @@
-namespace OneGame.UI;
+namespace OneUI;
 
 internal enum ValueKind : byte
 {

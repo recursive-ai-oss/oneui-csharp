@@ -1,7 +1,7 @@
 using System.Globalization;
-using OneGame.Tweens;
+using OneUI.Tweens;
 
-namespace OneGame.UI;
+namespace OneUI;
 
 // One entry of a parsed `transition` value: which property, how long, after what delay, with which easing.
 internal readonly record struct TransitionSpec(int Prop, float Duration, float Delay, Easing Ease);

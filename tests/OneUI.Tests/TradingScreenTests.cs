@@ -1,12 +1,12 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 
-namespace OneGame.UI.Tests;
+namespace OneUI.Tests;
 
 /// <summary>
 /// A small trading screen written with the builder API: a header with a bound gold counter, tabs, a table whose rows come from a list,
 /// and a tooltip overlay that follows the pointer. The boxes are checked by hand-computed values, and the display list and a JSON
-/// dump are compared with files in golden/. Set ONEGAME_UPDATE_GOLDEN=1 to rewrite the files after an intended change.
+/// dump are compared with files in golden/. Set ONEUI_UPDATE_GOLDEN=1 to rewrite the files after an intended change.
 /// </summary>
 public class TradingScreenTests
 {
@@ -95,7 +95,7 @@ public class TradingScreenTests
     private static string Golden(string name, string actual, [CallerFilePath] string here = "")
     {
         var path = Path.Combine(Path.GetDirectoryName(here)!, "golden", name);
-        if (Environment.GetEnvironmentVariable("ONEGAME_UPDATE_GOLDEN") == "1")
+        if (Environment.GetEnvironmentVariable("ONEUI_UPDATE_GOLDEN") == "1")
         {
             File.WriteAllText(path, actual);
         }

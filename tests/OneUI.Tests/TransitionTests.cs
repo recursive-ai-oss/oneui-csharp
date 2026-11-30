@@ -1,6 +1,6 @@
-using OneGame.Tweens;
+using OneUI.Tweens;
 
-namespace OneGame.UI.Tests;
+namespace OneUI.Tests;
 
 /// <summary>The style <c>transition</c> property: a changed value moves over time on the tree's tween clock (CSS Transitions Level 1).</summary>
 public class TransitionTests

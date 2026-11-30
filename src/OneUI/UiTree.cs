@@ -1,6 +1,6 @@
-using OneGame.Tweens;
+using OneUI.Tweens;
 
-namespace OneGame.UI;
+namespace OneUI;
 
 /// <summary>
 /// A UI: a root element, the style sheets that apply to it, the screen size and scale, and the per-frame pipeline

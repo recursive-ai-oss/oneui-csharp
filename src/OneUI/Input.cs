@@ -1,4 +1,4 @@
-namespace OneGame.UI;
+namespace OneUI;
 
 /// <summary>What happened. The first group is input fed to the UI; the second is delivered to elements; some kinds are both.</summary>
 public enum UiEventKind

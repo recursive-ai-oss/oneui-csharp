@@ -1,4 +1,4 @@
-namespace OneGame.UI;
+namespace OneUI;
 
 /// <summary>Tells the UI how big an image or SVG is, so it can size and tile backgrounds (<c>background-size</c>, <c>background-repeat</c>) without knowing how art is stored.</summary>
 public interface IArtSizes

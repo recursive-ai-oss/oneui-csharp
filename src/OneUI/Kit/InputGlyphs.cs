@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 /// <summary>The kind of device the player last used, which decides what an <see cref="InputGlyphs"/> glyph shows.</summary>
 public enum InputDevice

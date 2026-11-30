@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit.Tests;
+namespace OneUI.Kit.Tests;
 
 /// <summary>A UI tree with the kit installed, a fixed viewport and helpers that drive it the way the harness does: through input events and frames.</summary>
 internal sealed class Screen

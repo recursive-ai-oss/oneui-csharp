@@ -1,4 +1,4 @@
-namespace OneGame.UI.Tests;
+namespace OneUI.Tests;
 
 /// <summary>A hover, press or focus change restyles what its rules can reach, and no more than that.</summary>
 public class StateInvalidationTests

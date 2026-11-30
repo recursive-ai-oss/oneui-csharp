@@ -1,4 +1,4 @@
-namespace OneGame.Tweens;
+namespace OneUI.Tweens;
 
 /// <summary>
 /// A handle to one tween in a <see cref="TweenSet"/>. Configure it right after you start it (<c>tweens.Number(...).Ease(Easing.OutCubic).Delay(0.1f)</c>),

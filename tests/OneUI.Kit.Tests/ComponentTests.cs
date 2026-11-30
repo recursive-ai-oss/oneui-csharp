@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit.Tests;
+namespace OneUI.Kit.Tests;
 
 public class ComponentTests
 {
@@ -225,7 +225,7 @@ public class ComponentTests
     }
 
     [Fact]
-    public void AnInjectedWheelOverAScrollViewScrollsIt()
+    public void AWheelNotchOverAScrollViewScrollsIt()
     {
         var s = new Screen();
         var content = Ui.Column(Enumerable.Range(0, 40).Select(i => Ui.Label("line " + i).Height(20)).ToArray());
@@ -233,14 +233,8 @@ public class ComponentTests
         s.Settle();
         var scroller = s.Get("sv/scroller");
 
-        var posted = new List<OneGame.Platform.PlatformEvent>();
-        using var app = OneGame.Platform.PlatformApp.Create(new OneGame.Platform.PlatformOptions { Backend = OneGame.Platform.PlatformBackendKind.Headless, EnableGamepadDevices = false });
-        var w = app.CreateWindow().Id;
-        app.Injector.PointerMove(w, 50, 50);
-        app.Injector.Wheel(w, 0, -1);
-        while (app.TryGetEvent(out var e)) posted.Add(e);
-        var wheel = posted.Single(e => e.Kind == OneGame.Platform.PlatformEventKind.PointerWheel);
-        Assert.True(OneGame.Host.InputRouter.TryTranslate(wheel, out var ui));
+        // 48 px is one wheel notch; onegame's host turns a platform wheel event into this UI event.
+        var ui = UiEvent.Wheel(50, 50, 0, 48);
         s.Host.Dispatch(ui);
         s.Settle();
         Assert.Equal(48, scroller.ScrollY, 0.01f);
@@ -413,28 +407,14 @@ public class ComponentTests
     }
 
     [Fact]
-    public void KitArtIsValidSvgThatRasterizes()
+    public void KitArtIsWellFormedSvg()
     {
-        var atlas = new OneGame.Atlas.ArtAtlas();
         foreach (var a in KitArt.Assets)
         {
-            atlas.AddSvg(a.Id, a.Svg, new OneGame.Atlas.NineSlice(a.Slice, a.Slice, a.Slice, a.Slice));
-            Assert.Equal(OneGame.Atlas.AtlasStatus.Ok, atlas.TryGetScaled(a.Id, 2, out var region));
-            var page = atlas.Pages[region.Page];
-            var covered = false;
-            for (var y = region.Y; y < region.Y + region.Height && !covered; y++)
-            {
-                for (var x = region.X; x < region.X + region.Width; x++)
-                {
-                    if (page.Pixels[(y * page.Stride) + (x * 4) + 3] != 0)
-                    {
-                        covered = true;
-                        break;
-                    }
-                }
-            }
-
-            Assert.True(covered, a.Id + " rasterized to nothing");
+            var text = System.Text.Encoding.UTF8.GetString(a.Svg);
+            Assert.StartsWith("<svg", text, StringComparison.Ordinal);
+            Assert.EndsWith("</svg>", text.TrimEnd(), StringComparison.Ordinal);
+            Assert.True(a.Slice >= 0, a.Id);
         }
 
         Assert.True(KitArt.Assets.Count >= 30);

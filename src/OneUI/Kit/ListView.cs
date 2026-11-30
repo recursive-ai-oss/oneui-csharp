@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 /// <summary>
 /// A virtualized list (kind <c>List</c>, role <c>listbox</c>): however many items the source holds, only the rows in view (plus a spare) exist as elements, and they are recycled as the list scrolls.

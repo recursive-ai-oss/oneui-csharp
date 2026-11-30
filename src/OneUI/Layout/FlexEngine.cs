@@ -1,6 +1,6 @@
-using P = OneGame.UI.StyleProp;
+using P = OneUI.StyleProp;
 
-namespace OneGame.UI;
+namespace OneUI;
 
 // Layout follows CSS Flexible Box Layout Module Level 1 (section numbers below refer to it) and CSS Box Alignment for the
 // distribution of free space. Sizes are border-box pixels; NaN means "not definite" or "auto".

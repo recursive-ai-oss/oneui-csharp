@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit.Tests;
+namespace OneUI.Kit.Tests;
 
 public sealed record Good(int Id, string Name, string Category, int Price, int Stock);
 

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 
-namespace OneGame.UI;
+namespace OneUI;
 
 /// <summary>The kind of a <see cref="DrawCommand"/>.</summary>
 public enum DrawKind

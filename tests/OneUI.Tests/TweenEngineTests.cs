@@ -1,7 +1,7 @@
 using System.Numerics;
-using OneGame.Tweens;
+using OneUI.Tweens;
 
-namespace OneGame.UI.Tests;
+namespace OneUI.Tests;
 
 public class TweenEngineTests
 {

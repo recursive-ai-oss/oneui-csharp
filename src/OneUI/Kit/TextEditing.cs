@@ -1,6 +1,6 @@
 using OneFont;
 
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 // Where the grapheme clusters of one line of text sit on screen, and how a caret moves through them.
 //

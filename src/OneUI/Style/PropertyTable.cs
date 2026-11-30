@@ -1,4 +1,4 @@
-namespace OneGame.UI;
+namespace OneUI;
 
 // The order here is the order of the table below and of ComputedStyle's storage.
 internal enum StyleProp : byte
@@ -91,13 +91,13 @@ internal static class PropertyTable
         Txt(StyleProp.BackgroundImage, "background-image", false, true, "");
         Len(StyleProp.BackgroundSlice, "background-slice", false, zero, paintOnly: true);
         Col(StyleProp.BackgroundTint, "background-tint", false, Color.White);
-        Enum(StyleProp.BackgroundRepeat, "background-repeat", false, true, UI.BackgroundRepeat.NoRepeat, "no-repeat", "repeat", "repeat-x", "repeat-y");
+        Enum(StyleProp.BackgroundRepeat, "background-repeat", false, true, OneUI.BackgroundRepeat.NoRepeat, "no-repeat", "repeat", "repeat-x", "repeat-y");
         Enum(StyleProp.BackgroundSize, "background-size", false, true, BackgroundSizing.Fill, "fill", "auto", "cover", "contain");
         Len(StyleProp.BackgroundWidth, "background-width", false, auto, paintOnly: true);
         Len(StyleProp.BackgroundHeight, "background-height", false, auto, paintOnly: true);
         Len(StyleProp.BackgroundPositionX, "background-position-x", false, zero, paintOnly: true);
         Len(StyleProp.BackgroundPositionY, "background-position-y", false, zero, paintOnly: true);
-        Enum(StyleProp.ImageRendering, "image-rendering", true, true, UI.ImageRendering.Auto, "auto", "pixelated");
+        Enum(StyleProp.ImageRendering, "image-rendering", true, true, OneUI.ImageRendering.Auto, "auto", "pixelated");
         Len(StyleProp.BackdropBlur, "backdrop-blur", false, zero, paintOnly: true);
         Col(StyleProp.BorderColor, "border-color", false, Color.Black);
         Len(StyleProp.RadiusTopLeft, "border-top-left-radius", false, zero, paintOnly: true);
@@ -107,7 +107,7 @@ internal static class PropertyTable
         Num(StyleProp.Opacity, "opacity", false, true, 1);
         Enum(StyleProp.Visibility, "visibility", true, true, VisibilityMode.Visible, "visible", "hidden");
         Num(StyleProp.ZIndex, "z-index", false, true, 0);
-        Enum(StyleProp.PointerEvents, "pointer-events", true, true, UI.PointerEvents.Auto, "auto", "none");
+        Enum(StyleProp.PointerEvents, "pointer-events", true, true, OneUI.PointerEvents.Auto, "auto", "none");
         Enum(StyleProp.Cursor, "cursor", true, true, CursorShape.Default, "default", "hand", "text", "grab", "not-allowed");
         Len(StyleProp.OutlineWidth, "outline-width", false, zero, paintOnly: true);
         Col(StyleProp.OutlineColor, "outline-color", false, Color.Black);
@@ -126,11 +126,11 @@ internal static class PropertyTable
         Set(StyleProp.FontFamily, "font-family", ValueKind.Text, true, false, "sans-serif", null);
         Len(StyleProp.FontSize, "font-size", true, Length.Px(16));
         Num(StyleProp.FontWeight, "font-weight", true, false, 400);
-        Enum(StyleProp.FontStyle, "font-style", true, false, UI.FontStyle.Normal, "normal", "italic");
+        Enum(StyleProp.FontStyle, "font-style", true, false, OneUI.FontStyle.Normal, "normal", "italic");
         Len(StyleProp.LineHeight, "line-height", true, auto);
         Len(StyleProp.LetterSpacing, "letter-spacing", true, zero);
         Enum(StyleProp.TextAlign, "text-align", true, false, TextAlignment.Start, "start", "end", "center");
-        Enum(StyleProp.WhiteSpace, "white-space", true, false, UI.WhiteSpace.Normal, "normal", "nowrap", "pre");
+        Enum(StyleProp.WhiteSpace, "white-space", true, false, OneUI.WhiteSpace.Normal, "normal", "nowrap", "pre");
         Txt(StyleProp.Transition, "transition", false, true, "");
 
         for (var i = 0; i < All.Length; i++)

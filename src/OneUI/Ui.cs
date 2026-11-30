@@ -1,4 +1,4 @@
-namespace OneGame.UI;
+namespace OneUI;
 
 /// <summary>
 /// Factory methods that read like a layout: <c>Ui.Column(Ui.Label("Hello"), Ui.Button("OK", Accept))</c>. Each returns an

@@ -1,4 +1,4 @@
-namespace OneGame.UI;
+namespace OneUI;
 
 public partial class Element
 {

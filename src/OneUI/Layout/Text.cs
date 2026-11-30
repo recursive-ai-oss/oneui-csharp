@@ -1,4 +1,4 @@
-namespace OneGame.UI;
+namespace OneUI;
 
 /// <summary>The resolved font properties that decide how a piece of text is measured and wrapped.</summary>
 /// <param name="Family">The <c>font-family</c> list.</param>

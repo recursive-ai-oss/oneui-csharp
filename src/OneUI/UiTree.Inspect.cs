@@ -1,9 +1,9 @@
 using System.Buffers;
 using System.Text;
 using System.Text.Json;
-using P = OneGame.UI.StyleProp;
+using P = OneUI.StyleProp;
 
-namespace OneGame.UI;
+namespace OneUI;
 
 public sealed partial class UiTree
 {

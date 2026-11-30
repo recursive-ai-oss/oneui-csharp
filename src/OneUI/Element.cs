@@ -1,4 +1,4 @@
-namespace OneGame.UI;
+namespace OneUI;
 
 /// <summary>A tree operation was invalid (adding an element that already has a parent, or creating a cycle).</summary>
 public sealed class UiTreeException : InvalidOperationException

@@ -1,6 +1,6 @@
-using P = OneGame.UI.StyleProp;
+using P = OneUI.StyleProp;
 
-namespace OneGame.UI;
+namespace OneUI;
 
 internal sealed partial class FlexEngine
 {

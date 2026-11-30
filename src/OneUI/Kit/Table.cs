@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 /// <summary>How wide a table column is: a fixed length, or a share of the space the fixed columns leave.</summary>
 /// <param name="Size">The fixed width in pixels or UI units; ignored for a flexible column.</param>

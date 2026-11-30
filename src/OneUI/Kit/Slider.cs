@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 public static partial class UiKit
 {

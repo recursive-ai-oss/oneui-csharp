@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
-namespace OneGame.UI.Tests;
+namespace OneUI.Tests;
 
 internal static class Paths
 {

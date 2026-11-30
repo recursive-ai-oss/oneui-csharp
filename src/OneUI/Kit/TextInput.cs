@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 /// <summary>Where copied text goes. A windowed game's fields use the system clipboard; <see cref="MemoryClipboard"/> keeps text inside the process (headless runs and tests).</summary>
 public interface IClipboard

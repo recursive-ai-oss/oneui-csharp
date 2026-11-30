@@ -1,4 +1,4 @@
-namespace OneGame.UI;
+namespace OneUI;
 
 // Bindings are lambdas evaluated once per UiTree.Frame, parents before children. Each one compares its result with the last and
 // touches the element only on a change, so an unchanged frame does no work beyond calling the lambdas.

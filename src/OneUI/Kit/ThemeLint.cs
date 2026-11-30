@@ -1,6 +1,6 @@
 using System.Linq;
 
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 /// <summary>One foreground and background pair of the theme and how it fares against WCAG 2.x AA.</summary>
 /// <param name="Name">What is checked, such as <c>text on panel</c> or <c>focus ring on field</c>.</param>

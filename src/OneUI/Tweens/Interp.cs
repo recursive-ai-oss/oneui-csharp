@@ -1,6 +1,6 @@
-using OneGame.Tweens;
+using OneUI.Tweens;
 
-namespace OneGame.UI;
+namespace OneUI;
 
 // Value interpolation shared by tweens and style transitions.
 internal static class Interp

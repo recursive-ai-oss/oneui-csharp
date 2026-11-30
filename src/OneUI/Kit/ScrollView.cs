@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 /// <summary>
 /// A scrolling container with scroll bars (kind <c>ScrollView</c>, role <c>scrollview</c>). Content larger than the view scrolls with the wheel, by dragging a bar's thumb,

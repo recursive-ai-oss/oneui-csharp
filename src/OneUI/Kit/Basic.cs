@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 /// <summary>The look of a <see cref="UiKit.Button(string, Action, string?, ButtonKind)"/>.</summary>
 public enum ButtonKind

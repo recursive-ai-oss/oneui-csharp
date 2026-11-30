@@ -3,11 +3,11 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 
-namespace OneGame.UI.Kit.Tests;
+namespace OneUI.Kit.Tests;
 
 /// <summary>
 /// The acceptance screen: tabs, a 5,000-row sortable table with selection, a detail card in a nine-slice frame, a quantity slider and stepper,
-/// a filter field, a confirm dialog and tooltips, all from kit components. Set ONEGAME_UPDATE_GOLDEN=1 to rewrite golden files after an intended change.
+/// a filter field, a confirm dialog and tooltips, all from kit components. Set ONEUI_UPDATE_GOLDEN=1 to rewrite golden files after an intended change.
 /// </summary>
 public class TradingScreenTests(Xunit.ITestOutputHelper output)
 {
@@ -396,7 +396,7 @@ public class TradingScreenTests(Xunit.ITestOutputHelper output)
     {
         var dir = Path.Combine(Path.GetDirectoryName(here)!, "golden");
         var path = Path.Combine(dir, name);
-        if (Environment.GetEnvironmentVariable("ONEGAME_UPDATE_GOLDEN") == "1")
+        if (Environment.GetEnvironmentVariable("ONEUI_UPDATE_GOLDEN") == "1")
         {
             Directory.CreateDirectory(dir);
             File.WriteAllText(path, actual);

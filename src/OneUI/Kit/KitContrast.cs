@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 /// <summary>
 /// Color contrast as WCAG 2.x defines it (Understanding SC 1.4.3 and 1.4.11): relative luminance of sRGB, and the ratio <c>(L1 + 0.05) / (L2 + 0.05)</c>.

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 
-namespace OneGame.UI;
+namespace OneUI;
 
 /// <summary>The unit of a <see cref="Length"/>.</summary>
 public enum LengthUnit : byte

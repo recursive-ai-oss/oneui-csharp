@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 /// <summary>
 /// A modal dialog (kind <c>Dialog</c>, role <c>dialog</c>): a full-screen scrim over everything with a panel in the middle. While it is open the pointer cannot reach what is behind it,

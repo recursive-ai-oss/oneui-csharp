@@ -1,4 +1,4 @@
-namespace OneGame.UI;
+namespace OneUI;
 
 [Flags]
 internal enum Pseudo

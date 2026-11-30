@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 /// <summary>
 /// Installs the kit into a <see cref="UiTree"/>: adds the theme, owns the tooltip layer and the input glyph bindings, and keeps the kit's notion of time.

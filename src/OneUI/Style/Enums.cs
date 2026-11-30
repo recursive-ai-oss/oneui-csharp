@@ -1,4 +1,4 @@
-namespace OneGame.UI;
+namespace OneUI;
 
 /// <summary>The <c>display</c> property. Every element is a flex container; there is no block or inline flow.</summary>
 public enum DisplayMode

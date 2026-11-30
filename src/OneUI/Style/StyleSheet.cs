@@ -1,4 +1,4 @@
-namespace OneGame.UI;
+namespace OneUI;
 
 internal sealed class Rule(Selector selector, Declaration[] declarations)
 {

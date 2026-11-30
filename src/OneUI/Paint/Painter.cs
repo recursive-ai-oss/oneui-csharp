@@ -1,7 +1,7 @@
 using System.Numerics;
-using P = OneGame.UI.StyleProp;
+using P = OneUI.StyleProp;
 
-namespace OneGame.UI;
+namespace OneUI;
 
 // Turns laid-out elements into draw commands. Paint order follows CSS 2.1 Appendix E in a simplified form: an element paints its
 // shadow, background, image, border and text, then its children ordered by z-index (ties keep document order), then its outline.

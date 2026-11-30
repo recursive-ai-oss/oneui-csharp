@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 /// <summary>
 /// The values the default theme is made of. Colors and the font size, corner radius and focus-ring width become theme tokens (<c>--kit-bg</c>, <c>--kit-accent</c>, <c>--kit-font-size</c> and so on)

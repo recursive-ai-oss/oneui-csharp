@@ -1,4 +1,4 @@
-namespace OneGame.UI;
+namespace OneUI;
 
 /// <summary>The resolved value of every style property of one element, after the cascade, inheritance and theme tokens.</summary>
 public sealed class ComputedStyle

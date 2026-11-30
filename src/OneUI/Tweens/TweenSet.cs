@@ -1,7 +1,7 @@
 using System.Numerics;
-using OneGame.UI;
+using OneUI;
 
-namespace OneGame.Tweens;
+namespace OneUI.Tweens;
 
 /// <summary>Something a tween drives that is not a plain value: it is told the eased progress each time the tween moves.</summary>
 public interface ITweenTarget

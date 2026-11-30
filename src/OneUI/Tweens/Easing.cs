@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace OneGame.Tweens;
+namespace OneUI.Tweens;
 
 /// <summary>The shape family of a named easing curve (see <see cref="Easing.Of"/>).</summary>
 public enum EasingFamily : byte

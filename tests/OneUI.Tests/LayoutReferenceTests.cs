@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace OneGame.UI.Tests;
+namespace OneUI.Tests;
 
 /// <summary>
 /// Layout against boxes measured in headless Chrome. The cases are in testdata/ui-layout/cases.html and the expected boxes in

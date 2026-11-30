@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace OneGame.UI.Tests;
+namespace OneUI.Tests;
 
 public class TreeTests
 {
@@ -13,7 +13,7 @@ public class TreeTests
 
     private static void Note(string line)
     {
-        var dir = Environment.GetEnvironmentVariable("ONEGAME_UI_REPORT");
+        var dir = Environment.GetEnvironmentVariable("ONEUI_UI_REPORT");
         if (dir is not null)
         {
             File.AppendAllText(dir, line + "\n");

@@ -1,4 +1,4 @@
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 /// <summary>
 /// The component kit: factory methods that return ready-made <see cref="Element"/> trees for the controls a game screen needs.

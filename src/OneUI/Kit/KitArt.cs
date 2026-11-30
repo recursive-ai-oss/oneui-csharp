@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace OneGame.UI.Kit;
+namespace OneUI.Kit;
 
 /// <summary>One piece of vector art the kit uses: the asset id, the SVG source, and the nine-slice inset (0 for none) in the SVG's own pixels.</summary>
 /// <param name="Id">The asset id the theme and components refer to.</param>
