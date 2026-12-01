@@ -4,7 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
 ### Changed
+- The CSS table tool pins the stable OneHtml 1.7.0 and OneRender 1.5.0.
 - The tools project pins OneHtml 1.7.0-preview.3 (fixes an AccessViolation and memory corruption on Apple silicon and arm64 Linux).
 - The CSS table is regenerated against OneRender 1.5.0-preview.4: `cursor`, `text-overflow`, `scrollbar-width`, `scrollbar-color` and `scrollbar-gutter` are accepted in component stylesheets. The tool pins match the versions OneApp uses.
 - The markup build (`RecursiveAI.OneUI.targets`: the `.html` and `.css` component items) is packed under `buildTransitive/` instead of `build/`, so a project that references only a package built on OneUI gets it, and the generator, without referencing OneUI itself.
