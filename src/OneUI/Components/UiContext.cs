@@ -1,3 +1,5 @@
+using OneUI.HotReload;
+
 namespace OneUI.Components;
 
 /// <summary>
@@ -30,6 +32,7 @@ public sealed partial class UiContext
     private bool _flushing;
     private bool _busy;
     private long _sequence;
+    private readonly HotState? _hot = HotSwitch.IsEnabled ? new HotState() : null;
 
     /// <summary>Creates a context that commits to a sink.</summary>
     /// <param name="sink">The document that applies the commits.</param>
@@ -135,6 +138,11 @@ public sealed partial class UiContext
         }
 
         e.CurrentTarget = node;
+        if (e is InputEvent typed)
+        {
+            _hot?.NoteInput(node, typed);
+        }
+
         Action<DomEvent>[] handlers = [.. list];
         Batch(() =>
         {
@@ -151,8 +159,14 @@ public sealed partial class UiContext
     /// <returns>The new, detached element's id.</returns>
     public int CreateElement(string tag)
     {
+        if (_hot?.Session is { } reuse && reuse.TryAdopt(false, tag, null, "") is var taken and not 0)
+        {
+            return taken;
+        }
+
         int id = _nextId++;
         Record(new Change(ChangeKind.CreateElement, id, Name: tag));
+        _hot?.Session?.Opened(id);
         return id;
     }
 
@@ -162,8 +176,14 @@ public sealed partial class UiContext
     /// <returns>The new, detached element's id.</returns>
     public int CreateElementNS(string ns, string localName)
     {
+        if (_hot?.Session is { } reuse && reuse.TryAdopt(false, localName, ns, "") is var taken and not 0)
+        {
+            return taken;
+        }
+
         int id = _nextId++;
         Record(new Change(ChangeKind.CreateElementNS, id, Name: localName, Value: ns));
+        _hot?.Session?.Opened(id);
         return id;
     }
 
@@ -176,8 +196,14 @@ public sealed partial class UiContext
     /// <returns>The new, detached text node's id.</returns>
     public int CreateText(string text)
     {
+        if (_hot?.Session is { } reuse && reuse.TryAdopt(true, "", null, text) is var taken and not 0)
+        {
+            return taken;
+        }
+
         int id = _nextId++;
         Record(new Change(ChangeKind.CreateText, id, Value: text));
+        _hot?.Session?.Opened(id);
         return id;
     }
 
@@ -355,6 +381,23 @@ public sealed partial class UiContext
 
     private void Record(Change c)
     {
+        if (_hot is { } hot)
+        {
+            if (hot.Session is { } reuse && ((c.Kind == ChangeKind.Insert && reuse.TryDefer(c.Node, c.Other, c.Before)) || hot.IsRedundant(c)))
+            {
+                return;
+            }
+
+            if (c.Kind is ChangeKind.CreateElement or ChangeKind.CreateElementNS or ChangeKind.CreateText)
+            {
+                hot.Create(c.Node, c.Name ?? "", c.Kind == ChangeKind.CreateElementNS ? c.Value : null, c.Kind == ChangeKind.CreateText, c.Kind == ChangeKind.CreateText ? c.Value ?? "" : "");
+            }
+            else
+            {
+                hot.Observe(c);
+            }
+        }
+
         _pending.Add(c);
         if (!InBatch)
         {

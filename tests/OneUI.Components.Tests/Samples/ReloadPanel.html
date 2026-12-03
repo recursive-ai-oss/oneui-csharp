@@ -1,0 +1,16 @@
+<div class="panel">
+  <h2 id="title">Notes</h2>
+  <input id="draft" placeholder="type here" />
+  <input id="bound" bind:value="Text" />
+  <button id="inc" on:click="Increment">Count {Count}</button>
+  <p id="tone" class="{Tone}">{Text}</p>
+  <template if="{Show}">
+    <span id="shown">shown</span>
+  </template>
+  <ul>
+    <template each="{People}" item="name" index="i" key="{name}">
+      <li>{i}: {name}</li>
+    </template>
+  </ul>
+  <ReloadBadge Label="{Text}" />
+</div>

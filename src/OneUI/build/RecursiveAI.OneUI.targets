@@ -6,4 +6,16 @@
     <AdditionalFiles Include="**/*.html;**/*.css" Exclude="$(BaseOutputPath)/**;$(BaseIntermediateOutputPath)/**;bin/**;obj/**;wwwroot/**" />
   </ItemGroup>
 
+  <!-- Development builds carry what a running app needs to re-apply an edited template in place (a table of each template's
+       expressions and handlers, and the line of each element). OneUIHotReload is true in Debug and false otherwise unless the project sets
+       it. False writes none of it, and the feature switch lets the trimmer and NativeAOT remove the code that reads it. -->
+  <PropertyGroup>
+    <OneUIHotReload Condition="'$(OneUIHotReload)' == '' and '$(Configuration)' == 'Debug'">true</OneUIHotReload>
+    <OneUIHotReload Condition="'$(OneUIHotReload)' == ''">false</OneUIHotReload>
+  </PropertyGroup>
+  <ItemGroup>
+    <CompilerVisibleProperty Include="OneUIHotReload" />
+    <RuntimeHostConfigurationOption Include="OneUI.HotReload.Enabled" Value="$(OneUIHotReload)" Trim="true" />
+  </ItemGroup>
+
 </Project>

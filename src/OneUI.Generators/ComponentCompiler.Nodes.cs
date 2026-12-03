@@ -101,6 +101,7 @@ internal sealed partial class ComponentCompiler
 
         string node = Next("e");
         Line(ind, "int " + node + " = " + s + ".Element(" + Lit(tag) + (_scopeAttr is null ? "" : ", " + Lit(_scopeAttr)) + ");");
+        HotSource(s, node, el.Start, ind);
         foreach (Attr a in el.Attrs)
         {
             EmitAttr(el, a, node, s, vars, ind);
@@ -128,6 +129,7 @@ internal sealed partial class ComponentCompiler
 
         string node = Next("e");
         Line(ind, "int " + node + " = " + s + ".SvgElement(" + Lit(tag) + (_scopeAttr is null ? "" : ", " + Lit(_scopeAttr)) + ");");
+        HotSource(s, node, el.Start, ind);
         _svgAttrs = true;
         foreach (Attr a in el.Attrs)
         {
@@ -155,6 +157,7 @@ internal sealed partial class ComponentCompiler
             return;
         }
 
+        HotValue(e);
         _out.Append(' ', ind * 4).Append(s).Append(".Ref(");
         WriteExpr(e);
         _out.Append(", ").Append(node).Append(");\n");
@@ -187,6 +190,7 @@ internal sealed partial class ComponentCompiler
 
                 {
                     Expr e = Analyze(a.Parts[0].Text, a.Parts[0].Start, vars);
+                    HotFlag(e);
                     _out.Append(' ', ind * 4).Append(s).Append(".ClassIf(").Append(node).Append(", ").Append(Lit(a.Local)).Append(", ").Append(DepsLit(e.Deps)).Append(", () => ");
                     WriteExpr(e);
                     _out.Append(");\n");
@@ -265,6 +269,7 @@ internal sealed partial class ComponentCompiler
             }
 
             Expr e = Analyze(a.Parts[0].Text, a.Parts[0].Start, vars);
+            HotFlag(e);
             _out.Append(' ', ind * 4).Append(s).Append(".BoolAttr(").Append(node).Append(", ").Append(Lit(name)).Append(", ").Append(DepsLit(e.Deps)).Append(", () => ");
             WriteExpr(e);
             _out.Append(");\n");
@@ -274,6 +279,7 @@ internal sealed partial class ComponentCompiler
         if (a.IsPureExpr)
         {
             Expr e = Analyze(a.Parts[0].Text, a.Parts[0].Start, vars);
+            HotValue(e);
             _out.Append(' ', ind * 4).Append(s).Append(".Attr(").Append(node).Append(", ").Append(Lit(name)).Append(", ").Append(DepsLit(e.Deps)).Append(", () => ").Append("global::OneUI.GeneratorSupport.Fmt.N(");
             WriteExpr(e);
             _out.Append("));\n");
@@ -316,6 +322,7 @@ internal sealed partial class ComponentCompiler
         if (a.IsPureExpr)
         {
             Expr e = Analyze(a.Parts[0].Text, a.Parts[0].Start, vars);
+            HotValue(e);
             _out.Append(' ', ind * 4).Append(s).Append(".Style(").Append(node).Append(", ").Append(Lit(prop)).Append(", ").Append(DepsLit(e.Deps)).Append(", () => ").Append("global::OneUI.GeneratorSupport.Fmt.N(");
             WriteExpr(e);
             _out.Append("));\n");
@@ -351,6 +358,11 @@ internal sealed partial class ComponentCompiler
         {
             // on:click="{count++}": a statement that runs when the event fires; 'e' is the event.
             Expr e = Analyze(a.Parts[0].Text, a.Parts[0].Start, vars, "e");
+            if (!e.Failed)
+            {
+                HotHandler(type, payload, "s:" + e.Source, e.Source + ";");
+            }
+
             _out.Append(' ', ind * 4).Append(s).Append(".Listen<").Append(payloadType).Append(">(").Append(node).Append(", ").Append(Lit(type)).Append(", e => { ");
             WriteRaw(e);
             _out.Append("; });\n");
@@ -404,6 +416,7 @@ internal sealed partial class ComponentCompiler
             return;
         }
 
+        HotHandler(type, payload, "m:" + name, call + ";");
         Line(ind, s + ".Listen<" + payloadType + ">(" + node + ", " + Lit(type) + ", e => " + call + ");");
     }
 
@@ -461,6 +474,16 @@ internal sealed partial class ComponentCompiler
         string src = a.IsPureExpr ? a.Parts[0].Text : a.Literal;
         int srcStart = a.IsPureExpr ? a.Parts[0].Start : a.ValueStart;
         Expr e = Analyze(src, srcStart, vars, "__v");
+        if (prop == "value")
+        {
+            HotValue(e);
+        }
+        else
+        {
+            HotFlag(e);
+        }
+
+        HotSetter(e, prop == "checked");
         string method = prop == "value" ? "BindValue" : "BindChecked";
         _out.Append(' ', ind * 4).Append(s).Append('.').Append(method).Append('(').Append(node).Append(", ").Append(DepsLit(e.Deps)).Append(", () => ");
         WriteExpr(e);
@@ -554,6 +577,7 @@ internal sealed partial class ComponentCompiler
                 }
 
                 Expr e = Analyze(ca.Parts[0].Text, ca.Parts[0].Start, vars);
+                HotFlag(e);
                 d |= e.Deps;
                 WriteExpr(e);
                 _out.Append(" ? ").Append(idx).Append(" : ");
@@ -613,6 +637,9 @@ internal sealed partial class ComponentCompiler
 
         Expr items = Analyze(each.Parts[0].Text, each.Parts[0].Start, vars);
         Expr key = Analyze(keyAttr.Parts[0].Text, keyAttr.Parts[0].Start, vars, itemName);
+        HotEach(items);
+        _levels.Add((itemName, indexName is { Length: > 0 } ? indexName : null, each.Parts[0].Text));
+        HotKey(key);
         _out.Append(' ', ind * 4).Append(s).Append(".Each(").Append(parent).Append(", ").Append(at).Append(", ").Append(DepsLit(items.Deps)).Append(", () => ");
         WriteExpr(items);
         _out.Append(", ").Append(itemName).Append(" => ");
@@ -625,6 +652,7 @@ internal sealed partial class ComponentCompiler
         Line(ind + 1, "{");
         Line(ind + 2, "var " + rs + " = " + row + ".Scope;");
         EmitChildren(el.Kids, rs, rp, rb, nested: false, inner, ind + 2);
+        _levels.RemoveAt(_levels.Count - 1);
         Line(ind + 1, "});");
     }
 
@@ -697,6 +725,7 @@ internal sealed partial class ComponentCompiler
             }
         }
 
+        HotComponent(el.Tag, comp, parameters);
         string c = Next("c");
         Line(ind, "var " + c + " = new " + comp.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "();");
         var given = new HashSet<string>();
@@ -720,6 +749,7 @@ internal sealed partial class ComponentCompiler
             if (a.HasValue && a.IsPureExpr)
             {
                 Expr e = Analyze(a.Parts[0].Text, a.Parts[0].Start, vars);
+                HotParam(comp.Type, el.Tag, a.Name, e);
                 if (e.Deps == 0)
                 {
                     _out.Append(' ', ind * 4).Append(c).Append('.').Append(a.Name).Append(" = ");

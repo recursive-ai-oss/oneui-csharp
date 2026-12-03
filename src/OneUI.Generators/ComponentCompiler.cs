@@ -463,6 +463,7 @@ internal sealed partial class ComponentCompiler
             if (p.IsExpr)
             {
                 Expr e = Analyze(p.Text, p.Start, vars);
+                HotValue(e);
                 deps |= e.Deps;
                 _out.Append("global::OneUI.GeneratorSupport.Fmt.S(");
                 WriteExpr(e);

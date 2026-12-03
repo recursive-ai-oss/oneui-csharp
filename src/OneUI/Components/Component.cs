@@ -27,7 +27,7 @@ public sealed class ParamAttribute : Attribute
 /// before their parent. <see cref="OnDisposed"/> runs when the component is removed (a conditional turned off, a row removed, the
 /// context unmounted it), parent before children, before its nodes are removed. All members must be called on the UI thread.
 /// </remarks>
-public abstract class Component
+public abstract partial class Component
 {
     private readonly List<Component> _children = [];
     private UiContext? _context;

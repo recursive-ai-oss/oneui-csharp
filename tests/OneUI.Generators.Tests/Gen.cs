@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 using OneUI.Generators;
 
@@ -17,6 +18,25 @@ internal static class Gen
     }
 
     public sealed record Result(ImmutableArray<Diagnostic> Diagnostics, string Source, ImmutableArray<Diagnostic> CompileErrors);
+
+    /// <summary>Supplies the OneUIHotReload build property the way MSBuild does.</summary>
+    private sealed class Options(bool hot) : AnalyzerConfigOptionsProvider
+    {
+        private sealed class Values(bool hot) : AnalyzerConfigOptions
+        {
+            public override bool TryGetValue(string key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? value)
+            {
+                value = key == "build_property.OneUIHotReload" ? (hot ? "true" : "false") : null;
+                return value is not null;
+            }
+        }
+
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new Values(hot);
+
+        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
+
+        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => GlobalOptions;
+    }
 
     private static readonly MetadataReference[] Refs = BuildRefs();
 
@@ -54,7 +74,7 @@ internal static class Gen
     }
 
     /// <summary>One component <c>Name</c>: <paramref name="cs"/> is the class body, <paramref name="html"/> its template.</summary>
-    public static Result Run(string cs, string html, string? css = null, string name = "Comp", string extraCs = "", MetadataReference[]? references = null, params (string Name, string Html)[] more)
+    public static Result Run(string cs, string html, string? css = null, string name = "Comp", string extraCs = "", MetadataReference[]? references = null, bool hot = false, params (string Name, string Html)[] more)
     {
         string source = "using OneUI.Components;\nnamespace App;\n" + cs + "\n" + extraCs;
         var trees = new[] { CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), "/proj/" + name + ".cs") };
@@ -71,7 +91,7 @@ internal static class Gen
         }
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create([new MarkupGenerator().AsSourceGenerator()], additionalTexts: texts,
-            parseOptions: new CSharpParseOptions(LanguageVersion.Latest));
+            parseOptions: new CSharpParseOptions(LanguageVersion.Latest), optionsProvider: new Options(hot));
         driver = driver.RunGeneratorsAndUpdateCompilation(comp, out Compilation output, out ImmutableArray<Diagnostic> diags);
         string generated = string.Join("\n", driver.GetRunResult().GeneratedTrees.Select(t => t.GetText().ToString()));
         ImmutableArray<Diagnostic> errors = output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToImmutableArray();

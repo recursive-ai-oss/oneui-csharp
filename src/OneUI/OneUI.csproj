@@ -40,6 +40,13 @@
   </Target>
 
   <ItemGroup>
+    <!-- The markup compiler's parser and tables are shared with the hot-reload path (HotReload/), which re-reads a template at run time. -->
+    <Compile Include="../OneUI.Generators/Template/*.cs" LinkBase="HotReload/Shared/Template" />
+    <Compile Include="../OneUI.Generators/Css/*.cs" LinkBase="HotReload/Shared/Css" />
+    <Compile Include="../OneUI.Generators/Diagnostics.cs" LinkBase="HotReload/Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="$(LibName).Tests" />
     <InternalsVisibleTo Include="$(LibName).Kit.Tests" />
   </ItemGroup>

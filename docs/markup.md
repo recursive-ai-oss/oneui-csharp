@@ -107,3 +107,40 @@ Members that only generated code calls stay on their types and are hidden the sa
 
 Both authoring and generated code use these, so they stay in `OneUI.Components`: `Component`, `Scope`, `BlockBuilder`, `Row<T>` and
 `RowBuilder<T>` (a component written without markup overrides `Build` and calls `Scope`), `StateAttribute`, `ParamAttribute`, `ElementRef`.
+
+## Template reload in development builds
+
+A running development build can take an edited `.html` for a mounted component and rebuild its nodes in place, without restarting:
+
+```csharp
+TemplateReloadResult r = TemplateReload.Apply(component, File.ReadAllText(templatePath));
+```
+
+Call it on the UI thread. The result's `Status` is one of:
+
+| Status | Meaning | What changed |
+|---|---|---|
+| `Applied` | The nodes were rebuilt from the new template. State, child components of a tag that stays, focus, typed text and scroll position stay. | the component's nodes |
+| `NeedsRebuild` | The template needs something the running build does not have: a member, an expression whose text the build never saw, a handler, a binding target, a list or key, a component tag it did not use. `Causes` names each, with file, line and column. | nothing: restart the app |
+| `Rejected` | The template has errors. `Diagnostics` lists them with the ids, messages and positions the markup compiler reports for the same text (`OUI0004`, `OUI0010`, `OUI0011`, `OUI0020`, `OUI0101`, ...). | nothing |
+| `Unavailable` | This build was not made for reload, the component is not mounted, or it has no template table. | nothing |
+
+**What can change without a restart:** static markup (elements, text, attributes, inline styles, classes), the order and nesting of
+elements, `if`/`else` and `each` blocks over expressions the template already used (the same item and index names), any use of an
+expression, condition, handler or parameter the build already contains *by its text and the list-row variables in scope*, literal
+parameters of child components, and slot content. **What needs a restart:** a new or changed C# expression (`{Count + 1}` where the
+build only had `{Count}`), a new method, state property or component class, and a mix of text and expressions in a component parameter.
+The stylesheet is separate: change it with the stylesheet reload your host provides.
+
+**How nodes are kept.** The new template creates its nodes in document order; each takes over an unused old node of the same tag
+(or text) when there is one, so the document sees the same nodes with new attributes: focus, typed text and scroll position stay. Nodes
+left over are removed, and the changes that position nodes go out once. A child component of a tag that stays is the same object, so its
+own state stays; it is mounted again (`OnDisposed` then `OnMounted` run), and its own children are created again.
+
+**Source lines.** A development build records where each element was written: `UiContext.TryGetSource(node, out SourceLocation)`
+gives the file, line and column of its opening tag, including after a reload. `Component.TrySetState(name, value)` sets a state
+property from a boxed value, for a host that restarts the app and carries state across.
+
+**Switch.** The `OneUIHotReload` MSBuild property is true when `Configuration` is `Debug` and false otherwise (the project can set it).
+False generates none of the tables, element lines or `TrySetState`, and sets the `OneUI.HotReload.Enabled` runtime feature switch to
+false so the trimmer and NativeAOT remove the reload code; `TemplateReload.Apply` then returns `Unavailable`.

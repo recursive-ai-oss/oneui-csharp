@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Template reload for development builds. `TemplateReload.Apply(component, templateText)` (namespace `OneUI.HotReload`) rebuilds a mounted component's nodes from an edited `.html` in place: the component's state, child components of a tag that stays (their state too), focus, typed text and scroll position stay. The new template is read with the compiler's own parser and checks, so a mistake comes back as the same `OUI` diagnostics with file, line and column; a template that needs something the running build does not have (a member, a changed expression, a handler or component it did not use) comes back as `NeedsRebuild` naming each cause and changes nothing. See `docs/markup.md`.
+- With the `OneUIHotReload` MSBuild property (true when `Configuration` is `Debug`, false otherwise) the markup compiler also writes a table of each template's expressions, handlers and child components by their text, the line of every element (`UiContext.TryGetSource`, `SourceLocation`) and `Component.TrySetState(name, value)`. With it false none of this is generated, and the `OneUI.HotReload.Enabled` feature switch lets the trimmer and NativeAOT remove the code that reads it; generated Release code is unchanged.
+- New hidden members for generated code: `Component.RegisterHotTable`, `Scope.Source`, `OneUI.GeneratorSupport.HotTable`, `EachBridge`, `HotSupport`.
+
 ## [1.0.0] - 2026-12-01
 
 ### Changed

@@ -2,6 +2,7 @@ using OneUI;
 using OneUI.AotSmoke;
 using OneUI.Components;
 using OneUI.Components.Reference;
+using OneUI.HotReload;
 using OneUI.Kit;
 
 // Builds a small screen with the C# builder and the kit, styles and lays it out, then clicks a button and types into a field.
@@ -54,7 +55,7 @@ bool treeOk = clicks == 1 && name == "Ada" && field.FieldText == "Ada" && r.Widt
 var dom = new ReferenceDocument();
 var ctx = new UiContext(dom);
 dom.Context = ctx;
-ctx.Mount(new SmokeList());
+SmokeList smokeList = ctx.Mount(new SmokeList());
 dom.Input("#draft", "milk");
 dom.Click("#add");
 dom.Input("#draft", "eggs");
@@ -88,4 +89,25 @@ dom2.SetBox("svg.lib-icon", new DomRect(5, 6, 16, 16));
 DomRect? box = ctx2.GetBoundingClientRect(dom2.Require("svg.lib-icon").Id);
 bool queriesOk = fired == 3 && box?.Right == 21 && ctx2.GetViewportSize().Width > 0 && ctx2.GetTabbableNodes(dom2.Root.Id).Count > 0;
 Console.WriteLine($"timers={fired} box={box} queries={queriesOk}");
-return treeOk && markupOk && libraryOk && svgOk && focusOk && queriesOk ? 0 : 1;
+
+// Template reload: a development build re-applies an edited template in place and keeps state; a release build has none of it.
+const string EditedList = """
+    <div class="edited">
+      <input id="draft" bind:value="Draft" />
+      <button id="add" on:click="Add" disabled="{Draft.Length == 0}">Add</button>
+      <ul>
+        <template each="{Items}" item="item" key="{item}">
+          <li><span>{item}</span> <button on:click="{Remove(item)}">x</button></li>
+        </template>
+      </ul>
+      <template if="{Items.Count > 0}"><p id="total">{Items.Count} left</p></template>
+      <template else><p id="total">nothing</p></template>
+    </div>
+    """;
+dom.Input("#draft", "bread");
+TemplateReloadStatus reload = TemplateReload.Apply(smokeList, EditedList).Status;
+bool reloadOk = TemplateReload.IsAvailable
+    ? reload == TemplateReloadStatus.Applied && dom.Query("div.edited") is not null && dom.Text("#total") == "1 left" && dom.Require("#draft").GetProperty("value") == "bread" && smokeList.Draft == "bread"
+    : reload == TemplateReloadStatus.Unavailable;
+Console.WriteLine($"reload={reload} available={TemplateReload.IsAvailable} ok={reloadOk}");
+return treeOk && markupOk && libraryOk && svgOk && focusOk && queriesOk && reloadOk ? 0 : 1;

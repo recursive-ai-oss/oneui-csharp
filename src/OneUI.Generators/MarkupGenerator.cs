@@ -24,8 +24,11 @@ public sealed class MarkupGenerator : IIncrementalGenerator
     {
         IncrementalValuesProvider<AdditionalText> files = context.AdditionalTextsProvider.Where(t =>
             t.Path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) || t.Path.EndsWith(".css", StringComparison.OrdinalIgnoreCase));
-        IncrementalValueProvider<(Compilation Left, ImmutableArray<AdditionalText> Right)> all = context.CompilationProvider.Combine(files.Collect());
-        context.RegisterSourceOutput(all, (spc, pair) => Run(spc, pair.Left, pair.Right));
+        // The OneUIHotReload MSBuild property (true in Debug builds) asks for the template table and element lines of a development build.
+        IncrementalValueProvider<bool> hot = context.AnalyzerConfigOptionsProvider.Select((o, _) =>
+            o.GlobalOptions.TryGetValue("build_property.OneUIHotReload", out string? v) && string.Equals(v, "true", StringComparison.OrdinalIgnoreCase));
+        IncrementalValueProvider<((Compilation Left, ImmutableArray<AdditionalText> Right) Left, bool Right)> all = context.CompilationProvider.Combine(files.Collect()).Combine(hot);
+        context.RegisterSourceOutput(all, (spc, pair) => Run(spc, pair.Left.Left, pair.Left.Right, pair.Right));
     }
 
     private sealed class Template
@@ -45,7 +48,7 @@ public sealed class MarkupGenerator : IIncrementalGenerator
         public HashSet<string> Slots { get; } = new HashSet<string>();
     }
 
-    private static void Run(SourceProductionContext spc, Compilation compilation, ImmutableArray<AdditionalText> files)
+    private static void Run(SourceProductionContext spc, Compilation compilation, ImmutableArray<AdditionalText> files, bool hot)
     {
         var templates = new List<Template>();
         var css = new Dictionary<string, AdditionalText>(StringComparer.OrdinalIgnoreCase);
@@ -102,7 +105,7 @@ public sealed class MarkupGenerator : IIncrementalGenerator
         foreach (Template t in templates)
         {
             spc.CancellationToken.ThrowIfCancellationRequested();
-            Compile(spc, compilation, t, classes, components);
+            Compile(spc, compilation, t, classes, components, hot);
         }
 
         EmitSlotManifest(spc, components);
@@ -254,7 +257,7 @@ public sealed class MarkupGenerator : IIncrementalGenerator
         return Location.Create(file.Path, span, text.Lines.GetLinePositionSpan(span));
     }
 
-    private static void Compile(SourceProductionContext spc, Compilation compilation, Template t, List<INamedTypeSymbol> classes, Dictionary<string, ComponentRef> components)
+    private static void Compile(SourceProductionContext spc, Compilation compilation, Template t, List<INamedTypeSymbol> classes, Dictionary<string, ComponentRef> components, bool hot)
     {
         List<INamedTypeSymbol> candidates = classes.Where(c => c.Name == t.Name).ToList();
         if (candidates.Count == 0)
@@ -355,7 +358,7 @@ public sealed class MarkupGenerator : IIncrementalGenerator
             });
         }
 
-        var cc = new ComponentCompiler(compilation, cls, state, t.Text.ToString(), t.CssText?.ToString(), components);
+        var cc = new ComponentCompiler(compilation, cls, state, t.Text.ToString(), t.CssText?.ToString(), components) { Hot = hot, FilePath = t.File.Path };
         string build = stateOk ? cc.EmitBuild() : "";
         string source = cc.EmitFile(build, stub: !stateOk, out int buildOffset);
         if (stateOk && cc.Issues.Count == 0)
@@ -368,6 +371,18 @@ public sealed class MarkupGenerator : IIncrementalGenerator
 
             IEnumerable<INamedTypeSymbol> others = components.Values.Where(c => c.InSource).Select(c => c.Type).Where(c => !SymbolEqualityComparer.Default.Equals(c, cls));
             cc.Issues.AddRange(ComponentCompiler.CheckGenerated(compilation, source, cc.Regions, buildOffset, others));
+        }
+
+        if (hot && stateOk && cc.Issues.Count == 0)
+        {
+            // The table is extra code written from the same expressions. If it does not compile for some reason of its own, the app still
+            // builds, without it (a template change then restarts the app, as it did before).
+            string withTable = cc.EmitFile(build, stub: false, out _, cc.EmitHotMembers());
+            IEnumerable<INamedTypeSymbol> same = components.Values.Where(c => c.InSource).Select(c => c.Type).Where(c => !SymbolEqualityComparer.Default.Equals(c, cls));
+            if (ComponentCompiler.CheckGenerated(compilation, withTable, new List<Region>(), 0, same).Count == 0)
+            {
+                source = withTable;
+            }
         }
 
         foreach (Issue i in cc.Issues)

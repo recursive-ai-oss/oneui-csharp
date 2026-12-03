@@ -18,7 +18,7 @@ public delegate void RowBuilder<T>(Row<T> row, int parent, int before);
 
 /// <summary>One row of a keyed list: the current item and index, and the scope that owns the row's nodes.</summary>
 /// <typeparam name="T">The item type.</typeparam>
-public sealed class Row<T>
+public sealed class Row<T> : IRowIndex
 {
     internal Row(Scope scope, T item, int index)
     {
@@ -48,7 +48,7 @@ public sealed class Row<T>
 /// only bindings whose mask intersects the change run, and each writes a mutation only if its value differs from the last one it wrote.
 /// All members must be called on the UI thread.
 /// </remarks>
-public sealed class Scope
+public sealed partial class Scope
 {
     /// <summary>Dependency bit for values that come from a list row (its item or index). Component state indices are 0 to 62.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -490,8 +490,12 @@ public sealed class Scope
             var newRows = new Row<T>[n];
             int anchor = before;
             var nodes = new List<int>();
-            for (int j = n - 1; j >= 0; j--)
+
+            // A development-build rebuild matches new nodes to old ones in document order, so a list that is all new is built first to last.
+            bool forward = keptRows.Count == 0 && Context.IsReusingNodes;
+            for (int step = 0; step < n; step++)
             {
+                int j = forward ? step : n - 1 - step;
                 Row<T> row;
                 if (seq[j] >= 0)
                 {
@@ -515,7 +519,7 @@ public sealed class Scope
 
                 newRows[j] = row;
                 int first = row.Scope.FirstNode();
-                if (first != 0)
+                if (first != 0 && !forward)
                 {
                     anchor = first;
                 }
@@ -609,7 +613,7 @@ public sealed class Scope
         return child;
     }
 
-    internal void Dispose(bool remove, bool detach = true)
+    internal void Dispose(bool remove, bool detach = true, bool recordListenerRemoval = false)
     {
         if (_disposed)
         {
@@ -620,13 +624,13 @@ public sealed class Scope
         Mounted?.BeginDispose();
         foreach (Scope c in _children)
         {
-            c.Dispose(remove && c._top, detach: false);
+            c.Dispose(remove && c._top, detach: false, recordListenerRemoval);
         }
 
         _children.Clear();
         foreach ((int node, string type, Action<DomEvent> handler) in _listeners)
         {
-            Context.RemoveListener(node, type, handler, nodeRemoved: true);
+            Context.RemoveListener(node, type, handler, nodeRemoved: !recordListenerRemoval);
         }
 
         _listeners.Clear();

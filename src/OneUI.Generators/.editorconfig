@@ -1,0 +1,7 @@
+# These sources also compile for netstandard2.0 (the markup compiler), where the span, char and Contains overloads that these
+# performance rules suggest do not exist. The same files are linked into OneUI for development-time template checks.
+[*.cs]
+dotnet_diagnostic.CA1845.severity = none
+dotnet_diagnostic.CA1846.severity = none
+dotnet_diagnostic.CA2249.severity = none
+dotnet_diagnostic.CA1865.severity = none
