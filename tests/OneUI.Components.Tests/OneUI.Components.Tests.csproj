@@ -1,5 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- The template reload tests need the markup compiler's reload tables in every configuration, not only Debug.
+         A build without them (the Release default) is covered by OneUI.AotSmoke. -->
+    <OneUIHotReload>true</OneUIHotReload>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../src/OneUI/OneUI.csproj" />
     <!-- The markup compiler, as the package ships it: an analyzer, never a library reference. -->
