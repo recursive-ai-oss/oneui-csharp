@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04
+
 ### Added
 
 - Programmatic scrolling. `ElementRef.ScrollIntoView(block, inline, behavior)`, `ScrollTo`, `ScrollBy` and the `ScrollTop`/`ScrollLeft` properties, and the same on `UiContext` by node id, with the `ScrollAlignment` and `ScrollBehavior` enums. They record three new change kinds, `ScrollIntoView`, `ScrollTo` and `ScrollBy`, so `ChangeSetProtocol.Version` is now 3 (versions 1 and 2 change nothing); the reference document implements the CSSOM View algorithm and reads the result back through its queries. See `docs/change-sets.md`.
