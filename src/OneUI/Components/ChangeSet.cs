@@ -65,6 +65,31 @@ public enum ChangeKind : byte
     /// <c>blur</c>, <c>focusout</c>, <c>focus</c> and <c>focusin</c> and reports them back through <see cref="UiContext.Dispatch"/>.
     /// </summary>
     Focus,
+
+    /// <summary>
+    /// Scrolls the scroll containers above an element until it is in view (protocol version 3), as the DOM's
+    /// <c>element.scrollIntoView({ block, inline, behavior })</c> does (CSSOM View, "scroll an element into view"). <c>Node</c> = the element,
+    /// <c>Name</c> = the block alignment, <c>Value</c> = the inline alignment (each <c>"start"</c>, <c>"center"</c>, <c>"end"</c> or <c>"nearest"</c>),
+    /// <c>Other</c> = the behavior (0 = <c>auto</c>, 1 = <c>instant</c>, 2 = <c>smooth</c>; see <see cref="ScrollBehavior"/>).
+    /// The backend applies it against the layout as of the changes before it in the same set. Nothing happens when the element has no box.
+    /// </summary>
+    ScrollIntoView,
+
+    /// <summary>
+    /// Scrolls one element to a position (protocol version 3), as <c>element.scrollTo({ left, top, behavior })</c> does, and as assigning
+    /// <c>scrollLeft</c> or <c>scrollTop</c> does. <c>Node</c> = the scroll container, <c>Name</c> = the left position and <c>Value</c> = the top position in CSS
+    /// pixels as invariant-culture decimal text (<c>"120"</c>, <c>"0.5"</c>), either <see langword="null"/> to leave that axis where it is,
+    /// <c>Other</c> = the behavior as for <see cref="ScrollIntoView"/>. A non-finite number counts as 0. The position is clamped to the scrollable range;
+    /// an element that is not a scroll container, or has no box, is left alone.
+    /// </summary>
+    ScrollTo,
+
+    /// <summary>
+    /// Scrolls one element by an offset (protocol version 3), as <c>element.scrollBy({ left, top, behavior })</c> does. Fields as
+    /// <see cref="ScrollTo"/>, except that <c>Name</c> and <c>Value</c> are the horizontal and vertical offsets added to the current position;
+    /// <see langword="null"/> counts as 0.
+    /// </summary>
+    ScrollBy,
 }
 
 /// <summary>
@@ -107,10 +132,11 @@ public static class ChangeSetProtocol
 {
     /// <summary>
     /// The protocol version, incremented when a <see cref="ChangeKind"/> is added, removed or changes meaning. Backends refuse a
-    /// version they do not know. Version 1 is the first; version 2 adds <see cref="ChangeKind.CreateElementNS"/> and <see cref="ChangeKind.Focus"/>
-    /// and changes nothing else.
+    /// version they do not know. Version 1 is the first; version 2 adds <see cref="ChangeKind.CreateElementNS"/> and <see cref="ChangeKind.Focus"/>;
+    /// version 3 adds <see cref="ChangeKind.ScrollIntoView"/>, <see cref="ChangeKind.ScrollTo"/> and <see cref="ChangeKind.ScrollBy"/>.
+    /// Each version changes nothing else.
     /// </summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     /// <summary>The XML namespace of SVG elements, carried by <see cref="ChangeKind.CreateElementNS"/>.</summary>
     public const string SvgNamespace = "http://www.w3.org/2000/svg";

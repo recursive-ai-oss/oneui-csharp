@@ -2,7 +2,7 @@
 
 The seam between components and whatever shows them. A `UiContext` collects the mutations that components make and hands them to an
 `IChangeSink` as one `ChangeSet` per batch; the sink is a document: the reference document in this package, and the native and
-browser backends in RecursiveAI.OneApp. Version `ChangeSetProtocol.Version` = 2 (see [Version 2](#version-2-svg-elements-and-focus)).
+browser backends in RecursiveAI.OneApp. Version `ChangeSetProtocol.Version` = 3 (see [Version 2](#version-2-svg-elements-and-focus) and [Version 3](#version-3-programmatic-scrolling)).
 
 ## Nodes and ids
 
@@ -60,9 +60,25 @@ element focused and raises no event. There is no `Blur` change; focus leaves an 
 
 In markup, `ref="{Member}"` binds an `ElementRef` to an element and `ElementRef.Focus()` records the change (`UiContext.Focus(node)` is the low-level call).
 
+## Version 3: programmatic scrolling
+
+Version 3 adds three kinds, `ScrollIntoView` (18), `ScrollTo` (19) and `ScrollBy` (20), and changes nothing else. A sink that implements version 3 also accepts versions 1 and 2, and refuses any version above 3. Scrolls are ordered with the other changes of the set: a sink applies each one against the layout as the changes before it left it (laying out first if it must), so a node created and inserted earlier in the set can be scrolled to.
+
+| Kind | `Node` | `Name` | `Value` | `Other` |
+|---|---|---|---|---|
+| `ScrollIntoView` | the element | block alignment | inline alignment | behavior |
+| `ScrollTo` | the scroll container | left, CSS px, or `null` | top, CSS px, or `null` | behavior |
+| `ScrollBy` | the scroll container | horizontal offset, CSS px, or `null` (0) | vertical offset, CSS px, or `null` (0) | behavior |
+
+- Alignments are the text `start`, `center`, `end` or `nearest`. Behavior is a number: 0 `auto`, 1 `instant`, 2 `smooth` (`ScrollBehavior`). Numbers are invariant-culture decimal text with a `.` separator (`"120"`, `"-0.5"`); `null` on `ScrollTo` leaves that axis where it is. A DOM backend parses them with `Number()`; a non-finite number counts as 0, as CSSOM View's `ScrollToOptions` normalisation does. A sink may refuse text it cannot parse with `ChangeSetException`.
+- `ScrollIntoView` is `element.scrollIntoView({ block, inline, behavior })` (CSSOM View, "scroll an element into view"). For each scroll container above the element, innermost first, the element's border box edges are aligned with the container's visible padding box on each axis, then the position is clamped to the container's scrollable range; the next container up is handled with the element's box as it now is. `nearest` scrolls the shorter way: nothing when the element's edges are both inside, or its edges are on both sides of the container's; otherwise it aligns the start edges when the element starts outside and is narrower than the container (or ends outside and is wider), and the end edges in the other two cases. The DOM default is `block: start`, `inline: nearest`, which `UiContext.ScrollIntoView` and `ElementRef.ScrollIntoView` use. Nothing happens for an element that has no box (`display: none`, detached). A DOM backend calls `element.scrollIntoView({ block, inline, behavior })` with the behavior mapped to `"auto"`, `"instant"` or `"smooth"`.
+- `ScrollTo` is `element.scrollTo({ left, top, behavior })`, and assigning `scrollLeft` or `scrollTop` (`ElementRef.ScrollLeft`/`ScrollTop`) is a `ScrollTo` with the other axis `null`. `ScrollBy` is `element.scrollBy({ left, top, behavior })`. The target position is clamped to `0 … scrollWidth − clientWidth` (and the height equivalent). An element that is not a scroll container is left alone. The reference document treats `overflow` of `auto`, `scroll` or `hidden` (inline style) as a container, since `hidden` boxes scroll programmatically.
+- Behavior `auto` follows the container's CSS `scroll-behavior`; `instant` jumps; `smooth` animates where the backend can, and a backend that does not animate jumps, as the reference document does. The result of a scroll is read back through the queries below (`GetScrollMetrics` and `GetBoundingClientRect` after a commit); a smooth scroll that is still running is reported as the backend sees it.
+- Not covered: `scroll-padding`, `scroll-margin`, scroll snapping and scrolling the viewport itself (a document-level scroll is the backend's own business). The reference document implements none of them.
+
 ## Layout and focus queries, and timers
 
-None of these travel through the change-set protocol, which stays at version 2.
+None of these travel through the change-set protocol, which stays at version 3.
 
 **Queries.** A sink that can answer questions about the document it holds also implements `IDocumentQueries`; `UiContext.Queries` defaults to
 the sink (assign it to supply them separately, and check `HasQueries`). Component code asks the context, or an `ElementRef`:
@@ -119,6 +135,6 @@ once when the outermost batch ends, and the result is one `ChangeSet`. Lifecycle
     tab order (positive `tabindex` first, then document order, Shift+Tab backwards, wrapping, `tabindex="-1"` skipped); Enter clicks a button,
     button-type input or link with `href`; Space (`" "`) clicks a button, button-type input, checkbox or radio button when released.
   - Elements are `DomNode`s with `Namespace` and `IsSvg`; selectors match type names case-sensitively on SVG elements.
-- A backend that keeps its own tree needs (version 2) `CreateElementNS` and `Focus`, and `Insert`/`Move` with a `Before` sibling, `Remove` of a subtree, and per-node attribute, class,
+- A backend that keeps its own tree needs (version 3) `CreateElementNS`, `Focus` and the three scroll kinds, and `Insert`/`Move` with a `Before` sibling, `Remove` of a subtree, and per-node attribute, class,
   inline-style, text and property setters. Nothing else is required to apply commits; queries are a separate, optional interface (below).
 - Moves are minimal: a keyed list update moves only the rows outside the longest run that is already in order.

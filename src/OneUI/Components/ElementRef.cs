@@ -73,6 +73,47 @@ public sealed class ElementRef
     /// <exception cref="InvalidOperationException">The reference is not bound, or the backend answers no queries.</exception>
     public bool IsInert() => Bound().IsInert(_node);
 
+    /// <summary>Scrolls the containers above this element until it is in view; see <see cref="UiContext.ScrollIntoView(int, ScrollAlignment, ScrollAlignment, ScrollBehavior)"/>. The request is part of the next commit.</summary>
+    /// <param name="block">Where the element ends up vertically.</param>
+    /// <param name="inline">Where the element ends up horizontally.</param>
+    /// <param name="behavior">How the scroll is animated.</param>
+    /// <exception cref="InvalidOperationException">The reference is not bound.</exception>
+    public void ScrollIntoView(ScrollAlignment block = ScrollAlignment.Start, ScrollAlignment inline = ScrollAlignment.Nearest, ScrollBehavior behavior = ScrollBehavior.Auto) =>
+        Bound().ScrollIntoView(_node, block, inline, behavior);
+
+    /// <summary>Scrolls this element, a scroll container, to a position; see <see cref="UiContext.ScrollTo(int, double?, double?, ScrollBehavior)"/>.</summary>
+    /// <param name="left">The horizontal position in CSS pixels, or <see langword="null"/> to leave it.</param>
+    /// <param name="top">The vertical position in CSS pixels, or <see langword="null"/> to leave it.</param>
+    /// <param name="behavior">How the scroll is animated.</param>
+    /// <exception cref="InvalidOperationException">The reference is not bound.</exception>
+    public void ScrollTo(double? left, double? top, ScrollBehavior behavior = ScrollBehavior.Auto) => Bound().ScrollTo(_node, left, top, behavior);
+
+    /// <summary>Scrolls this element, a scroll container, by an offset; see <see cref="UiContext.ScrollBy(int, double, double, ScrollBehavior)"/>.</summary>
+    /// <param name="dx">The horizontal offset in CSS pixels.</param>
+    /// <param name="dy">The vertical offset in CSS pixels.</param>
+    /// <param name="behavior">How the scroll is animated.</param>
+    /// <exception cref="InvalidOperationException">The reference is not bound.</exception>
+    public void ScrollBy(double dx, double dy, ScrollBehavior behavior = ScrollBehavior.Auto) => Bound().ScrollBy(_node, dx, dy, behavior);
+
+    /// <summary>
+    /// The DOM's <c>scrollTop</c>: how far this element is scrolled vertically (read commits pending changes and reads the backend, 0 when the element has no box).
+    /// Assigning scrolls to that position, keeping the horizontal one.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The reference is not bound, or (on read) the backend answers no queries.</exception>
+    public double ScrollTop
+    {
+        get => GetScrollMetrics()?.ScrollTop ?? 0;
+        set => ScrollTo(null, value);
+    }
+
+    /// <summary>The DOM's <c>scrollLeft</c>; as <see cref="ScrollTop"/> for the horizontal axis.</summary>
+    /// <exception cref="InvalidOperationException">The reference is not bound, or (on read) the backend answers no queries.</exception>
+    public double ScrollLeft
+    {
+        get => GetScrollMetrics()?.ScrollLeft ?? 0;
+        set => ScrollTo(value, null);
+    }
+
     private UiContext Bound() =>
         _context is null || _node == 0
             ? throw new InvalidOperationException("The element reference is not bound; use it after the component is mounted (OnMounted) and while its element exists.")

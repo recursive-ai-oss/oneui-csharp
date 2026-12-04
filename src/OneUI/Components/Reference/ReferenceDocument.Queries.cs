@@ -43,7 +43,22 @@ public sealed partial class ReferenceDocument
             return null;
         }
 
-        return _boxes.TryGetValue(node, out DomRect box) ? box : BoxResolver?.Invoke(n);
+        DomRect? laid = _boxes.TryGetValue(node, out DomRect box) ? box : BoxResolver?.Invoke(n);
+        if (laid is not { } r)
+        {
+            return null;
+        }
+
+        // Boxes are given as laid out with every container at the scroll position its metrics name; scrolling a container moves what is inside it.
+        double dx = 0, dy = 0;
+        for (DomNode? a = n.Parent; a is not null; a = a.Parent)
+        {
+            (double sx, double sy) = ScrollShift(a);
+            dx += sx;
+            dy += sy;
+        }
+
+        return dx == 0 && dy == 0 ? r : new DomRect(r.X - dx, r.Y - dy, r.Width, r.Height);
     }
 
     /// <inheritdoc />
@@ -54,7 +69,8 @@ public sealed partial class ReferenceDocument
             return null;
         }
 
-        return _scrolls.TryGetValue(node, out ScrollMetrics m) ? m : new ScrollMetrics(0, 0, box.Width, box.Height, box.Width, box.Height);
+        ScrollMetrics m = _scrolls.TryGetValue(node, out ScrollMetrics set) ? set : new ScrollMetrics(0, 0, box.Width, box.Height, box.Width, box.Height);
+        return _scrollOffsets.TryGetValue(node, out (double X, double Y) o) ? m with { ScrollLeft = o.X, ScrollTop = o.Y } : m;
     }
 
     /// <inheritdoc />

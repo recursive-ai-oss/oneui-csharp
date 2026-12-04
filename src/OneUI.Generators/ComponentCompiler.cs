@@ -220,7 +220,7 @@ internal sealed partial class ComponentCompiler
         _out.Append("    protected override void Build(").Append(Ns).Append(".Scope __s0, int __p0, int __b0)\n    {\n");
         if (_scopeAttr is not null)
         {
-            _out.Append("        __s0.Context.AddStyleSheet(").Append(Lit(_scopeAttr)).Append(", __Css);\n");
+            _out.Append("        __s0.Context.AddStyleSheet(").Append(Lit(_scopeAttr)).Append(", __Css());\n");
         }
 
         var vars = new Dictionary<string, string>();

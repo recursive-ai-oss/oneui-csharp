@@ -470,6 +470,15 @@ public sealed partial class ReferenceDocument : IChangeSink, IDocumentQueries
             case ChangeKind.Focus:
                 FocusRequested(Element(c.Node, "Focus"));
                 break;
+            case ChangeKind.ScrollIntoView:
+                ScrollIntoViewRequested(Element(c.Node, "ScrollIntoView"), c.Name, c.Value);
+                break;
+            case ChangeKind.ScrollTo:
+                ScrollRequested(Element(c.Node, "ScrollTo"), c.Name, c.Value, by: false);
+                break;
+            case ChangeKind.ScrollBy:
+                ScrollRequested(Element(c.Node, "ScrollBy"), c.Name, c.Value, by: true);
+                break;
             case ChangeKind.CreateText:
                 Create(c.Node, null, c.Value ?? "");
                 break;

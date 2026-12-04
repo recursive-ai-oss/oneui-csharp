@@ -191,6 +191,30 @@ public sealed partial class UiContext
     /// <param name="node">The element id. Call on the UI thread.</param>
     public void Focus(int node) => Record(new Change(ChangeKind.Focus, node));
 
+    /// <summary>Records <see cref="ChangeKind.ScrollIntoView"/>: scrolls the containers above an element until it is in view, as the DOM's <c>scrollIntoView()</c> does.</summary>
+    /// <param name="node">The element id. Call on the UI thread.</param>
+    /// <param name="block">Where the element ends up on the vertical axis (the DOM's default is <see cref="ScrollAlignment.Start"/>).</param>
+    /// <param name="inline">Where the element ends up on the horizontal axis (the DOM's default is <see cref="ScrollAlignment.Nearest"/>).</param>
+    /// <param name="behavior">How the scroll is animated; <see cref="ScrollBehavior.Smooth"/> may be applied instantly by a backend that does not animate.</param>
+    public void ScrollIntoView(int node, ScrollAlignment block = ScrollAlignment.Start, ScrollAlignment inline = ScrollAlignment.Nearest, ScrollBehavior behavior = ScrollBehavior.Auto) =>
+        Record(new Change(ChangeKind.ScrollIntoView, node, Other: (int)behavior, Name: ScrollText.Alignment(block), Value: ScrollText.Alignment(inline)));
+
+    /// <summary>Records <see cref="ChangeKind.ScrollTo"/>: scrolls a container to a position, as the DOM's <c>scrollTo()</c> or assigning <c>scrollLeft</c>/<c>scrollTop</c> does.</summary>
+    /// <param name="node">The scroll container's id. Call on the UI thread.</param>
+    /// <param name="left">The horizontal position in CSS pixels, or <see langword="null"/> to leave it.</param>
+    /// <param name="top">The vertical position in CSS pixels, or <see langword="null"/> to leave it.</param>
+    /// <param name="behavior">How the scroll is animated.</param>
+    public void ScrollTo(int node, double? left, double? top, ScrollBehavior behavior = ScrollBehavior.Auto) =>
+        Record(new Change(ChangeKind.ScrollTo, node, Other: (int)behavior, Name: ScrollText.Number(left), Value: ScrollText.Number(top)));
+
+    /// <summary>Records <see cref="ChangeKind.ScrollBy"/>: scrolls a container by an offset, as the DOM's <c>scrollBy()</c> does.</summary>
+    /// <param name="node">The scroll container's id. Call on the UI thread.</param>
+    /// <param name="dx">The horizontal offset in CSS pixels.</param>
+    /// <param name="dy">The vertical offset in CSS pixels.</param>
+    /// <param name="behavior">How the scroll is animated.</param>
+    public void ScrollBy(int node, double dx, double dy, ScrollBehavior behavior = ScrollBehavior.Auto) =>
+        Record(new Change(ChangeKind.ScrollBy, node, Other: (int)behavior, Name: ScrollText.Number(dx), Value: ScrollText.Number(dy)));
+
     /// <summary>Allocates a node id, records <see cref="ChangeKind.CreateText"/> and returns the id.</summary>
     /// <param name="text">The text data.</param>
     /// <returns>The new, detached text node's id.</returns>

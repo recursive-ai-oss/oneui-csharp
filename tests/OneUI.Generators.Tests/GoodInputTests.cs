@@ -28,6 +28,17 @@ public class GoodInputTests
     }
 
     [Fact]
+    public void ScopedCssIsAMethodBodyNotAConstSoAStyleEditIsASupportedHotReloadEdit()
+    {
+        Gen.Result r = Gen.Run(Counter, "<p class=\"a\">{Count}</p>", ".a { color: red; }");
+        Assert.Empty(r.Diagnostics);
+        Assert.Empty(r.CompileErrors);
+        Assert.Contains("private static string __Css() => ", r.Source, StringComparison.Ordinal);
+        Assert.DoesNotContain("const string __Css", r.Source, StringComparison.Ordinal);
+        Assert.Contains(", __Css());", r.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ListsConditionalsBindingsAndComponentsGenerateCode()
     {
         const string cs = "public partial class Comp { [State] public partial System.Collections.Generic.List<string> Items { get; set; } [State] public partial string Draft { get; set; } " +

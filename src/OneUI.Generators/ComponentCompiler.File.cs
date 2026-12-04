@@ -96,7 +96,8 @@ internal sealed partial class ComponentCompiler
         sb.Append("        return base.TryGetState(name, out value);\n    }\n");
         if (_scopeAttr is not null)
         {
-            sb.Append("    private const string __Css = ").Append(Lit(ScopedCss)).Append(";\n");
+            // A method, not a const: editing a const's value is a rude edit for hot reload, editing a method body is not.
+            sb.Append("    private static string __Css() => ").Append(Lit(ScopedCss)).Append(";\n");
         }
 
         if (Hot && !stub)
