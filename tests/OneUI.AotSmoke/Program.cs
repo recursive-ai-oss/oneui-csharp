@@ -110,4 +110,21 @@ bool reloadOk = TemplateReload.IsAvailable
     ? reload == TemplateReloadStatus.Applied && dom.Query("div.edited") is not null && dom.Text("#total") == "1 left" && dom.Require("#draft").GetProperty("value") == "bread" && smokeList.Draft == "bread"
     : reload == TemplateReloadStatus.Unavailable;
 Console.WriteLine($"reload={reload} available={TemplateReload.IsAvailable} ok={reloadOk}");
-return treeOk && markupOk && libraryOk && svgOk && focusOk && queriesOk && reloadOk ? 0 : 1;
+
+// Custom elements: a typed proxy (property sets, a C# event, a ref) and an untyped element, and the registry.
+var dom3 = new ReferenceDocument();
+var ctx3 = new UiContext(dom3);
+dom3.Context = ctx3;
+var meterHost = new MeterHost();
+ctx3.ElementProxies = meterHost;
+var elements = new SmokeElements { Level = 4 };
+ctx3.Mount(elements);
+elements.Level = 5;
+meterHost.Proxy.Raise(9);
+dom3.Dispatch("x-plain", _ => new DomEvent("anything"));
+var registry = new ComponentRegistry();
+registry.Define("x-elements", () => new SmokeElements());
+bool elementsOk = dom3.Commits.SelectMany(c => c.Changes).Count(c => c.Kind == ChangeKind.SetProperty && c.Name == "level") == 2
+    && elements.Seen == 10 && elements.Meter.Proxy == meterHost.Proxy && registry.Create("x-elements") is SmokeElements;
+Console.WriteLine($"elements={elementsOk} seen={elements.Seen}");
+return treeOk && elementsOk && markupOk && libraryOk && svgOk && focusOk && queriesOk && reloadOk ? 0 : 1;
