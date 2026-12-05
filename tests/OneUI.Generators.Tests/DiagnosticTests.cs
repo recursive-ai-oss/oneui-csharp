@@ -76,6 +76,14 @@ public class DiagnosticTests
     public void Oui0003ClassMustBePartial() => ExpectCode("OUI0003", "public class Comp { }");
 
     [Fact]
+    public void Oui0003NestedClassIsNotReportedAsMissing()
+    {
+        Gen.Result r = Gen.Run("public static partial class Holder { public partial class Comp { } }", "<p>x</p>");
+        Assert.Contains(r.Diagnostics, x => x.Id == "OUI0003");
+        Assert.DoesNotContain(r.Diagnostics, x => x.Id == "OUI0001");
+    }
+
+    [Fact]
     public void Oui0003ClassWithAForeignBase() => ExpectCode("OUI0003", "public partial class Comp : System.Exception { }");
 
     [Fact]
@@ -194,6 +202,9 @@ public class DiagnosticTests
     {
         ExpectTemplate("OUI0070", "<input ref=\"Count\" />", "ref=");
         ExpectTemplate("OUI0070", "<Plain ref=\"{Count}\" />", "ref=", extra: "public partial class Plain { }", more: [("Plain", "<p>x</p>")]);
+        Gen.Result onComponent = Gen.Run(Body + Other, "<Other Title=\"t\" ref=\"{Count}\" />", more: [("Other", "<i>{Title}</i>")]);
+        Assert.Contains(onComponent.Diagnostics, d => d.Id == "OUI0070");
+        Assert.DoesNotContain(onComponent.Diagnostics, d => d.Id == "OUI0060");
         Gen.Result wrongType = Gen.Run(Body, "<input ref=\"{Count}\" />");
         Assert.Contains(wrongType.Diagnostics, d => d.Id == "OUI0032");
         Gen.Result unknown = Gen.Run(Body, "<input ref=\"{Nope}\" />");
@@ -228,6 +239,21 @@ public class DiagnosticTests
 
     [Fact]
     public void Oui0103UnsupportedCssConstruct() => ExpectCss("OUI0103", "@import url(x.css);\n.a { color: red; }", "@import");
+
+    [Fact]
+    public void Oui0103NestedRuleInsideARule() => ExpectCss("OUI0103", ".a { color: red; .b { color: blue; } }", ".b");
+
+    [Fact]
+    public void FontFaceTakesItsDescriptors()
+    {
+        Gen.Result r = Gen.Run(Body, "<p class=\"a\">x</p>", "@font-face { font-family: X; src: url(x.woff2); font-display: swap; }");
+        Assert.Empty(r.Diagnostics);
+        Assert.Empty(r.CompileErrors);
+        Assert.Contains("src:url(x.woff2)", r.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FontFaceRejectsAnUnknownDescriptor() => ExpectCss("OUI0101", "@font-face { font-family: X; colr: red; }", "colr");
 
     [Fact]
     public void Oui0103UnsupportedPseudoClass() => ExpectCss("OUI0103", ".a:bogus { color: red; }", ":bogus");

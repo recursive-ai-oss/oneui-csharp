@@ -160,7 +160,7 @@ internal static partial class CssSupport
         }
     }
 
-    private static bool Balanced(string v)
+    internal static bool Balanced(string v)
     {
         int depth = 0;
         char quote = '\0';
@@ -431,7 +431,7 @@ internal sealed class CssProcessor
                 break;
             case "@font-face":
                 _out.Append(trimmed).Append('{');
-                Block(preStart);
+                Block(preStart, descriptors: true);
                 _out.Append('}');
                 break;
             default:
@@ -469,8 +469,15 @@ internal sealed class CssProcessor
         }
     }
 
+    private static readonly HashSet<string> FontFaceDescriptors = new(StringComparer.Ordinal)
+    {
+        "font-family", "src", "font-style", "font-weight", "font-stretch", "font-display", "unicode-range", "font-variation-settings",
+        "font-feature-settings", "font-variant", "font-named-instance", "font-language-override", "ascent-override", "descent-override",
+        "line-gap-override", "size-adjust",
+    };
+
     // Reads declarations up to the matching '}' and writes the valid ones.
-    private void Block(int errorAt)
+    private void Block(int errorAt, bool descriptors = false)
     {
         int start = _i;
         int depth = 1;
@@ -515,6 +522,21 @@ internal sealed class CssProcessor
             }
 
             int before = _issues.Count;
+            if (descriptors)
+            {
+                // @font-face holds descriptors (CSS Fonts Level 4 section 4), which are not element properties and have their own list.
+                if (FontFaceDescriptors.Contains(prop.Trim().ToLowerInvariant()) && value.Trim().Length > 0 && CssSupport.Balanced(value.Trim()))
+                {
+                    _out.Append(prop.Trim()).Append(':').Append(value.Trim()).Append(';');
+                }
+                else
+                {
+                    _issues.Add(new CssIssue(Diag.CssProperty, ps, ps + prop.Length, prop, "; @font-face takes " + string.Join(", ", FontFaceDescriptors.OrderBy(x => x, StringComparer.Ordinal))));
+                }
+
+                continue;
+            }
+
             CssSupport.CheckDeclaration(prop, value, ps, vs, _issues);
             if (_issues.Count == before)
             {
@@ -584,6 +606,13 @@ internal sealed class CssProcessor
                 {
                     break;
                 }
+            }
+
+            if (colon < 0 && _css.IndexOf('{', s, i - s) >= 0)
+            {
+                // "selector { ... }" inside a rule block: a nested rule, not a malformed declaration.
+                _issues.Add(new CssIssue(Diag.CssUnsupported, s, i, "Nested rules are not supported yet; write the nested selector as its own rule"));
+                continue;
             }
 
             if (colon < 0)

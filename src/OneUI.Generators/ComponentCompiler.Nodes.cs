@@ -737,6 +737,11 @@ internal sealed partial class ComponentCompiler
         var given = new HashSet<string>();
         foreach (Attr a in el.Attrs)
         {
+            if (a.Prefix is null && a.Name == "ref")
+            {
+                continue; // already reported as OUI0070 above
+            }
+
             if (a.Prefix is not null)
             {
                 Report(Diag.UnknownParameter, a.NameStart, a.NameStart + a.Name.Length, el.Tag, a.Name,

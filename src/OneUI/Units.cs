@@ -82,10 +82,12 @@ public readonly record struct Color(byte R, byte G, byte B, byte A = 255)
     {
         ArgumentNullException.ThrowIfNull(text);
         var s = text.AsSpan();
-        if (s.Length > 0 && s[0] == '#')
+        if (s.Length == 0 || s[0] != '#')
         {
-            s = s[1..];
+            throw new FormatException($"'{text}' is not a color; use #rgb, #rrggbb or #rrggbbaa.");
         }
+
+        s = s[1..];
 
         if (s.Length is 3 && uint.TryParse(s, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var v3))
         {

@@ -102,8 +102,8 @@ public partial class Element
     public void ScrollTo(float x, float y)
     {
         var max = MaxScroll;
-        x = Math.Clamp(x, 0, max.X);
-        y = Math.Clamp(y, 0, max.Y);
+        x = Scrolls(true) ? Math.Clamp(x, 0, max.X) : 0;
+        y = Scrolls(false) ? Math.Clamp(y, 0, max.Y) : 0;
         if (x != _scrollX || y != _scrollY)
         {
             _scrollX = x;

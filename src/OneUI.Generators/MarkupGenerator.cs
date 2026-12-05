@@ -307,6 +307,27 @@ public sealed class MarkupGenerator : IIncrementalGenerator
             else if (m is INamedTypeSymbol { TypeKind: TypeKind.Class } type && type.Locations.Any(l => l.IsInSource))
             {
                 yield return type;
+
+                // Nested classes are listed too, so a template whose class is nested gets OUI0003 instead of "no class".
+                foreach (INamedTypeSymbol inner in NestedClasses(type))
+                {
+                    yield return inner;
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<INamedTypeSymbol> NestedClasses(INamedTypeSymbol outer)
+    {
+        foreach (INamedTypeSymbol n in outer.GetTypeMembers())
+        {
+            if (n.TypeKind == TypeKind.Class && n.Locations.Any(l => l.IsInSource))
+            {
+                yield return n;
+                foreach (INamedTypeSymbol deeper in NestedClasses(n))
+                {
+                    yield return deeper;
+                }
             }
         }
     }

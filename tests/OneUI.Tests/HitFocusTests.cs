@@ -53,6 +53,28 @@ public class HitFocusTests
     }
 
     [Fact]
+    public void AnElementWithVisibleOverflowIsNotAScrollContainer()
+    {
+        var ui = Screen();
+        var box = new Element().Named("box").Size(100, 50).Style(s => s.Anchor(AnchorPoint.TopLeft));
+        box.Add(new Element().Named("big").Size(200, 120));
+        ui.Root.Add(box);
+        ui.Frame();
+        box.ScrollTo(30, 40);
+        Assert.Equal(0, box.ScrollX);
+        Assert.Equal(0, box.ScrollY);
+    }
+
+    [Fact]
+    public void ColorHexNeedsTheHash()
+    {
+        Assert.Equal(new Color(255, 128, 0), Color.Hex("#ff8000"));
+        Assert.Throws<FormatException>(() => Color.Hex("ff8000"));
+        Assert.Throws<FormatException>(() => Color.Hex("f80"));
+        Assert.Throws<FormatException>(() => Color.Hex(""));
+    }
+
+    [Fact]
     public void ScrollOffsetMovesWhatIsUnderThePointer()
     {
         var ui = Screen();

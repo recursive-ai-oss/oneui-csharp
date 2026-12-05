@@ -212,6 +212,18 @@ internal sealed class SelectorMatcher
             {
                 c.Tests.Add(ParseAttribute(t, ref i));
             }
+            else if (ch == ':' && i + 1 < t.Length && t[i + 1] == ':')
+            {
+                // A pseudo-element is valid in a selector but is not an element, so a query with one matches nothing (Selectors Level 4 section 3.6).
+                i += 2;
+                string pe = Ident(t, ref i).ToLowerInvariant();
+                if (!PseudoElements.Contains(pe))
+                {
+                    throw new SelectorSyntaxException($"Unknown pseudo-element '::{pe}' in '{t}'.");
+                }
+
+                c.Tests.Add(static _ => false);
+            }
             else if (ch == ':')
             {
                 i++;
@@ -219,17 +231,14 @@ internal sealed class SelectorMatcher
                 string? arg = null;
                 if (i < t.Length && t[i] == '(')
                 {
+                    // A function still open at the end of the input is closed there (CSS Syntax Level 3 section 5.4.9).
                     int close = t.IndexOf(')', i);
-                    if (close < 0)
-                    {
-                        throw new SelectorSyntaxException($"Missing ')' in '{t}'.");
-                    }
-
-                    arg = t[(i + 1)..close].Trim();
-                    i = close + 1;
+                    int argEnd = close < 0 ? t.Length : close;
+                    arg = t[(i + 1)..argEnd].Trim();
+                    i = Math.Min(argEnd + 1, t.Length);
                 }
 
-                c.Tests.Add(ParsePseudo(name, arg, t));
+                c.Tests.Add(LegacyPseudoElements.Contains(name) && arg is null ? static _ => false : ParsePseudo(name, arg, t));
             }
             else
             {
@@ -247,25 +256,113 @@ internal sealed class SelectorMatcher
         return c;
     }
 
+    // Attribute selector, Selectors Level 4 section 6.1. A block still open at the end of the input is closed there (CSS Syntax Level 3
+    // section 5.4.8), so "[a" is "[a]". Unquoted values must be identifiers.
+    private static readonly HashSet<string> PseudoElements =
+    [
+        "before", "after", "first-line", "first-letter", "marker", "placeholder", "selection", "backdrop", "file-selector-button",
+    ];
+
+    // The four pseudo-elements that may be written with one colon (Selectors Level 4 section 3.6).
+    private static readonly HashSet<string> LegacyPseudoElements = ["before", "after", "first-line", "first-letter"];
+
     private static Func<DomNode, bool> ParseAttribute(string t, ref int i)
     {
-        int close = t.IndexOf(']', i);
-        if (close < 0)
+        int p = i + 1;
+        SkipSpace(t, ref p);
+        int nameStart = p;
+        while (p < t.Length && (char.IsLetterOrDigit(t[p]) || t[p] is '-' or '_' or ':' or '.'))
         {
-            throw new SelectorSyntaxException($"Missing ']' in '{t}'.");
+            p++;
         }
 
-        string body = t[(i + 1)..close].Trim();
-        i = close + 1;
-        int eq = body.IndexOf('=', StringComparison.Ordinal);
-        if (eq < 0)
+        if (p == nameStart)
         {
-            return n => n.GetAttribute(body) is not null;
+            throw new SelectorSyntaxException($"An attribute selector needs an attribute name in '{t}'.");
         }
 
-        char op = eq > 0 && "~|^$*".Contains(body[eq - 1], StringComparison.Ordinal) ? body[eq - 1] : '=';
-        string name = body[..(op == '=' ? eq : eq - 1)].Trim();
-        string val = body[(eq + 1)..].Trim().Trim('"', '\'');
+        string name = t[nameStart..p];
+        SkipSpace(t, ref p);
+        if (p >= t.Length || t[p] == ']')
+        {
+            i = Math.Min(p + 1, t.Length);
+            return n => n.GetAttribute(name) is not null;
+        }
+
+        char op = '=';
+        if (t[p] == '=')
+        {
+            p++;
+        }
+        else if (t[p] is '~' or '|' or '^' or '$' or '*' && p + 1 < t.Length && t[p + 1] == '=')
+        {
+            op = t[p];
+            p += 2;
+        }
+        else
+        {
+            throw new SelectorSyntaxException($"Unexpected '{t[p]}' in the attribute selector in '{t}'; the matchers are =, ~=, |=, ^=, $= and *=.");
+        }
+
+        SkipSpace(t, ref p);
+        string val;
+        if (p < t.Length && t[p] is '"' or '\'')
+        {
+            char q = t[p++];
+            var sb = new System.Text.StringBuilder();
+            while (p < t.Length && t[p] != q)
+            {
+                if (t[p] == '\\' && p + 1 < t.Length)
+                {
+                    p++;
+                }
+
+                sb.Append(t[p++]);
+            }
+
+            if (p < t.Length)
+            {
+                p++; // the closing quote; an unterminated string ends at the end of the input
+            }
+
+            val = sb.ToString();
+        }
+        else
+        {
+            int vs = p;
+            while (p < t.Length && (char.IsLetterOrDigit(t[p]) || t[p] is '-' or '_'))
+            {
+                p++;
+            }
+
+            val = t[vs..p];
+            if (val.Length == 0)
+            {
+                throw new SelectorSyntaxException($"The attribute selector needs a value after the matcher in '{t}'.");
+            }
+
+            if (char.IsDigit(val[0]) || (val[0] == '-' && val.Length > 1 && char.IsDigit(val[1])))
+            {
+                throw new SelectorSyntaxException($"The unquoted value '{val}' in '{t}' is not an identifier; quote it.");
+            }
+        }
+
+        SkipSpace(t, ref p);
+        bool ignoreCase = false;
+        if (p < t.Length && t[p] is 'i' or 'I' or 's' or 'S')
+        {
+            ignoreCase = t[p] is 'i' or 'I';
+            p++;
+            SkipSpace(t, ref p);
+        }
+
+        if (p < t.Length && t[p] != ']')
+        {
+            throw new SelectorSyntaxException($"Unexpected '{t[p]}' in the attribute selector in '{t}'.");
+        }
+
+        i = Math.Min(p + 1, t.Length);
+        StringComparison cmp = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         return n =>
         {
             string? a = n.GetAttribute(name);
@@ -276,12 +373,12 @@ internal sealed class SelectorMatcher
 
             return op switch
             {
-                '=' => a == val,
-                '~' => a.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(val),
-                '|' => a == val || a.StartsWith(val + "-", StringComparison.Ordinal),
-                '^' => val.Length > 0 && a.StartsWith(val, StringComparison.Ordinal),
-                '$' => val.Length > 0 && a.EndsWith(val, StringComparison.Ordinal),
-                _ => val.Length > 0 && a.Contains(val, StringComparison.Ordinal),
+                '=' => string.Equals(a, val, cmp),
+                '~' => val.Length > 0 && a.Split([' ', '\t', '\n', '\r', '\f'], StringSplitOptions.RemoveEmptyEntries).Any(w => string.Equals(w, val, cmp)),
+                '|' => string.Equals(a, val, cmp) || a.StartsWith(val + "-", cmp),
+                '^' => val.Length > 0 && a.StartsWith(val, cmp),
+                '$' => val.Length > 0 && a.EndsWith(val, cmp),
+                _ => val.Length > 0 && a.Contains(val, cmp),
             };
         };
     }
@@ -297,7 +394,8 @@ internal sealed class SelectorMatcher
             case "empty":
                 return n => n.Children.Count == 0;
             case "checked":
-                return n => n.GetProperty("checked") == "true";
+                // The checked property once a script or a click has set it; before that the checked attribute is the default checkedness.
+                return n => n.GetProperty("checked") is { } v ? v == "true" : string.Equals(n.Tag, "input", StringComparison.OrdinalIgnoreCase) && n.GetAttribute("checked") is not null;
             case "disabled":
                 return n => n.GetAttribute("disabled") is not null;
             case "nth-child":
