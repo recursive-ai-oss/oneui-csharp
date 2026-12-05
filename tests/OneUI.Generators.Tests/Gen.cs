@@ -50,10 +50,14 @@ internal static class Gen
     }
 
     /// <summary>Compiles a component library (its markup through the generator) and returns it as a reference for <see cref="Run"/>.</summary>
-    public static MetadataReference Library(string assemblyName, string cs, params (string Name, string Html, string? Css)[] files)
+    public static MetadataReference Library(string assemblyName, string cs, params (string Name, string Html, string? Css)[] files) =>
+        Library(assemblyName, cs, [], files);
+
+    /// <summary>As <see cref="Library(string, string, (string, string, string?)[])"/>, compiled against further references.</summary>
+    public static MetadataReference Library(string assemblyName, string cs, MetadataReference[] references, params (string Name, string Html, string? Css)[] files)
     {
         var trees = new[] { CSharpSyntaxTree.ParseText("using OneUI.Components;\nnamespace " + assemblyName + ";\n" + cs, new CSharpParseOptions(LanguageVersion.Latest), "/lib/" + assemblyName + ".cs") };
-        var comp = CSharpCompilation.Create(assemblyName, trees, Refs, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        var comp = CSharpCompilation.Create(assemblyName, trees, [.. Refs, .. references], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         var texts = new List<AdditionalText>();
         foreach ((string n, string h, string? c) in files)
         {
