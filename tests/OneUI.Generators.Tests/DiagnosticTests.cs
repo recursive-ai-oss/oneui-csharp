@@ -185,6 +185,36 @@ public class DiagnosticTests
         Assert.DoesNotContain(Gen.Run(Body, "<Fancy />", extraCs: "public partial class Fancy { }", references: [LibA, LibB], more: [("Fancy", "<i>mine</i>")]).Diagnostics, d => d.Id == "OUI0064");
 
     [Fact]
+    public void ANestedClassThatIsNotAComponentDoesNotHideAReferencedComponent()
+    {
+        const string Cs = "public partial class Comp { private sealed class Fancy { public int N; } private enum Plain { A } }";
+        Gen.Result ok = Gen.Run(Cs, "<Fancy Title=\"t\" /><Plain />", references: [LibA]);
+        Assert.Empty(ok.Diagnostics);
+        Assert.Empty(ok.CompileErrors);
+        Assert.Contains("new global::LibA.Fancy()", ok.Source, StringComparison.Ordinal);
+    }
+
+    private const string Hand = "Component { protected override void Build(Scope scope, int parent, int before) { } }";
+
+    [Fact]
+    public void ANestedComponentOfAnotherClassIsNotVisibleHere()
+    {
+        Gen.Result ok = Gen.Run(Body, "<Fancy Title=\"t\" />", extraCs: "public class Holder { private sealed class Fancy : " + Hand + " }", references: [LibA]);
+        Assert.Empty(ok.Diagnostics);
+        Assert.Empty(ok.CompileErrors);
+        Assert.Contains("new global::LibA.Fancy()", ok.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ANestedComponentOfThisClassWinsLikeAnyInnerName()
+    {
+        const string Cs = "public partial class Comp { private sealed class Fancy : " + Hand + " }";
+        Gen.Result ok = Gen.Run(Cs, "<Fancy />", references: [LibA]);
+        Assert.Empty(ok.Diagnostics);
+        Assert.Contains("new global::App.Comp.Fancy()", ok.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ComponentsFromReferencesFollowTheSameParameterAndSlotRules()
     {
         ExpectTemplate("OUI0063", "<Fancy Title=\"t\"><template slot=\"zzz\">x</template></Fancy>", "slot=", references: [LibA]);

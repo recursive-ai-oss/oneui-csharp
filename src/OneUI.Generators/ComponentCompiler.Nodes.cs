@@ -694,6 +694,31 @@ internal sealed partial class ComponentCompiler
 
     // ---------------------------------------------------------------- child components
 
+    /// <summary>
+    /// A component class nested in this class, in a class around it or in a base of either, as C# looks a simple name up: the innermost
+    /// declaration wins over a top-level or referenced one, and a nested class that is not a component is not a candidate at all.
+    /// Nested classes of other classes are not visible here, so they never take a tag.
+    /// </summary>
+    private ComponentRef? FindNested(string tag)
+    {
+        for (INamedTypeSymbol? outer = _class; outer is not null; outer = outer.ContainingType)
+        {
+            for (INamedTypeSymbol? t = outer; t is not null; t = t.BaseType)
+            {
+                foreach (INamedTypeSymbol n in t.GetTypeMembers(tag))
+                {
+                    if (n.TypeKind == TypeKind.Class && !n.IsAbstract && !n.IsGenericType && DerivesFromComponent(n)
+                        && n.InstanceConstructors.Any(k => k.Parameters.Length == 0))
+                    {
+                        return new ComponentRef(n, null);
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
     private void EmitComponent(TElement el, string s, string parent, string before, Dictionary<string, string> vars, int ind)
     {
         if (_svgDepth > 0)
@@ -707,7 +732,7 @@ internal sealed partial class ComponentCompiler
             Report(Diag.RefAttribute, refAttr.NameStart, refAttr.End, "'ref' binds an element, not a component; put it on an element in the component's own template");
         }
 
-        if (!_components.TryGetValue(el.Tag, out ComponentRef? comp))
+        if (FindNested(el.Tag) is not { } comp && !_components.TryGetValue(el.Tag, out comp))
         {
             Report(Diag.UnknownElement, el.Start, el.Start + 1 + el.Tag.Length, el.Tag);
             return;

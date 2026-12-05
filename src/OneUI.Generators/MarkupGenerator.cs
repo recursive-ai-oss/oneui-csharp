@@ -88,7 +88,8 @@ public sealed class MarkupGenerator : IIncrementalGenerator
         var components = new Dictionary<string, ComponentRef>();
         foreach (INamedTypeSymbol c in classes)
         {
-            if (components.ContainsKey(c.Name))
+            // A nested class is found by C# lookup from the classes that can see it (ComponentCompiler.FindNested), not by name project-wide.
+            if (components.ContainsKey(c.Name) || (c.ContainingType is not null && !byTemplateName.ContainsKey(c.Name)))
             {
                 continue;
             }
