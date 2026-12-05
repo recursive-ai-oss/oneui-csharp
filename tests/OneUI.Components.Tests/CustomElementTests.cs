@@ -7,7 +7,7 @@ public class CustomElementTests
     private static (Harness H, Stage C, ProxyHost Host) Mount()
     {
         var h = new Harness();
-        var host = new ProxyHost();
+        var host = new ProxyHost { Exists = n => h.Dom.Node(n) is not null };
         h.Context.ElementProxies = host;
         var c = new Stage { Source = "a.mp4", Volume = 3 };
         h.Mount(c);
@@ -121,6 +121,64 @@ public class CustomElementTests
         Assert.True(c.IsReady);
         h.Context.Unmount(c);
         Assert.Equal(0, p.Subscribers);
+    }
+
+    [Fact]
+    public void AProxyIsAskedForOnlyAfterTheElementIsCommitted()
+    {
+        // Mount's host throws for a node the document does not have; mounting succeeding means no lookup happened during Build.
+        (Harness h, Stage c, ProxyHost host) = Mount();
+        Assert.NotNull(h.Dom.Node(2));
+        Assert.Equal(2, host.Players[2].Subscribers);
+        Assert.Same(host.Players[2], c.Player.Proxy);
+    }
+
+    [Fact]
+    public void ARefReadBeforeTheCommitThrowsAndResolvesAfter()
+    {
+        var h = new Harness();
+        var host = new ProxyHost { Exists = n => h.Dom.Node(n) is not null };
+        h.Context.ElementProxies = host;
+        var c = new Stage { Source = "a", Volume = 1 };
+        InvalidOperationException? early = null;
+        h.Context.Batch(() =>
+        {
+            h.Context.Mount(c);
+            early = Record.Exception(() => _ = c.Player.Proxy) as InvalidOperationException;
+        });
+        Assert.NotNull(early);
+        Assert.Contains("committed", early!.Message, StringComparison.Ordinal);
+        Assert.Same(host.Players[2], c.Player.Proxy);
+    }
+
+    [Fact]
+    public void TypedElementsMountedLaterInABlockAreSubscribedAfterTheirCommit()
+    {
+        var h = new Harness();
+        var host = new ProxyHost { Exists = n => h.Dom.Node(n) is not null };
+        h.Context.ElementProxies = host;
+        var c = new StageLater();
+        h.Mount(c);
+        Assert.Empty(host.Players);
+
+        c.Shown = true;
+        PlayerProxy first = Assert.Single(host.Players.Values);
+        Assert.Equal(1, first.Subscribers);
+        first.RaiseReady();
+        Assert.Equal(1, c.Readies);
+
+        c.Ids = [7, 8];
+        Assert.Equal(3, host.Players.Count);
+        PlayerProxy[] rows = [.. host.Players.Values.Skip(1)];
+        rows[1].RaiseTime(4.5);
+        Assert.Equal(4.5, c.Seconds);
+
+        c.Ids = [8];
+        Assert.Equal(1, rows.Sum(r => r.Subscribers));
+        rows.Single(r => r.Subscribers == 1).RaiseTime(9);
+        Assert.Equal(9, c.Seconds);
+        c.Shown = false;
+        Assert.Equal(0, first.Subscribers);
     }
 
     [Fact]

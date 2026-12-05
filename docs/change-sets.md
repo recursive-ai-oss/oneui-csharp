@@ -152,3 +152,7 @@ once when the outermost batch ends, and the result is one `ChangeSet`. Lifecycle
 - A backend that keeps its own tree needs (version 3) `CreateElementNS`, `Focus` and the three scroll kinds, and `Insert`/`Move` with a `Before` sibling, `Remove` of a subtree, and per-node attribute, class,
   inline-style, text and property setters. Nothing else is required to apply commits; queries are a separate, optional interface (below).
 - Moves are minimal: a keyed list update moves only the rows outside the longest run that is already in order.
+
+## Script-element proxies
+
+A typed proxy for a custom element (`IElementProxyHost.GetProxy(node, tag)`) is requested only after `IChangeSink.Apply` has returned for the commit that created the element, in the same flush as `Component.OnMounted`. A sink must therefore have created its nodes by the time `Apply` returns, including a sink that bridges to another thread or runtime; the host then maps the node id to the element it holds. Subscriptions to the proxy's events are made at that point and removed when the owning block is disposed; a block disposed before its commit is applied never asks.

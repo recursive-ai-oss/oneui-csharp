@@ -99,8 +99,8 @@ public sealed class PlayerProxy
   listener, and unsubscribes when the component goes away. A standard DOM event the proxy declares no event for (`on:click`) is a DOM listener as on any
   element; anything else is `OUI0082`.
 - **The proxy object.** It comes from the host: `UiContext.ElementProxies` is an `IElementProxyHost` whose `GetProxy(node, tag)` returns the
-  same object for the same node. A host that mounts a component using a typed element without providing one gets an `InvalidOperationException` at mount time.
-- **`ref`.** On a typed element, `ref="{Player}"` needs a member of type `ElementRef<PlayerProxy>`: `Player.Proxy` is the proxy, `Player.Element` the plain
+  same object for the same node. OneUI asks only after the sink has applied the commit that created the element (the same point `Component.OnMounted` runs at), never while the template is being built, so the host can map the node id to the element it made; events are subscribed then too. A sink that applies a commit asynchronously (the browser bridge) must not return from `Apply` before the nodes exist, or the subscriptions will find none. A host that mounts a component using a typed element without providing one gets an `InvalidOperationException` at mount time.
+- **`ref`.** On a typed element, `ref="{Player}"` needs a member of type `ElementRef<PlayerProxy>`: `Player.Proxy` is the proxy (it throws `InvalidOperationException` until the element's commit is applied; read it from `OnMounted` or later), `Player.Element` the plain
   `ElementRef` (focus, geometry, scrolling). Any other type is `OUI0032`. On an element without a proxy it is an ordinary `ElementRef`.
 - **Slots.** A direct child element whose `slot="x"` is not among the proxy's declared slots is a warning (`OUI0084`); a proxy that declares none allows any.
 

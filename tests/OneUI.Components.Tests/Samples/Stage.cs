@@ -70,8 +70,16 @@ namespace OneUI.Components.Tests.Samples
     {
         public Dictionary<int, PlayerProxy> Players { get; } = new();
 
+        /// <summary>When set, asking for a node it does not know yet throws, as a host that maps nodes to real elements would.</summary>
+        public Func<int, bool>? Exists { get; set; }
+
         public object GetProxy(int node, string tag)
         {
+            if (Exists is { } exists && !exists(node))
+            {
+                throw new InvalidOperationException("node " + node + " does not exist yet");
+            }
+
             if (tag != "x-player")
             {
                 throw new InvalidOperationException("no proxy for " + tag);

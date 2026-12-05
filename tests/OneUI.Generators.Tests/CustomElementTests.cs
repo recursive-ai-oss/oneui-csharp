@@ -194,7 +194,7 @@ public class CustomElementTests
         Gen.Result r = Run("<x-player on:time-changed=\"OnTime\" on:ended=\"{Count = (int)e.Seconds}\" on:ready=\"Inc\" on:click=\"Inc\"></x-player>");
         Assert.Empty(r.Diagnostics);
         Assert.Empty(r.CompileErrors);
-        Assert.Contains(".Proxy<global::App.PlayerProxy>(__e1, \"x-player\")", r.Source, StringComparison.Ordinal);
+        Assert.Contains(".WithProxy<global::App.PlayerProxy>(__e1, \"x-player\", ", r.Source, StringComparison.Ordinal);
         Assert.Contains("global::System.Action<global::App.PlayerArgs> ", r.Source, StringComparison.Ordinal);
         Assert.Contains(" += ", r.Source, StringComparison.Ordinal);
         Assert.Contains(" -= ", r.Source, StringComparison.Ordinal);

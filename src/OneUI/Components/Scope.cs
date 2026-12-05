@@ -149,15 +149,28 @@ public sealed partial class Scope
         OnDispose(() => reference.Unbind(node));
     }
 
-    /// <summary>The proxy for a custom element this scope created, from <see cref="UiContext.ElementProxies"/>.</summary>
+    /// <summary>
+    /// Runs <paramref name="use"/> with the proxy of a custom element this scope created, once the commit that created the element has been
+    /// applied by the sink (the host maps the node id to its element only then). Skipped when the scope is disposed first.
+    /// </summary>
     /// <typeparam name="TProxy">The proxy type of the element's tag.</typeparam>
     /// <param name="node">The element id.</param>
     /// <param name="tag">The element's tag name.</param>
-    /// <returns>The proxy.</returns>
-    /// <exception cref="InvalidOperationException">The host provides no proxies, or returned none for the tag.</exception>
-    /// <exception cref="InvalidCastException">The host returned an object that is not a <typeparamref name="TProxy"/>.</exception>
-    public TProxy Proxy<TProxy>(int node, string tag)
-        where TProxy : class => (TProxy)Context.GetProxy(node, tag);
+    /// <param name="use">Receives the proxy; subscribe to its events here and register the unsubscription with <see cref="OnDispose"/>.</param>
+    /// <exception cref="InvalidOperationException">When it runs: the host provides no proxies, or returned none for the tag.</exception>
+    /// <exception cref="InvalidCastException">When it runs: the host returned an object that is not a <typeparamref name="TProxy"/>.</exception>
+    public void WithProxy<TProxy>(int node, string tag, Action<TProxy> use)
+        where TProxy : class
+    {
+        ArgumentNullException.ThrowIfNull(use);
+        Context.AfterCommit(() =>
+        {
+            if (!_disposed)
+            {
+                use((TProxy)Context.GetProxy(node, tag));
+            }
+        });
+    }
 
     /// <summary>Creates a detached text node with fixed data.</summary>
     /// <param name="text">The data.</param>

@@ -441,12 +441,15 @@ internal sealed partial class ComponentCompiler
             ? "()"
             : "(" + string.Join(", ", invoke.Parameters.Select((x, i) => i == invoke.Parameters.Length - 1 ? "e" : "__a" + i)) + ")";
         Line(ind, "{");
-        Line(ind + 1, "var " + p + " = " + s + ".Proxy<" + proxy.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ">(" + node + ", " + Lit(tag) + ");");
-        _out.Append(' ', (ind + 1) * 4).Append(evType).Append(' ').Append(h).Append(" = ").Append(pars).Append(" => ").Append(asStatement ? "{ " : "");
+        // The proxy exists only once the element's commit is applied, so the subscription is made then (Scope.WithProxy).
+        Line(ind + 1, s + ".WithProxy<" + proxy.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ">(" + node + ", " + Lit(tag) + ", " + p + " =>");
+        Line(ind + 1, "{");
+        _out.Append(' ', (ind + 2) * 4).Append(evType).Append(' ').Append(h).Append(" = ").Append(pars).Append(" => ").Append(asStatement ? "{ " : "");
         body();
         _out.Append(asStatement ? "; };\n" : ";\n");
-        Line(ind + 1, p + "." + ev.Name + " += " + h + ";");
-        Line(ind + 1, s + ".OnDispose(() => " + p + "." + ev.Name + " -= " + h + ");");
+        Line(ind + 2, p + "." + ev.Name + " += " + h + ";");
+        Line(ind + 2, s + ".OnDispose(() => " + p + "." + ev.Name + " -= " + h + ");");
+        Line(ind + 1, "});");
         Line(ind, "}");
     }
 }

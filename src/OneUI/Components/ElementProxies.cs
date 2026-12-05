@@ -8,8 +8,8 @@ namespace OneUI.Components;
 public interface IElementProxyHost
 {
     /// <summary>
-    /// Returns the proxy for one element. The same node always gets the same object, and the object is a valid proxy before the element is attached
-    /// to the document, because a template subscribes to its events while the element is still being built. Called on the UI thread.
+    /// Returns the proxy for one element. The same node always gets the same object. Called on the UI thread, only after the commit that
+    /// created the element has been applied by the document, so the host can map the node id to its element.
     /// </summary>
     /// <param name="node">The element's node id in the change sets.</param>
     /// <param name="tag">The element's tag name, which selects the proxy class.</param>
@@ -23,12 +23,13 @@ public interface IElementProxyHost
 /// <see cref="ElementRef"/> abilities (focus, geometry, scrolling) are on <see cref="Element"/>.
 /// </summary>
 /// <typeparam name="TProxy">The proxy class of the element's tag.</typeparam>
-/// <remarks>Bound while the element exists, like <see cref="ElementRef"/>; use it from <see cref="Component.OnMounted"/> or later, on the UI thread.</remarks>
+/// <remarks>Bound while the element exists, like <see cref="ElementRef"/>; use it from <see cref="Component.OnMounted"/> or later, on the UI thread. The proxy is asked for only after the commit that created the element.</remarks>
 public sealed class ElementRef<TProxy>
     where TProxy : class
 {
     private readonly ElementRef _element = new();
     private string _tag = "";
+    private bool _committed;
 
     /// <summary>Creates an unbound reference.</summary>
     public ElementRef()
@@ -45,18 +46,35 @@ public sealed class ElementRef<TProxy>
     public bool IsBound => _element.IsBound;
 
     /// <summary>The element's proxy, from <see cref="UiContext.ElementProxies"/>.</summary>
-    /// <exception cref="InvalidOperationException">The reference is not bound, or the host provides no proxy for the element.</exception>
+    /// <exception cref="InvalidOperationException">The reference is not bound, the element's creating commit has not been applied yet, or the host provides no proxy for the element.</exception>
     /// <exception cref="InvalidCastException">The host's object is not a <typeparamref name="TProxy"/>.</exception>
     public TProxy Proxy =>
         _element.Context is { } context && _element.IsBound
-            ? (TProxy)context.GetProxy(_element.Node, _tag)
+            ? _committed
+                ? (TProxy)context.GetProxy(_element.Node, _tag)
+                : throw new InvalidOperationException("The element has not been committed yet; read the proxy from OnMounted or later, not while the template is being built.")
             : throw new InvalidOperationException("The element reference is not bound; use it after the component is mounted (OnMounted) and while its element exists.");
 
     internal void Bind(UiContext context, int node, string tag)
     {
         _tag = tag;
+        _committed = false;
         _element.Bind(context, node);
+        context.AfterCommit(() =>
+        {
+            if (_element.IsBound && _element.Node == node)
+            {
+                _committed = true;
+            }
+        });
     }
 
-    internal void Unbind(int node) => _element.Unbind(node);
+    internal void Unbind(int node)
+    {
+        _element.Unbind(node);
+        if (!_element.IsBound)
+        {
+            _committed = false;
+        }
+    }
 }

@@ -1,0 +1,6 @@
+<template if="{Shown}">
+  <x-player on:ready="OnReady" />
+</template>
+<template each="{Ids}" item="id" key="{id}">
+  <x-player on:time-changed="OnTime" />
+</template>
