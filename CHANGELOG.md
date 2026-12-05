@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Typed script-element proxies. A class marked with an attribute whose metadata name is `RecursiveAI.OneWebRuntime.Proxies.JsElementAttribute` (and optionally `JsSlotAttribute`) makes the compiler check the element: properties against the class's public settable properties and types (`OUI0081`, `OUI0083`), sent as `SetProperty` changes; `on:` against its C# events (`OUI0082`), subscribed on the proxy object; `ref` as `ElementRef<TProxy>`; unknown slots as the warning `OUI0084`. New public API: `IElementProxyHost`, `UiContext.ElementProxies`, `ElementRef<TProxy>`, `Scope.Prop`, `Scope.Proxy`, `Scope.Ref<TProxy>`. See `docs/markup.md`.
 - `ComponentRegistry`: top-level components by custom element tag, for a host that defines the elements itself.
 - `slot` is accepted as an attribute on any element.
+- Change-set protocol 4: `SetProperty` carries the value's type, `Change.ValueKind` (`PropertyKind`: `None`, `Null`, `Text`, `Boolean`, `Number`) and `Change.Number` (a double), so a script host sets `false`, `3` or `null` rather than text. `Change.Value` stays the text form. New public API: `PropertyKind`, the two new optional `Change` members, `UiContext.SetProperty(int, string, string?, PropertyKind)`, `Scope.Prop(int, string, PropertyKind, ulong, Func<string?>)`. See `docs/change-sets.md`.
+- Proxy generators can state names with `RecursiveAI.OneWebRuntime.Proxies.JsNameAttribute` (matched by metadata name): the script property name for `SetProperty`, and the DOM event type an `on:` handler matches. `JsSlotAttribute` is documented in `docs/markup.md`.
 
 ### Changed
 

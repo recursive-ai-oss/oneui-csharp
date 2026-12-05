@@ -9,6 +9,7 @@ public class CustomElementTests
     // The attributes are matched by metadata name only, so a library with that namespace stands in for the package that defines them.
     private static readonly MetadataReference Attributes = Gen.Library("RecursiveAI.OneWebRuntime.Proxies",
         "[System.AttributeUsage(System.AttributeTargets.Class)] public sealed class JsElementAttribute(string tagName) : System.Attribute { public string TagName { get; } = tagName; }\n" +
+        "[System.AttributeUsage(System.AttributeTargets.Property | System.AttributeTargets.Event)] public sealed class JsNameAttribute(string name) : System.Attribute { public string Name { get; } = name; }\n" +
         "[System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true)] public sealed class JsSlotAttribute(string name) : System.Attribute { public string Name { get; } = name; }");
 
     private const string Component =
@@ -36,6 +37,10 @@ public class CustomElementTests
             public event System.EventHandler<PlayerArgs>? Ended;
             public event System.Action? Ready;
             public event System.Func<int>? Asked;
+            [RecursiveAI.OneWebRuntime.Proxies.JsName("activeTab")] public string? Current { get; set; }
+            [RecursiveAI.OneWebRuntime.Proxies.JsName("fooBAR")] public int Weird { get; set; }
+            [RecursiveAI.OneWebRuntime.Proxies.JsName("seek-done")] public event System.Action<PlayerArgs>? Sought;
+            [RecursiveAI.OneWebRuntime.Proxies.JsName("time-changed")] public event System.Action<PlayerArgs>? Moved;
         }
         """;
 
@@ -140,11 +145,11 @@ public class CustomElementTests
         Assert.Empty(r.CompileErrors);
         Assert.Contains(".Prop(__e1, \"src\", ", r.Source, StringComparison.Ordinal);
         Assert.Contains("Fmt.N<string?>((Name))", r.Source, StringComparison.Ordinal);
-        Assert.Contains(".Prop(__e1, \"maxItems\", 0, () => global::OneUI.GeneratorSupport.Fmt.N<int>(5));", r.Source, StringComparison.Ordinal);
-        Assert.Contains(".Prop(__e1, \"muted\", 0, () => global::OneUI.GeneratorSupport.Fmt.N<bool>(true));", r.Source, StringComparison.Ordinal);
+        Assert.Contains(".Prop(__e1, \"maxItems\", global::OneUI.Components.PropertyKind.Number, 0, () => global::OneUI.GeneratorSupport.Fmt.N<int>(5));", r.Source, StringComparison.Ordinal);
+        Assert.Contains(".Prop(__e1, \"muted\", global::OneUI.Components.PropertyKind.Boolean, 0, () => global::OneUI.GeneratorSupport.Fmt.N<bool>(true));", r.Source, StringComparison.Ordinal);
         Assert.Contains(".Prop(__e1, \"volume\", ", r.Source, StringComparison.Ordinal);
         Assert.Contains("Fmt.N<global::System.Nullable<int>>((Count))", r.Source, StringComparison.Ordinal);
-        Assert.Contains("\"mode\", 0, () => global::OneUI.GeneratorSupport.Fmt.N<global::App.Mode>(global::App.Mode.Once)", r.Source, StringComparison.Ordinal);
+        Assert.Contains("\"mode\", global::OneUI.Components.PropertyKind.Text, 0, () => global::OneUI.GeneratorSupport.Fmt.N<global::App.Mode>(global::App.Mode.Once)", r.Source, StringComparison.Ordinal);
         Assert.Contains(".Prop(__e1, \"urlValue\", ", r.Source, StringComparison.Ordinal);
         foreach (string plain in new[] { "\"id\", \"p\"", "\"class\", \"big\"", "\"data-x\", \"1\"", "\"title\", \"t\"" })
         {
@@ -242,12 +247,49 @@ public class CustomElementTests
         Assert.Contains(r.Diagnostics, d => d.Id == "OUI0081");
         Gen.Result ok = Gen.Run(Component, "<x-lib size=\"3\"></x-lib>", references: [lib]);
         Assert.Empty(ok.Diagnostics);
-        Assert.Contains(".Prop(__e1, \"size\", 0, () => global::OneUI.GeneratorSupport.Fmt.N<int>(3));", ok.Source, StringComparison.Ordinal);
+        Assert.Contains(".Prop(__e1, \"size\", global::OneUI.Components.PropertyKind.Number, 0, () => global::OneUI.GeneratorSupport.Fmt.N<int>(3));", ok.Source, StringComparison.Ordinal);
     }
 
     [Fact]
     public void ACustomElementInsideSvgIsStillNotAllowed()
     {
         Assert.Contains(Run("<svg><x-foo></x-foo></svg>").Diagnostics, d => d.Id == "OUI0013");
+    }
+
+    [Fact]
+    public void AJsNameStatesThePropertyNameAndTheKindFollowsTheType()
+    {
+        Gen.Result r = Run("<x-player current=\"{Name}\" weird=\"{Count}\" muted=\"{Count > 1}\" src=\"a\" max-items=\"2\" mode=\"Once\" url-value=\"u\"></x-player>");
+        Assert.Empty(r.Diagnostics);
+        Assert.Empty(r.CompileErrors);
+        Assert.Contains(".Prop(__e1, \"activeTab\", global::OneUI.Components.PropertyKind.Text", r.Source, StringComparison.Ordinal);
+        Assert.Contains(".Prop(__e1, \"fooBAR\", global::OneUI.Components.PropertyKind.Number", r.Source, StringComparison.Ordinal);
+        Assert.Contains("\"muted\", global::OneUI.Components.PropertyKind.Boolean", r.Source, StringComparison.Ordinal);
+        Assert.Contains("\"maxItems\", global::OneUI.Components.PropertyKind.Number", r.Source, StringComparison.Ordinal);
+        Assert.Contains("\"mode\", global::OneUI.Components.PropertyKind.Text", r.Source, StringComparison.Ordinal);
+        Assert.Contains("\"urlValue\", global::OneUI.Components.PropertyKind.Text", r.Source, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"current\"", r.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnAttributeFindsAPropertyByItsJsName()
+    {
+        Gen.Result r = Run("<x-player active-tab=\"{Name}\"></x-player>");
+        Assert.Empty(r.Diagnostics);
+        Assert.Contains("\"activeTab\"", r.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnEventIsFoundByItsJsNameFirstAndTheLooseMatchOnlyWithoutOne()
+    {
+        // 'time-changed' is the JsName of Moved; TimeChanged would also match loosely, but only events without a JsName do.
+        Gen.Result r = Run("<x-player on:time-changed=\"OnTime\" on:seek-done=\"OnTime\" on:ended=\"OnTime\"></x-player>");
+        Assert.Empty(r.Diagnostics.Where(d => d.Id == "OUI0082"));
+        Assert.Empty(r.CompileErrors);
+        Assert.Contains("Moved +=", r.Source, StringComparison.Ordinal);
+        Assert.DoesNotContain("TimeChanged +=", r.Source, StringComparison.Ordinal);
+        Assert.Contains("Sought +=", r.Source, StringComparison.Ordinal);
+        // Sought has a JsName, so its C# name no longer matches.
+        Fails(Run("<x-player on:sought=\"OnTime\"></x-player>"), "OUI0082");
     }
 }

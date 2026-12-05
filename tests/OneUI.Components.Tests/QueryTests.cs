@@ -20,7 +20,7 @@ public class QueryTests
     }
 
     [Fact]
-    public void ProtocolIsAtVersionThree() => Assert.Equal(3, ChangeSetProtocol.Version);
+    public void ProtocolIsAtVersionFour() => Assert.Equal(4, ChangeSetProtocol.Version);
 
     [Fact]
     public void BoxIsAvailableRightAfterTheElementIsCreated()

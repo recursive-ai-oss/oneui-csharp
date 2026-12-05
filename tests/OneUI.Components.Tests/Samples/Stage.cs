@@ -10,6 +10,12 @@ namespace RecursiveAI.OneWebRuntime.Proxies
         public string TagName { get; } = tagName;
     }
 
+    [AttributeUsage(AttributeTargets.Property | AttributeTargets.Event | AttributeTargets.Method)]
+    public sealed class JsNameAttribute(string name) : Attribute
+    {
+        public string Name { get; } = name;
+    }
+
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
     public sealed class JsSlotAttribute(string name) : Attribute
     {
@@ -24,6 +30,12 @@ namespace OneUI.Components.Tests.Samples
         public double Seconds { get; } = seconds;
     }
 
+    public enum Mode
+    {
+        Loop,
+        Once,
+    }
+
     [JsElement("x-player")]
     [JsSlot("header")]
     public sealed class PlayerProxy
@@ -34,6 +46,14 @@ namespace OneUI.Components.Tests.Samples
 
         public bool Muted { get; set; }
 
+        [JsName("activeTab")]
+        public string? Current { get; set; }
+
+        public int? Limit { get; set; }
+
+        public Mode Mode { get; set; }
+
+        [JsName("time-changed")]
         public event Action<TimeEventArgs>? TimeChanged;
 
         public event Action? Ready;
@@ -79,6 +99,9 @@ namespace OneUI.Components.Tests.Samples
 
         [State]
         public partial bool IsReady { get; set; }
+
+        [State]
+        public partial int? Cap { get; set; }
 
         [State]
         public partial int Raw { get; set; }

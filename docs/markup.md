@@ -63,7 +63,10 @@ event name (including hyphenated ones such as `on:value-changed`) with the base 
 
 **With a typed proxy** the attributes, events and `ref` are checked at build time. A proxy is a class, in the project or in a referenced assembly,
 marked with an attribute whose metadata name is `RecursiveAI.OneWebRuntime.Proxies.JsElementAttribute` and whose constructor takes the tag name; only the
-name is matched, so OneUI references nothing. (The same namespace's `JsSlotAttribute(string name)`, repeatable, declares the slots the element has.)
+name is matched, so OneUI references nothing. Two more attributes of the same namespace, which a proxy generator emits, are matched the same way:
+
+- `JsNameAttribute(string name)` on a property gives its script-side name (`activeTab`), and on an event the DOM event type (`time-changed`). Without it, a property is sent in camelCase and an event is found by the case- and hyphen-insensitive match below.
+- `JsSlotAttribute(string name)`, repeatable on the element class, declares one named slot. The default slot gets none, and a class without any allows every slot name.
 
 ```csharp
 [JsElement("x-player")]
@@ -84,12 +87,13 @@ public sealed class PlayerProxy
 
 - **Properties.** An attribute is looked up among the proxy's public settable properties, case-insensitively and ignoring hyphens (`max-items`,
   `maxItems` and `MaxItems` all find `MaxItems`); no match is `OUI0081`. HTML global attributes (`id`, `class`, `style`, `slot`, `title`, `tabindex`,
-  `hidden`, `part`, ...), `data-*` and `aria-*` stay attributes. A property is set with a `SetProperty` change (not an attribute) named like the C#
-  property in camelCase (`MaxItems` is `maxItems`, `URLValue` is `urlValue`), whose value is text: strings as is, `bool` as `"true"`/`"false"`, numbers in
-  invariant culture, enums by member name, and a `null` value as a change whose `Value` is `null` (the property becomes `null`). Only those types can be
+  `hidden`, `part`, ...), `data-*` and `aria-*` stay attributes. A property is set with a `SetProperty` change (not an attribute) named by its `JsName` attribute, or
+  in camelCase when it has none (`MaxItems` is `maxItems`, `URLValue` is `urlValue`). The change carries the value's type (`Change.ValueKind`, protocol 4):
+  `bool` is `Boolean`, every number type is `Number` (a double), strings, chars and enums (by member name) are `Text`, and a `null` value is `Null`;
+  `Change.Value` keeps the text form as well. An attribute also finds a property by its `JsName` (`active-tab` finds `ActiveTab` stated as `activeTab`). Only those types can be
   set from markup (`OUI0083` otherwise). A literal such as `max-items="5"` is parsed at build time; `{expr}` is checked against the property type and
   re-sent when the state it reads changes.
-- **Events.** `on:time-changed` is matched against the proxy's C# events the same way (`TimeChanged`). The handler's argument is the event
+- **Events.** `on:time-changed` is matched against the proxy's C# events: first an event whose `JsName` is exactly `time-changed`, and for events without a `JsName` the case- and hyphen-insensitive match (`TimeChanged`). The handler's argument is the event
   delegate's last parameter: `Action<T>`, `EventHandler<T>` and `Action<object, T>` give `T`, `Action` gives none, and a handler method or `{...}`
   statement (where `e` is the argument) is checked against it (`OUI0021`, `OUI0022`). The template subscribes to the proxy object, not to a DOM
   listener, and unsubscribes when the component goes away. A standard DOM event the proxy declares no event for (`on:click`) is a DOM listener as on any

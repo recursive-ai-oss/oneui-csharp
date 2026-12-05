@@ -239,12 +239,20 @@ public sealed partial class Scope
     /// <param name="name">The property name.</param>
     /// <param name="deps">The state the value reads.</param>
     /// <param name="value">Computes the value as text, or <see langword="null"/> for the property to be <c>null</c>; nothing is recorded for a first value of <see langword="null"/>.</param>
-    public void Prop(int node, string name, ulong deps, Func<string?> value)
+    public void Prop(int node, string name, ulong deps, Func<string?> value) => Prop(node, name, PropertyKind.Text, deps, value);
+
+    /// <summary>Sets a DOM property of a custom element that follows a value, with the value's type (protocol version 4).</summary>
+    /// <param name="node">The element id.</param>
+    /// <param name="name">The property name.</param>
+    /// <param name="kind">The type the text stands for; see <see cref="UiContext.SetProperty(int, string, string?, PropertyKind)"/>.</param>
+    /// <param name="deps">The state the value reads.</param>
+    /// <param name="value">Computes the value as text, or <see langword="null"/> for null; nothing is recorded for a first value of <see langword="null"/>.</param>
+    public void Prop(int node, string name, PropertyKind kind, ulong deps, Func<string?> value)
     {
         string? last = value();
         if (last is not null)
         {
-            Context.SetProperty(node, name, last);
+            Context.SetProperty(node, name, last, kind);
         }
 
         Subscribe(deps, () =>
@@ -253,7 +261,7 @@ public sealed partial class Scope
             if (!string.Equals(v, last, StringComparison.Ordinal))
             {
                 last = v;
-                Context.SetProperty(node, name, v);
+                Context.SetProperty(node, name, v, kind);
             }
         });
     }

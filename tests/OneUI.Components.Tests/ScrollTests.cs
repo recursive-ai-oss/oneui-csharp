@@ -29,7 +29,7 @@ public class ScrollTests
     [Fact]
     public void ProtocolIsThreeAndScrollsAreRecordedChanges()
     {
-        Assert.Equal(3, ChangeSetProtocol.Version);
+        Assert.Equal(4, ChangeSetProtocol.Version);
         var (h, p) = Nested();
         h.Dom.ClearCommits();
         h.Context.Batch(() =>
@@ -39,7 +39,7 @@ public class ScrollTests
             p.Outer.ScrollBy(-1, 2);
         });
         Change[] c = [.. h.Dom.Commits[^1].Changes];
-        Assert.Equal(3, h.Dom.Commits[^1].Version);
+        Assert.Equal(4, h.Dom.Commits[^1].Version);
         Assert.Equal(new Change(ChangeKind.ScrollIntoView, p.Item.Node, Other: 2, Name: "end", Value: "center"), c[0]);
         Assert.Equal(new Change(ChangeKind.ScrollTo, p.Outer.Node, Other: 1, Name: "12.5", Value: null), c[1]);
         Assert.Equal(new Change(ChangeKind.ScrollBy, p.Outer.Node, Other: 0, Name: "-1", Value: "2"), c[2]);

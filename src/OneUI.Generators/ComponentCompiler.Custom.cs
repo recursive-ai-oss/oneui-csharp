@@ -161,7 +161,7 @@ internal sealed partial class ComponentCompiler
     private static IPropertySymbol? FindProxyProperty(INamedTypeSymbol type, string attr)
     {
         List<IPropertySymbol> all = ProxyProperties(type).ToList();
-        return all.FirstOrDefault(p => p.Name == attr) ?? all.FirstOrDefault(p => Norm(p.Name) == Norm(attr));
+        return all.FirstOrDefault(p => p.Name == attr) ?? all.FirstOrDefault(p => StatedName(p) is { } n && Norm(n) == Norm(attr)) ?? all.FirstOrDefault(p => Norm(p.Name) == Norm(attr));
     }
 
     /// <summary>The DOM property name for a C# property: camelCase, with a leading acronym lowered whole (<c>URLValue</c> becomes <c>urlValue</c>).</summary>
@@ -184,6 +184,45 @@ internal sealed partial class ComponentCompiler
         }
 
         return name.Substring(0, n).ToLowerInvariant() + name.Substring(n);
+    }
+
+    /// <summary>The metadata name of the optional attribute that states a property's script name.</summary>
+    public const string NameAttribute = "RecursiveAI.OneWebRuntime.Proxies.JsNameAttribute";
+
+    /// <summary>The script property name: the one a <c>JsName</c> attribute states (matched by metadata name), else camelCase of the C# name.</summary>
+    private static string PropertyJsName(IPropertySymbol prop) => StatedName(prop) ?? JsName(prop.Name);
+
+    /// <summary>The name a member's <c>JsName</c> attribute states (matched by metadata name), or null when it has none.</summary>
+    private static string? StatedName(ISymbol member)
+    {
+        foreach (AttributeData a in member.GetAttributes())
+        {
+            if (a.AttributeClass?.ToDisplayString() == NameAttribute && a.ConstructorArguments.Length == 1 && a.ConstructorArguments[0].Value is string n && n.Length > 0)
+            {
+                return n;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The <c>PropertyKind</c> a property's type goes out as: booleans and numbers keep their type, everything else (strings, chars, enums by name) is a string.</summary>
+    private static string KindText(ITypeSymbol type)
+    {
+        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nt)
+        {
+            type = nt.TypeArguments[0];
+        }
+
+        string k = type.SpecialType switch
+        {
+            SpecialType.System_Boolean => "Boolean",
+            SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16
+                or SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64
+                or SpecialType.System_Single or SpecialType.System_Double or SpecialType.System_Decimal => "Number",
+            _ => "Text",
+        };
+        return "global::OneUI.Components.PropertyKind." + k;
     }
 
     private static bool CrossesChangeSet(ITypeSymbol type)
@@ -222,7 +261,8 @@ internal sealed partial class ComponentCompiler
 
     private void EmitProxyProperty(TElement el, Attr a, IPropertySymbol prop, string node, string s, Dictionary<string, string> vars, int ind)
     {
-        string jsName = JsName(prop.Name);
+        string jsName = PropertyJsName(prop);
+        string kind = KindText(prop.Type);
         string typeText = TypeText(prop.Type);
         if (!CrossesChangeSet(prop.Type))
         {
@@ -246,14 +286,14 @@ internal sealed partial class ComponentCompiler
                 return;
             }
 
-            _out.Append(' ', ind * 4).Append(s).Append(".Prop(").Append(node).Append(", ").Append(Lit(jsName)).Append(", 0, () => global::OneUI.GeneratorSupport.Fmt.N<").Append(typeText).Append(">(").Append(lit).Append("));\n");
+            _out.Append(' ', ind * 4).Append(s).Append(".Prop(").Append(node).Append(", ").Append(Lit(jsName)).Append(", ").Append(kind).Append(", 0, () => global::OneUI.GeneratorSupport.Fmt.N<").Append(typeText).Append(">(").Append(lit).Append("));\n");
             return;
         }
 
         if (a.IsPureExpr)
         {
             Expr e = Analyze(a.Parts[0].Text, a.Parts[0].Start, vars);
-            _out.Append(' ', ind * 4).Append(s).Append(".Prop(").Append(node).Append(", ").Append(Lit(jsName)).Append(", ").Append(DepsLit(e.Deps)).Append(", () => global::OneUI.GeneratorSupport.Fmt.N<").Append(typeText).Append(">(");
+            _out.Append(' ', ind * 4).Append(s).Append(".Prop(").Append(node).Append(", ").Append(Lit(jsName)).Append(", ").Append(kind).Append(", ").Append(DepsLit(e.Deps)).Append(", () => global::OneUI.GeneratorSupport.Fmt.N<").Append(typeText).Append(">(");
             WriteExpr(e);
             _out.Append("));\n");
             return;
@@ -266,7 +306,7 @@ internal sealed partial class ComponentCompiler
         }
 
         Captured c = Capture(() => WriteInterpolated(a.Parts, vars));
-        _out.Append(' ', ind * 4).Append(s).Append(".Prop(").Append(node).Append(", ").Append(Lit(jsName)).Append(", ").Append(DepsLit(c.Deps)).Append(", () => (string?)");
+        _out.Append(' ', ind * 4).Append(s).Append(".Prop(").Append(node).Append(", ").Append(Lit(jsName)).Append(", ").Append(kind).Append(", ").Append(DepsLit(c.Deps)).Append(", () => (string?)");
         Append(c);
         _out.Append(");\n");
     }
@@ -294,7 +334,8 @@ internal sealed partial class ComponentCompiler
             events.AddRange(t.GetMembers().OfType<IEventSymbol>().Where(x => x is { DeclaredAccessibility: Accessibility.Public, IsStatic: false }));
         }
 
-        IEventSymbol? ev = events.FirstOrDefault(x => Norm(x.Name) == Norm(type));
+        // A JsName on the event states the DOM event type exactly; the case and hyphen-insensitive match is for events without one.
+        IEventSymbol? ev = events.FirstOrDefault(x => StatedName(x) == type) ?? events.FirstOrDefault(x => StatedName(x) is null && Norm(x.Name) == Norm(type));
         if (ev is null)
         {
             if (HtmlSupport.Events.ContainsKey(type))

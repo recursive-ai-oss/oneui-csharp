@@ -282,6 +282,35 @@ public sealed partial class UiContext
     /// <param name="value">The value as text (numbers in invariant culture, booleans as <c>"true"</c> or <c>"false"</c>), or <see langword="null"/> to set the property to <c>null</c>.</param>
     public void SetProperty(int node, string name, string? value) => Record(new Change(ChangeKind.SetProperty, node, Name: name, Value: value));
 
+    /// <summary>Records a DOM property change that carries the value's type (protocol version 4).</summary>
+    /// <param name="node">The element id.</param>
+    /// <param name="name">The property name.</param>
+    /// <param name="value">The value as text (numbers in invariant culture, booleans as <c>"true"</c> or <c>"false"</c>), or <see langword="null"/> for null.</param>
+    /// <param name="kind">The type of the value. <see cref="PropertyKind.Number"/> parses <paramref name="value"/> as an invariant-culture double (an unparsable text is sent as 0); <see cref="PropertyKind.Boolean"/> is true only for <c>"true"</c>; a <see langword="null"/> value is always sent as <see cref="PropertyKind.Null"/>.</param>
+    public void SetProperty(int node, string name, string? value, PropertyKind kind)
+    {
+        double number = 0;
+        if (value is null)
+        {
+            kind = PropertyKind.Null;
+        }
+        else if (kind == PropertyKind.Boolean)
+        {
+            number = value == "true" ? 1 : 0;
+            value = number == 1 ? "true" : "false";
+        }
+        else if (kind == PropertyKind.Number && !double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out number))
+        {
+            number = 0;
+        }
+        else if (kind is PropertyKind.None or PropertyKind.Null)
+        {
+            kind = PropertyKind.Text;
+        }
+
+        Record(new Change(ChangeKind.SetProperty, node, Name: name, Value: value) { ValueKind = kind, Number = number });
+    }
+
     /// <summary>Adds a style sheet once per key; later calls with the same key do nothing.</summary>
     /// <param name="key">An identity for the sheet, such as a component's scope id.</param>
     /// <param name="css">The CSS text.</param>

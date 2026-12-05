@@ -43,6 +43,62 @@ public class CustomElementTests
         Assert.EndsWith(">fallback</x-raw>", html, StringComparison.Ordinal);
     }
 
+    private static Change Prop(Harness h, string name) => h.Dom.Commits.SelectMany(c => c.Changes).Last(c => c is { Kind: ChangeKind.SetProperty } && c.Name == name);
+
+    [Fact]
+    public void PropertySetsCarryTheValuesTypeAndTheTextForm()
+    {
+        (Harness h, Stage c, _) = Mount();
+        Change vol = Prop(h, "volume");
+        Assert.Equal((PropertyKind.Number, 3d, "3"), (vol.ValueKind, vol.Number, vol.Value));
+        Change muted = Prop(h, "muted");
+        Assert.Equal((PropertyKind.Boolean, 1d, "true"), (muted.ValueKind, muted.Number, muted.Value));
+        Change src = Prop(h, "src");
+        Assert.Equal((PropertyKind.Text, "a.mp4"), (src.ValueKind, src.Value));
+        Change mode = Prop(h, "mode");
+        Assert.Equal((PropertyKind.Text, "Once"), (mode.ValueKind, mode.Value));
+
+        c.Volume = 2_000_000_007;
+        Assert.Equal(2_000_000_007d, Prop(h, "volume").Number);
+
+        c.Cap = 5;
+        Assert.Equal((PropertyKind.Number, 5d), (Prop(h, "limit").ValueKind, Prop(h, "limit").Number));
+        c.Cap = null;
+        Change nul = Prop(h, "limit");
+        Assert.Equal((PropertyKind.Null, null), (nul.ValueKind, nul.Value));
+    }
+
+    [Fact]
+    public void AJsNameStatesThePropertyNameAndTheEventType()
+    {
+        (Harness h, Stage c, ProxyHost host) = Mount();
+        Assert.Equal("a.mp4", Prop(h, "activeTab").Value);
+        Assert.DoesNotContain(h.Dom.Commits.SelectMany(x => x.Changes), x => x.Name == "current");
+        host.Players[2].RaiseTime(4.5);
+        Assert.Equal(4.5, c.Seconds);
+    }
+
+    [Fact]
+    public void TheTextOverloadStaysUntypedAndTheTypedOneNormalisesItsValue()
+    {
+        var h = new Harness();
+        h.Context.SetProperty(1, "value", "x");
+        Change plain = h.Dom.Commits.SelectMany(x => x.Changes).Last();
+        Assert.Equal((PropertyKind.None, "x"), (plain.ValueKind, plain.Value));
+        Assert.Equal((PropertyKind.Boolean, 0d), Roundtrip("false", PropertyKind.Boolean));
+        Assert.Equal((PropertyKind.Number, 0d), Roundtrip("oops", PropertyKind.Number));
+        Assert.Equal((PropertyKind.Number, 1.5d), Roundtrip("1.5", PropertyKind.Number));
+        Assert.Equal((PropertyKind.Null, 0d), Roundtrip(null, PropertyKind.Text));
+    }
+
+    private static (PropertyKind, double) Roundtrip(string? text, PropertyKind kind)
+    {
+        var h = new Harness();
+        h.Context.SetProperty(1, "p", text, kind);
+        Change c = h.Dom.Commits.SelectMany(x => x.Changes).Last(x => x.Kind == ChangeKind.SetProperty);
+        return (c.ValueKind, c.Number);
+    }
+
     [Fact]
     public void AStateChangeSetsOnePropertyAndNothingElse()
     {

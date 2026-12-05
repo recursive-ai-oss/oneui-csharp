@@ -2,7 +2,7 @@
 
 The seam between components and whatever shows them. A `UiContext` collects the mutations that components make and hands them to an
 `IChangeSink` as one `ChangeSet` per batch; the sink is a document: the reference document in this package, and the native and
-browser backends in RecursiveAI.OneApp. Version `ChangeSetProtocol.Version` = 3 (see [Version 2](#version-2-svg-elements-and-focus) and [Version 3](#version-3-programmatic-scrolling)).
+browser backends in RecursiveAI.OneApp. Version `ChangeSetProtocol.Version` = 4 (see [Version 2](#version-2-svg-elements-and-focus), [Version 3](#version-3-programmatic-scrolling) and [Version 4](#version-4-typed-property-values)).
 
 ## Nodes and ids
 
@@ -25,7 +25,7 @@ so a sink can keep a plain array or dictionary indexed by id, and a bridge can s
 | `SetText` | `Node`, `Value` |
 | `AddClass` / `RemoveClass` | `Node`, `Name` |
 | `SetStyle` / `RemoveStyle` | `Node`, `Name` property (or `--custom`), `Value` |
-| `SetProperty` | `Node`, `Name` (`value`, `checked`, or a custom element's property in camelCase), `Value` as text (`"true"`/`"false"` for booleans), or `null` for a custom element property set to `null` |
+| `SetProperty` | `Node`, `Name` (`value`, `checked`, or a custom element's property in camelCase), `Value` as text (`"true"`/`"false"` for booleans), or `null` for a custom element property set to `null`; from version 4 also `ValueKind` and `Number` ([Version 4](#version-4-typed-property-values)) |
 | `AddListener` / `RemoveListener` | `Node`, `Name` DOM event type |
 | `AddStyleSheet` | `Name` key (added once), `Value` CSS text for the whole document |
 | `CreateElementNS` (2) | `Node` new id, `Name` local name with its case kept, `Value` namespace URI |
@@ -76,9 +76,23 @@ Version 3 adds three kinds, `ScrollIntoView` (18), `ScrollTo` (19) and `ScrollBy
 - Behavior `auto` follows the container's CSS `scroll-behavior`; `instant` jumps; `smooth` animates where the backend can, and a backend that does not animate jumps, as the reference document does. The result of a scroll is read back through the queries below (`GetScrollMetrics` and `GetBoundingClientRect` after a commit); a smooth scroll that is still running is reported as the backend sees it.
 - Not covered: `scroll-padding`, `scroll-margin`, scroll snapping and scrolling the viewport itself (a document-level scroll is the backend's own business). The reference document implements none of them.
 
+## Version 4: typed property values
+
+Version 4 adds two fields to `Change`, used by `SetProperty` only, and changes nothing else. A sink that implements version 4 also accepts versions 1 to 3 and refuses any version above 4. Text alone loses the type that a script host needs (`el.muted = "false"` is truthy, `el.volume = "3"` is a string), so a custom element's property carries its kind:
+
+| `ValueKind` | `Value` | `Number` | A script host sets |
+|---|---|---|---|
+| `None` (0) | the text | 0 | text, `null` if `Value` is `null` (producers before version 4, and the form properties `value` and `checked`, which sinks treat by name) |
+| `Null` | `null` | 0 | `null` |
+| `Text` | the string | 0 | that string (enums by member name, a `char` as a one-character string) |
+| `Boolean` | `"true"` or `"false"` | 1 or 0 | `true` or `false` |
+| `Number` | invariant-culture text | the value as a double | that number (every integer up to 2^53 exactly; `NaN` and the infinities as such) |
+
+`Value` is always the text form, so a sink that ignores the new fields (the reference document) behaves as before. `UiContext.SetProperty(node, name, value, kind)` records one; the three-argument overload records `None`.
+
 ## Layout and focus queries, and timers
 
-None of these travel through the change-set protocol, which stays at version 3.
+None of these travel through the change-set protocol, which stays at version 4.
 
 **Queries.** A sink that can answer questions about the document it holds also implements `IDocumentQueries`; `UiContext.Queries` defaults to
 the sink (assign it to supply them separately, and check `HasQueries`). Component code asks the context, or an `ElementRef`:

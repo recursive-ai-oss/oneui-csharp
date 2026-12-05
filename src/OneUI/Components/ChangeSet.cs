@@ -39,7 +39,7 @@ public enum ChangeKind : byte
     /// <summary>Removes one inline style declaration. <c>Node</c>, <c>Name</c> = the CSS property.</summary>
     RemoveStyle,
 
-    /// <summary>Sets a DOM property that is not an attribute (<c>value</c> and <c>checked</c> of form controls; <c>checked</c> carries <c>"true"</c> or <c>"false"</c>). <c>Node</c>, <c>Name</c>, <c>Value</c>.</summary>
+    /// <summary>Sets a DOM property that is not an attribute (<c>value</c> and <c>checked</c> of form controls; <c>checked</c> carries <c>"true"</c> or <c>"false"</c>) and the properties of custom elements. <c>Node</c>, <c>Name</c>, <c>Value</c> (the text form); from protocol version 4 also <c>ValueKind</c> and <c>Number</c> type the value (null, string, boolean or number) for a backend that sets script properties.</summary>
     SetProperty,
 
     /// <summary>Starts delivering events of one type from a node. <c>Node</c>, <c>Name</c> = the DOM event type (<c>"click"</c>).</summary>
@@ -101,8 +101,37 @@ public enum ChangeKind : byte
 /// <param name="Other">The child id for <see cref="ChangeKind.Insert"/> and <see cref="ChangeKind.Move"/>.</param>
 /// <param name="Before">The sibling id to insert before; 0 appends.</param>
 /// <param name="Name">A tag, attribute, class, style property, DOM property or event type name, depending on <paramref name="Kind"/>.</param>
-/// <param name="Value">An attribute, text, style or property value, or a style sheet's text.</param>
-public readonly record struct Change(ChangeKind Kind, int Node, int Other = 0, int Before = 0, string? Name = null, string? Value = null);
+/// <param name="Value">An attribute, text, style or property value, or a style sheet's text. For <see cref="ChangeKind.SetProperty"/> it is always the text form of the value.</param>
+public readonly record struct Change(ChangeKind Kind, int Node, int Other = 0, int Before = 0, string? Name = null, string? Value = null)
+{
+    /// <summary>For <see cref="ChangeKind.SetProperty"/> (protocol version 4), the type of the value; <see cref="PropertyKind.None"/> for every other kind and for producers that state none.</summary>
+    public PropertyKind ValueKind { get; init; }
+
+    /// <summary>For <see cref="ChangeKind.SetProperty"/> with <see cref="PropertyKind.Number"/> or <see cref="PropertyKind.Boolean"/>, the value as a double (1 or 0 for a boolean); 0 otherwise.</summary>
+    public double Number { get; init; }
+}
+
+/// <summary>
+/// The type of the value of a <see cref="ChangeKind.SetProperty"/> change (protocol version 4). A backend that sets script properties
+/// uses it to pass a null, a string, a boolean or a number, where text alone would make <c>el.muted = "false"</c> true.
+/// </summary>
+public enum PropertyKind : byte
+{
+    /// <summary>The producer states no type (a producer older than version 4, and the form properties <c>value</c> and <c>checked</c>): treat <c>Value</c> as text, <see langword="null"/> meaning null.</summary>
+    None,
+
+    /// <summary>The property is set to null; <c>Value</c> is <see langword="null"/>.</summary>
+    Null,
+
+    /// <summary>The property is set to a string, <c>Value</c>. Enums arrive as this, by member name; so does a <see cref="char"/>.</summary>
+    Text,
+
+    /// <summary>The property is set to a boolean: <c>Number</c> is 1 or 0 and <c>Value</c> is <c>"true"</c> or <c>"false"</c>.</summary>
+    Boolean,
+
+    /// <summary>The property is set to a number: <c>Number</c> is its value as a double (every integer up to 2^53 exactly; <c>NaN</c> and infinities as such) and <c>Value</c> its invariant-culture text.</summary>
+    Number,
+}
 
 /// <summary>
 /// An ordered batch of changes that a backend applies as one atomic step: one commit per state-change batch. Ids in a change set
@@ -134,9 +163,10 @@ public static class ChangeSetProtocol
     /// The protocol version, incremented when a <see cref="ChangeKind"/> is added, removed or changes meaning. Backends refuse a
     /// version they do not know. Version 1 is the first; version 2 adds <see cref="ChangeKind.CreateElementNS"/> and <see cref="ChangeKind.Focus"/>;
     /// version 3 adds <see cref="ChangeKind.ScrollIntoView"/>, <see cref="ChangeKind.ScrollTo"/> and <see cref="ChangeKind.ScrollBy"/>.
+    /// Version 4 adds <see cref="Change.ValueKind"/> and <see cref="Change.Number"/> to <see cref="ChangeKind.SetProperty"/>.
     /// Each version changes nothing else.
     /// </summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     /// <summary>The XML namespace of SVG elements, carried by <see cref="ChangeKind.CreateElementNS"/>.</summary>
     public const string SvgNamespace = "http://www.w3.org/2000/svg";
