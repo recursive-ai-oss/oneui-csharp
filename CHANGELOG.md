@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-05
+
 ### Added
 
 - Custom elements in templates. Any valid custom element name (`<x-chart>`) is created as an element of that name, with its children in the light DOM and `slot` attributes kept; attributes are unchecked strings and `on:` takes any event name. Invalid hyphenated names (upper case, reserved such as `font-face`) are `OUI0080`.
