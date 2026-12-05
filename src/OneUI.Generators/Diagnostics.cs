@@ -8,7 +8,7 @@ internal static class Diag
     private const string Category = "OneUI.Markup";
 
     private static DiagnosticDescriptor E(string id, string title, string message, DiagnosticSeverity sev = DiagnosticSeverity.Error) =>
-        new(id, title, message, Category, sev, isEnabledByDefault: true, helpLinkUri: "https://recursiveai.org/oneui/diagnostics#" + id);
+        new(id, title, message, Category, sev, isEnabledByDefault: true, helpLinkUri: "https://recursiveai.org/oneui/docs/diagnostics/");
 
     public static readonly DiagnosticDescriptor NoClass = E("OUI0001", "Template has no component class",
         "Template '{0}' has no class named '{1}'; declare 'public partial class {1}' next to it");

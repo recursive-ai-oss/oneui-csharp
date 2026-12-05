@@ -4,16 +4,24 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-05
+
+### Fixed
+
+- `ChangeSet.Version` names the lowest protocol version that can express the set's changes, not the highest this library speaks. Version 1.2.0 stamped every set with 4, so a host that speaks protocol 3 or lower (RecursiveAI.OneApp 1.1 and 1.0) refused every commit at launch. Now a set is 4 only when a `SetProperty` carries a boolean or number (`PropertyKind.Boolean`, `PropertyKind.Number`: typed script properties of custom elements), 3 when it scrolls, 2 when it creates a namespaced element or moves focus, and 1 otherwise, so those hosts keep working with this version unless the app uses typed script properties. A host that implements protocol 3 still refuses a protocol 4 set. `ChangeSetProtocol.Version` stays 4. The reference document accepts every version up to 4.
+- Corrected wording: the compiler matches proxy attributes by their metadata name (`RecursiveAI.OneWebRuntime.Proxies.JsElementAttribute`, `JsNameAttribute`, `JsSlotAttribute`), which a proxy generator or the app itself declares; no package of that name is required.
+- Diagnostic help links point at the published diagnostics page.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added
 
 - Custom elements in templates. Any valid custom element name (`<x-chart>`) is created as an element of that name, with its children in the light DOM and `slot` attributes kept; attributes are unchecked strings and `on:` takes any event name. Invalid hyphenated names (upper case, reserved such as `font-face`) are `OUI0080`.
-- Typed script-element proxies. A class marked with an attribute whose metadata name is `RecursiveAI.OneWebRuntime.Proxies.JsElementAttribute` (and optionally `JsSlotAttribute`) makes the compiler check the element: properties against the class's public settable properties and types (`OUI0081`, `OUI0083`), sent as `SetProperty` changes; `on:` against its C# events (`OUI0082`), subscribed on the proxy object; `ref` as `ElementRef<TProxy>`; unknown slots as the warning `OUI0084`. New public API: `IElementProxyHost`, `UiContext.ElementProxies`, `ElementRef<TProxy>`, `Scope.Prop`, `Scope.WithProxy`, `Scope.Ref<TProxy>`. A proxy is requested only after the commit that created the element has been applied (events are subscribed then; `ElementRef<TProxy>.Proxy` throws before). See `docs/markup.md`.
+- Typed script-element proxies. A class marked with an attribute whose metadata name is `RecursiveAI.OneWebRuntime.Proxies.JsElementAttribute` (and optionally `JsSlotAttribute`; declared by a proxy generator or by the app, no package is required) makes the compiler check the element: properties against the class's public settable properties and types (`OUI0081`, `OUI0083`), sent as `SetProperty` changes; `on:` against its C# events (`OUI0082`), subscribed on the proxy object; `ref` as `ElementRef<TProxy>`; unknown slots as the warning `OUI0084`. New public API: `IElementProxyHost`, `UiContext.ElementProxies`, `ElementRef<TProxy>`, `Scope.Prop`, `Scope.WithProxy`, `Scope.Ref<TProxy>`. A proxy is requested only after the commit that created the element has been applied (events are subscribed then; `ElementRef<TProxy>.Proxy` throws before). See `docs/markup.md`.
 - `ComponentRegistry`: top-level components by custom element tag, for a host that defines the elements itself.
 - `slot` is accepted as an attribute on any element.
 - Change-set protocol 4: `SetProperty` carries the value's type, `Change.ValueKind` (`PropertyKind`: `None`, `Null`, `Text`, `Boolean`, `Number`) and `Change.Number` (a double), so a script host sets `false`, `3` or `null` rather than text. `Change.Value` stays the text form. New public API: `PropertyKind`, the two new optional `Change` members, `UiContext.SetProperty(int, string, string?, PropertyKind)`, `Scope.Prop(int, string, PropertyKind, ulong, Func<string?>)`. See `docs/change-sets.md`.
-- Proxy generators can state names with `RecursiveAI.OneWebRuntime.Proxies.JsNameAttribute` (matched by metadata name): the script property name for `SetProperty`, and the DOM event type an `on:` handler matches. `JsSlotAttribute` is documented in `docs/markup.md`.
+- An attribute named `RecursiveAI.OneWebRuntime.Proxies.JsNameAttribute` (matched by metadata name only; any generator or the app can declare it) states names: the script property name for `SetProperty`, and the DOM event type an `on:` handler matches. `JsSlotAttribute` is documented in `docs/markup.md`.
 
 ### Changed
 

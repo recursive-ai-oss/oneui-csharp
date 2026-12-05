@@ -244,7 +244,7 @@ public sealed partial class ReferenceDocument : IChangeSink, IDocumentQueries
     public void Apply(ChangeSet changes)
     {
         ArgumentNullException.ThrowIfNull(changes);
-        if (changes.Version != ChangeSetProtocol.Version)
+        if (changes.Version < 1 || changes.Version > ChangeSetProtocol.Version)
         {
             throw new ChangeSetException($"Unsupported change-set version {changes.Version}.");
         }

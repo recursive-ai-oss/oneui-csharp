@@ -31,7 +31,7 @@ so a sink can keep a plain array or dictionary indexed by id, and a bridge can s
 | `CreateElementNS` (2) | `Node` new id, `Name` local name with its case kept, `Value` namespace URI |
 | `Focus` (2) | `Node` the element to focus |
 
-A `ChangeSet` carries `Version`, a `Sequence` (1, 2, 3, … per context) and the ordered changes. The sink applies a set atomically and may
+A `ChangeSet` carries `Version`, the lowest protocol version that can express its changes (4 for a typed boolean or number property, 3 for a scroll, 2 for `CreateElementNS` or `Focus`, otherwise 1; `ChangeSetProtocol.Version` is the highest the library speaks), so a backend of an older version keeps working until the app uses something newer, a `Sequence` (1, 2, 3, … per context) and the ordered changes. The sink applies a set atomically and may
 throw `ChangeSetException` for a change that names a missing node, a cycle, or an element where text is expected. Within a set, an
 `Insert` of a subtree always comes after the creation of every node in it.
 

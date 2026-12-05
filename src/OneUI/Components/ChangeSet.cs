@@ -144,16 +144,51 @@ public sealed class ChangeSet
     {
         Sequence = sequence;
         Changes = changes;
+        Version = LowestVersion(changes);
     }
 
-    /// <summary>The protocol version of this change set; see <see cref="ChangeSetProtocol.Version"/>.</summary>
-    public int Version { get; } = ChangeSetProtocol.Version;
+    /// <summary>
+    /// The lowest protocol version that can express every change in this set, not the highest version this library speaks
+    /// (<see cref="ChangeSetProtocol.Version"/>): 4 when a <see cref="ChangeKind.SetProperty"/> carries a <see cref="PropertyKind.Boolean"/>
+    /// or <see cref="PropertyKind.Number"/> value, else 3 when the set scrolls, else 2 when it creates a namespaced element or moves focus, else 1.
+    /// A backend that implements version N applies every set whose <c>Version</c> is N or lower, so an older backend keeps working
+    /// with a newer library for as long as the app uses nothing newer, and refuses only the sets that need what it lacks.
+    /// </summary>
+    public int Version { get; }
 
     /// <summary>1 for the first commit of a context, then increasing by 1; a backend can detect a dropped commit.</summary>
     public long Sequence { get; }
 
     /// <summary>The changes in the order to apply them.</summary>
     public IReadOnlyList<Change> Changes { get; }
+
+    // One pass over the batch when it is built. Text and null property values are version 3 text, which every host that sets
+    // properties already read; only a typed boolean or number needs version 4.
+    private static int LowestVersion(Change[] changes)
+    {
+        int version = 1;
+        foreach (Change c in changes)
+        {
+            switch (c.Kind)
+            {
+                case ChangeKind.SetProperty:
+                    if (c.ValueKind is PropertyKind.Boolean or PropertyKind.Number)
+                    {
+                        return 4;
+                    }
+
+                    break;
+                case ChangeKind.ScrollIntoView or ChangeKind.ScrollTo or ChangeKind.ScrollBy:
+                    version = Math.Max(version, 3);
+                    break;
+                case ChangeKind.CreateElementNS or ChangeKind.Focus:
+                    version = Math.Max(version, 2);
+                    break;
+            }
+        }
+
+        return version;
+    }
 }
 
 /// <summary>Constants of the change-set protocol that every backend shares.</summary>
@@ -161,7 +196,7 @@ public static class ChangeSetProtocol
 {
     /// <summary>
     /// The protocol version, incremented when a <see cref="ChangeKind"/> is added, removed or changes meaning. Backends refuse a
-    /// version they do not know. Version 1 is the first; version 2 adds <see cref="ChangeKind.CreateElementNS"/> and <see cref="ChangeKind.Focus"/>;
+    /// version they do not know. This is the highest version this library speaks; each <see cref="ChangeSet"/> names the lowest one it needs, in <see cref="ChangeSet.Version"/>. Version 1 is the first; version 2 adds <see cref="ChangeKind.CreateElementNS"/> and <see cref="ChangeKind.Focus"/>;
     /// version 3 adds <see cref="ChangeKind.ScrollIntoView"/>, <see cref="ChangeKind.ScrollTo"/> and <see cref="ChangeKind.ScrollBy"/>.
     /// Version 4 adds <see cref="Change.ValueKind"/> and <see cref="Change.Number"/> to <see cref="ChangeKind.SetProperty"/>.
     /// Each version changes nothing else.

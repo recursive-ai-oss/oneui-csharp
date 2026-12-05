@@ -16,7 +16,7 @@ public class FocusTests
         Change focus = Assert.Single(h.Dom.Commits[^1].Changes);
         Assert.Equal(ChangeKind.Focus, focus.Kind);
         Assert.Equal(h.Dom.Require("#t1").Id, focus.Node);
-        Assert.Equal(4, h.Dom.Commits[^1].Version);
+        Assert.Equal(2, h.Dom.Commits[^1].Version);
     }
 
     [Fact]

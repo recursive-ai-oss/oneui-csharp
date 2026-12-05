@@ -63,7 +63,7 @@ event name (including hyphenated ones such as `on:value-changed`) with the base 
 
 **With a typed proxy** the attributes, events and `ref` are checked at build time. A proxy is a class, in the project or in a referenced assembly,
 marked with an attribute whose metadata name is `RecursiveAI.OneWebRuntime.Proxies.JsElementAttribute` and whose constructor takes the tag name; only the
-name is matched, so OneUI references nothing. Two more attributes of the same namespace, which a proxy generator emits, are matched the same way:
+name is matched, so OneUI references nothing and no package of that name is required: a proxy generator, or your own project, declares the attributes. Two more attributes of the same namespace, which a proxy generator emits, are matched the same way:
 
 - `JsNameAttribute(string name)` on a property gives its script-side name (`activeTab`), and on an event the DOM event type (`time-changed`). Without it, a property is sent in camelCase and an event is found by the case- and hyphen-insensitive match below.
 - `JsSlotAttribute(string name)`, repeatable on the element class, declares one named slot. The default slot gets none, and a class without any allows every slot name.
