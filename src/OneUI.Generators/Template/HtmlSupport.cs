@@ -30,7 +30,7 @@ internal static class HtmlSupport
     };
 
     private static readonly HashSet<string> Global = Set(
-        "id class style title lang dir hidden tabindex role accesskey contenteditable draggable spellcheck translate inert autofocus enterkeyhint inputmode nonce popover is part exportparts");
+        "id class style title lang dir hidden tabindex role accesskey contenteditable draggable spellcheck translate inert autofocus enterkeyhint inputmode nonce popover is part exportparts slot");
 
     private static readonly Dictionary<string, HashSet<string>> PerElement = new Dictionary<string, HashSet<string>>
     {
@@ -80,6 +80,59 @@ internal static class HtmlSupport
     public static readonly Dictionary<string, string> Events = BuildEvents();
 
     public static bool IsKnownElement(string tag) => Elements.Contains(tag);
+
+    private static readonly HashSet<string> ReservedCustomNames = Set(
+        "annotation-xml color-profile font-face font-face-src font-face-uri font-face-format font-face-name missing-glyph");
+
+    /// <summary>Whether a tag is written like a custom element: it has a hyphen, and (a capital first letter being a component) does not start with a capital.</summary>
+    public static bool LooksLikeCustomElement(string tag) => tag.Length > 0 && !char.IsUpper(tag[0]) && tag.IndexOf('-') >= 0;
+
+    /// <summary>
+    /// Checks a tag against "valid custom element name" (HTML Standard 4.13.2): a lower-case ASCII letter, then PCENChar, with a hyphen
+    /// somewhere, and not one of the names the platform reserves.
+    /// </summary>
+    /// <param name="tag">The tag as written.</param>
+    /// <param name="problem">What is wrong, or null.</param>
+    /// <returns>Whether the name is valid.</returns>
+    public static bool IsValidCustomElementName(string tag, out string? problem)
+    {
+        problem = null;
+        if (tag.Length == 0 || tag[0] < 'a' || tag[0] > 'z')
+        {
+            problem = "it must start with a lower-case ASCII letter";
+            return false;
+        }
+
+        if (tag.IndexOf('-') < 0)
+        {
+            problem = "it must contain a hyphen";
+            return false;
+        }
+
+        foreach (char c in tag)
+        {
+            if (!IsPcenChar(c))
+            {
+                problem = c >= 'A' && c <= 'Z' ? "it must be lower-case" : "'" + c + "' is not allowed in a custom element name";
+                return false;
+            }
+        }
+
+        if (ReservedCustomNames.Contains(tag))
+        {
+            problem = "'" + tag + "' is reserved by HTML and SVG";
+            return false;
+        }
+
+        return true;
+    }
+
+    // PCENChar of the HTML Standard. Names are read a UTF-16 unit at a time and the parser only passes letters and digits through, so the astral range (U+10000 to U+EFFFF) never reaches here.
+    private static bool IsPcenChar(char c) =>
+        c == '-' || c == '.' || c == '_' || c == '\u00B7' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z')
+        || (c >= '\u00C0' && c <= '\u00D6') || (c >= '\u00D8' && c <= '\u00F6') || (c >= '\u00F8' && c <= '\u037D') || (c >= '\u037F' && c <= '\u1FFF')
+        || c == '\u200C' || c == '\u200D' || c == '\u203F' || c == '\u2040' || (c >= '\u2070' && c <= '\u218F') || (c >= '\u2C00' && c <= '\u2FEF')
+        || (c >= '\u3001' && c <= '\uD7FF') || (c >= '\uF900' && c <= '\uFDCF') || (c >= '\uFDF0' && c <= '\uFFFD');
 
     public static bool TryUnsupported(string tag, out string reason) => Unsupported.TryGetValue(tag, out reason!);
 

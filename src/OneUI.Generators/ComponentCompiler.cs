@@ -172,6 +172,9 @@ internal sealed partial class ComponentCompiler
 
     public List<Issue> Issues { get; } = new List<Issue>();
 
+    /// <summary>Whether any issue is an error (warnings do not stop the component from being generated).</summary>
+    public bool HasErrors => Issues.Any(i => i.Descriptor.DefaultSeverity == DiagnosticSeverity.Error);
+
     public List<Region> Regions => _regions;
 
     /// <summary>The scoped stylesheet text (empty when the component has none).</summary>

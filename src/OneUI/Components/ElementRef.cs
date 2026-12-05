@@ -119,6 +119,8 @@ public sealed class ElementRef
             ? throw new InvalidOperationException("The element reference is not bound; use it after the component is mounted (OnMounted) and while its element exists.")
             : _context;
 
+    internal UiContext? Context => _context;
+
     internal void Bind(UiContext context, int node)
     {
         _context = context;

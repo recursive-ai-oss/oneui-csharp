@@ -32,6 +32,11 @@ OUI0062 | OneUI.Markup | Error | Parameter literal not supported
 OUI0063 | OneUI.Markup | Error | Unknown slot
 OUI0064 | OneUI.Markup | Error | Component name matches several referenced components
 OUI0070 | OneUI.Markup | Error | Invalid ref
+OUI0080 | OneUI.Markup | Error | Invalid custom element name
+OUI0081 | OneUI.Markup | Error | Unknown property of a script element
+OUI0082 | OneUI.Markup | Error | Unknown event of a script element
+OUI0083 | OneUI.Markup | Error | Property value not supported
+OUI0084 | OneUI.Markup | Warning | Unknown slot of a script element
 OUI0100 | OneUI.Markup | Error | CSS syntax error
 OUI0101 | OneUI.Markup | Error | Unsupported CSS property
 OUI0102 | OneUI.Markup | Error | Invalid CSS value

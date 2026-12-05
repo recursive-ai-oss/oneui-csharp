@@ -93,6 +93,12 @@ internal sealed partial class ComponentCompiler
             return;
         }
 
+        if (HtmlSupport.LooksLikeCustomElement(tag))
+        {
+            EmitCustomElement(el, s, parent, before, vars, ind);
+            return;
+        }
+
         if (tag.Any(char.IsUpper) || !HtmlSupport.IsKnownElement(tag))
         {
             Report(Diag.UnknownElement, el.Start, el.Start + 1 + tag.Length, tag);
@@ -214,7 +220,7 @@ internal sealed partial class ComponentCompiler
             return;
         }
 
-        if (!(_svgAttrs ? SvgSupport.IsKnownAttribute(el.Tag, name) : HtmlSupport.IsKnownAttribute(el.Tag, name)))
+        if (!_anyAttr && !(_svgAttrs ? SvgSupport.IsKnownAttribute(el.Tag, name) : HtmlSupport.IsKnownAttribute(el.Tag, name)))
         {
             Report(Diag.UnknownAttribute, a.NameStart, nameEndOffset, el.Tag, a.Name);
             return;
@@ -337,11 +343,11 @@ internal sealed partial class ComponentCompiler
 
     // ---------------------------------------------------------------- events and bindings
 
-    private void EmitListener(TElement el, Attr a, string node, string s, Dictionary<string, string> vars, int ind)
+    private void EmitListener(TElement el, Attr a, string node, string s, Dictionary<string, string> vars, int ind, string? payloadOverride = null)
     {
         string type = a.Local;
-        bool isComponent = el.IsComponent;
-        if (!HtmlSupport.Events.TryGetValue(type, out string? payload))
+        string? payload = payloadOverride;
+        if (payload is null && !HtmlSupport.Events.TryGetValue(type, out payload))
         {
             Report(Diag.UnknownEvent, a.NameStart + a.Colon + 1, a.NameStart + a.Name.Length, type, string.Join(", ", HtmlSupport.Events.Keys.OrderBy(k => k, StringComparer.Ordinal)));
             return;

@@ -1,0 +1,4 @@
+<x-player ref="{Player}" src="{Source}" volume="{Volume}" muted on:time-changed="OnTime" on:ready="{IsReady = true}" class="stage">
+  <span slot="header">{Source}</span>
+</x-player>
+<x-raw label="plain" count="{Raw}" on:thing-happened="{Raw++}">fallback</x-raw>

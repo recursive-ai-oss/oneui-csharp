@@ -65,6 +65,17 @@ internal static class Diag
     public static readonly DiagnosticDescriptor AmbiguousComponent = E("OUI0064", "Component name matches several referenced components",
         "Component '{0}' is declared in several referenced assemblies ({1}); rename one, or declare a component of that name in this project to choose it");
 
+    public static readonly DiagnosticDescriptor InvalidCustomElementName = E("OUI0080", "Invalid custom element name",
+        "'{0}' is not a valid custom element name: {1}; names are lower-case, contain a hyphen and are not reserved (HTML Standard, valid custom element name)");
+    public static readonly DiagnosticDescriptor UnknownProxyProperty = E("OUI0081", "Unknown property of a script element",
+        "Script element '<{0}>' ({1}) has no settable public property '{2}' (properties: {3}); HTML global attributes, 'data-*' and 'aria-*' are always allowed");
+    public static readonly DiagnosticDescriptor UnknownProxyEvent = E("OUI0082", "Unknown event of a script element",
+        "Script element '<{0}>' ({1}) has no event '{2}'{3}");
+    public static readonly DiagnosticDescriptor ProxyPropertyValue = E("OUI0083", "Property value not supported",
+        "Property '{1}' of '<{0}>' {2}");
+    public static readonly DiagnosticDescriptor UnknownProxySlot = E("OUI0084", "Unknown slot of a script element",
+        "Script element '<{0}>' ({1}) declares no slot '{2}' (slots: {3})", DiagnosticSeverity.Warning);
+
     public static readonly DiagnosticDescriptor RefAttribute = E("OUI0070", "Invalid ref", "{0}");
 
     public static readonly DiagnosticDescriptor CssSyntax = E("OUI0100", "CSS syntax error", "{0}");

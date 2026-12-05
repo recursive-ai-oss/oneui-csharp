@@ -132,6 +132,33 @@ public sealed partial class Scope
         OnDispose(() => reference.Unbind(node));
     }
 
+    /// <summary>Binds an <see cref="ElementRef{TProxy}"/> to a custom element this scope created, as <see cref="Ref(ElementRef, int)"/> does.</summary>
+    /// <typeparam name="TProxy">The proxy type of the element's tag.</typeparam>
+    /// <param name="reference">The reference.</param>
+    /// <param name="node">The element id.</param>
+    /// <param name="tag">The element's tag name.</param>
+    public void Ref<TProxy>(ElementRef<TProxy> reference, int node, string tag)
+        where TProxy : class
+    {
+        if (reference is null)
+        {
+            throw new InvalidOperationException("A ref target is null; initialise it in the component: ElementRef<" + typeof(TProxy).Name + "> Player { get; } = new();");
+        }
+
+        reference.Bind(Context, node, tag);
+        OnDispose(() => reference.Unbind(node));
+    }
+
+    /// <summary>The proxy for a custom element this scope created, from <see cref="UiContext.ElementProxies"/>.</summary>
+    /// <typeparam name="TProxy">The proxy type of the element's tag.</typeparam>
+    /// <param name="node">The element id.</param>
+    /// <param name="tag">The element's tag name.</param>
+    /// <returns>The proxy.</returns>
+    /// <exception cref="InvalidOperationException">The host provides no proxies, or returned none for the tag.</exception>
+    /// <exception cref="InvalidCastException">The host returned an object that is not a <typeparamref name="TProxy"/>.</exception>
+    public TProxy Proxy<TProxy>(int node, string tag)
+        where TProxy : class => (TProxy)Context.GetProxy(node, tag);
+
     /// <summary>Creates a detached text node with fixed data.</summary>
     /// <param name="text">The data.</param>
     /// <returns>The node id.</returns>
@@ -203,6 +230,30 @@ public sealed partial class Scope
                 {
                     Context.SetAttribute(node, name, v);
                 }
+            }
+        });
+    }
+
+    /// <summary>Sets a DOM property of a custom element that follows a value, as a <see cref="ChangeKind.SetProperty"/> change.</summary>
+    /// <param name="node">The element id.</param>
+    /// <param name="name">The property name.</param>
+    /// <param name="deps">The state the value reads.</param>
+    /// <param name="value">Computes the value as text, or <see langword="null"/> for the property to be <c>null</c>; nothing is recorded for a first value of <see langword="null"/>.</param>
+    public void Prop(int node, string name, ulong deps, Func<string?> value)
+    {
+        string? last = value();
+        if (last is not null)
+        {
+            Context.SetProperty(node, name, last);
+        }
+
+        Subscribe(deps, () =>
+        {
+            string? v = value();
+            if (!string.Equals(v, last, StringComparison.Ordinal))
+            {
+                last = v;
+                Context.SetProperty(node, name, v);
             }
         });
     }

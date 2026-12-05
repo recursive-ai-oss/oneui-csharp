@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Custom elements in templates. Any valid custom element name (`<x-chart>`) is created as an element of that name, with its children in the light DOM and `slot` attributes kept; attributes are unchecked strings and `on:` takes any event name. Invalid hyphenated names (upper case, reserved such as `font-face`) are `OUI0080`.
+- Typed script-element proxies. A class marked with an attribute whose metadata name is `RecursiveAI.OneWebRuntime.Proxies.JsElementAttribute` (and optionally `JsSlotAttribute`) makes the compiler check the element: properties against the class's public settable properties and types (`OUI0081`, `OUI0083`), sent as `SetProperty` changes; `on:` against its C# events (`OUI0082`), subscribed on the proxy object; `ref` as `ElementRef<TProxy>`; unknown slots as the warning `OUI0084`. New public API: `IElementProxyHost`, `UiContext.ElementProxies`, `ElementRef<TProxy>`, `Scope.Prop`, `Scope.Proxy`, `Scope.Ref<TProxy>`. See `docs/markup.md`.
+- `ComponentRegistry`: top-level components by custom element tag, for a host that defines the elements itself.
+- `slot` is accepted as an attribute on any element.
+
+### Changed
+
+- `UiContext.SetProperty` takes a nullable value (null sets the property to `null`; `SetProperty` changes carry it as a null `Value`). Warnings no longer stop a component from being generated.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added

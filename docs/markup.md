@@ -50,6 +50,59 @@ constructor count. Nothing is looked up at run time, so it is trim- and NativeAO
 
 A library that turns on `GenerateDocumentationFile` needs no `NoWarn`: generated members carry `<inheritdoc />`.
 
+## Custom elements
+
+A tag that is a valid custom element name (HTML Standard 4.13.2: a lower-case ASCII letter, a hyphen somewhere, lower case throughout, not
+`annotation-xml`, `color-profile`, `font-face`, `font-face-src`, `font-face-uri`, `font-face-format`, `font-face-name` or `missing-glyph`) is created as
+an element of that name, so a page or script runtime that defines it with `customElements.define` upgrades it. A hyphenated name that is not valid is
+`OUI0080`; a name without a hyphen is still `OUI0010`. Children go into the element's light DOM in order, and a child's `slot="name"` is written as is.
+
+**Without a typed proxy** nothing about the element is known, so nothing is checked: attributes are strings (a `{expr}` is formatted as for any
+attribute, a bare attribute is the empty string, names are lower-cased like HTML's), `class:` and `style:` work, and `on:name="Handler"` accepts any
+event name (including hyphenated ones such as `on:value-changed`) with the base `DomEvent` as its argument.
+
+**With a typed proxy** the attributes, events and `ref` are checked at build time. A proxy is a class, in the project or in a referenced assembly,
+marked with an attribute whose metadata name is `RecursiveAI.OneWebRuntime.Proxies.JsElementAttribute` and whose constructor takes the tag name; only the
+name is matched, so OneUI references nothing. (The same namespace's `JsSlotAttribute(string name)`, repeatable, declares the slots the element has.)
+
+```csharp
+[JsElement("x-player")]
+[JsSlot("header")]
+public sealed class PlayerProxy
+{
+    public string? Src { get; set; }
+    public int? Volume { get; set; }
+    public event Action<TimeEventArgs>? TimeChanged;
+}
+```
+
+```html
+<x-player ref="{Player}" src="{Source}" volume="{Volume}" muted on:time-changed="OnTime">
+  <span slot="header">{Title}</span>
+</x-player>
+```
+
+- **Properties.** An attribute is looked up among the proxy's public settable properties, case-insensitively and ignoring hyphens (`max-items`,
+  `maxItems` and `MaxItems` all find `MaxItems`); no match is `OUI0081`. HTML global attributes (`id`, `class`, `style`, `slot`, `title`, `tabindex`,
+  `hidden`, `part`, ...), `data-*` and `aria-*` stay attributes. A property is set with a `SetProperty` change (not an attribute) named like the C#
+  property in camelCase (`MaxItems` is `maxItems`, `URLValue` is `urlValue`), whose value is text: strings as is, `bool` as `"true"`/`"false"`, numbers in
+  invariant culture, enums by member name, and a `null` value as a change whose `Value` is `null` (the property becomes `null`). Only those types can be
+  set from markup (`OUI0083` otherwise). A literal such as `max-items="5"` is parsed at build time; `{expr}` is checked against the property type and
+  re-sent when the state it reads changes.
+- **Events.** `on:time-changed` is matched against the proxy's C# events the same way (`TimeChanged`). The handler's argument is the event
+  delegate's last parameter: `Action<T>`, `EventHandler<T>` and `Action<object, T>` give `T`, `Action` gives none, and a handler method or `{...}`
+  statement (where `e` is the argument) is checked against it (`OUI0021`, `OUI0022`). The template subscribes to the proxy object, not to a DOM
+  listener, and unsubscribes when the component goes away. A standard DOM event the proxy declares no event for (`on:click`) is a DOM listener as on any
+  element; anything else is `OUI0082`.
+- **The proxy object.** It comes from the host: `UiContext.ElementProxies` is an `IElementProxyHost` whose `GetProxy(node, tag)` returns the
+  same object for the same node. A host that mounts a component using a typed element without providing one gets an `InvalidOperationException` at mount time.
+- **`ref`.** On a typed element, `ref="{Player}"` needs a member of type `ElementRef<PlayerProxy>`: `Player.Proxy` is the proxy, `Player.Element` the plain
+  `ElementRef` (focus, geometry, scrolling). Any other type is `OUI0032`. On an element without a proxy it is an ordinary `ElementRef`.
+- **Slots.** A direct child element whose `slot="x"` is not among the proxy's declared slots is a warning (`OUI0084`); a proxy that declares none allows any.
+
+In a template reload (`TemplateReload.Apply`) a custom element is a change that needs a rebuild. `ComponentRegistry` is the other direction: a table of
+top-level components by custom element tag, from which a host defines the elements it hands to a script runtime or a page.
+
 ## Focus
 
 `ElementRef.Focus()` moves keyboard focus as the DOM's `focus()` does (a control, a link with `href`, an element with `tabindex`; nothing happens for

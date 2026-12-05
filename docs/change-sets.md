@@ -25,7 +25,7 @@ so a sink can keep a plain array or dictionary indexed by id, and a bridge can s
 | `SetText` | `Node`, `Value` |
 | `AddClass` / `RemoveClass` | `Node`, `Name` |
 | `SetStyle` / `RemoveStyle` | `Node`, `Name` property (or `--custom`), `Value` |
-| `SetProperty` | `Node`, `Name` (`value`, `checked`), `Value` as text (`"true"`/`"false"` for `checked`) |
+| `SetProperty` | `Node`, `Name` (`value`, `checked`, or a custom element's property in camelCase), `Value` as text (`"true"`/`"false"` for booleans), or `null` for a custom element property set to `null` |
 | `AddListener` / `RemoveListener` | `Node`, `Name` DOM event type |
 | `AddStyleSheet` | `Name` key (added once), `Value` CSS text for the whole document |
 | `CreateElementNS` (2) | `Node` new id, `Name` local name with its case kept, `Value` namespace URI |

@@ -276,11 +276,11 @@ public sealed partial class UiContext
     public void SetStyle(int node, string property, string? value) =>
         Record(value is null ? new Change(ChangeKind.RemoveStyle, node, Name: property) : new Change(ChangeKind.SetStyle, node, Name: property, Value: value));
 
-    /// <summary>Records a DOM property change (<c>value</c>, <c>checked</c>).</summary>
+    /// <summary>Records a DOM property change (<c>value</c>, <c>checked</c> of form controls, and the properties of a custom element).</summary>
     /// <param name="node">The element id.</param>
     /// <param name="name">The property name.</param>
-    /// <param name="value">The value as text.</param>
-    public void SetProperty(int node, string name, string value) => Record(new Change(ChangeKind.SetProperty, node, Name: name, Value: value));
+    /// <param name="value">The value as text (numbers in invariant culture, booleans as <c>"true"</c> or <c>"false"</c>), or <see langword="null"/> to set the property to <c>null</c>.</param>
+    public void SetProperty(int node, string name, string? value) => Record(new Change(ChangeKind.SetProperty, node, Name: name, Value: value));
 
     /// <summary>Adds a style sheet once per key; later calls with the same key do nothing.</summary>
     /// <param name="key">An identity for the sheet, such as a component's scope id.</param>
@@ -402,6 +402,17 @@ public sealed partial class UiContext
             Flush();
         }
     }
+
+    /// <summary>
+    /// The host's source of script-element proxies (see <see cref="IElementProxyHost"/>), or <see langword="null"/> when it has none.
+    /// Set it before the first component is mounted; a template that reads a proxy (an <c>on:</c> event of a custom element with a typed proxy,
+    /// or <c>ref</c> to one) throws <see cref="InvalidOperationException"/> at mount time without it. Set and read on the UI thread.
+    /// </summary>
+    public IElementProxyHost? ElementProxies { get; set; }
+
+    internal object GetProxy(int node, string tag) =>
+        (ElementProxies ?? throw new InvalidOperationException("The template uses a typed script element ('<" + tag + ">') but the host provides no element proxies; set UiContext.ElementProxies before mounting."))
+            .GetProxy(node, tag) ?? throw new InvalidOperationException("The host returned no proxy for '<" + tag + ">'.");
 
     private void Record(Change c)
     {

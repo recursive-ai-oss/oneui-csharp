@@ -1,0 +1,128 @@
+using OneUI.Components.Tests.Samples;
+
+namespace OneUI.Components.Tests;
+
+public class CustomElementTests
+{
+    private static (Harness H, Stage C, ProxyHost Host) Mount()
+    {
+        var h = new Harness();
+        var host = new ProxyHost();
+        h.Context.ElementProxies = host;
+        var c = new Stage { Source = "a.mp4", Volume = 3 };
+        h.Mount(c);
+        return (h, c, host);
+    }
+
+    private static int RawNode(Harness h) => h.Dom.Commits[0].Changes.Single(c => c is { Kind: ChangeKind.CreateElement, Name: "x-raw" }).Node;
+
+    [Fact]
+    public void MountingWritesThePropertiesAsPropertySetsAndTheRestAsAttributes()
+    {
+        (Harness h, _, _) = Mount();
+        string last = h.Last();
+        Assert.Contains("create <x-player> #2", last, StringComparison.Ordinal);
+        Assert.Contains("prop #2 src='a.mp4'", last, StringComparison.Ordinal);
+        Assert.Contains("prop #2 volume='3'", last, StringComparison.Ordinal);
+        Assert.Contains("prop #2 muted='true'", last, StringComparison.Ordinal);
+        Assert.Contains("attr #2 class='stage'", last, StringComparison.Ordinal);
+        Assert.DoesNotContain("attr #2 src", last, StringComparison.Ordinal);
+        Assert.DoesNotContain("attr #2 volume", last, StringComparison.Ordinal);
+        Assert.Contains("create <span>", last, StringComparison.Ordinal);
+        Assert.Contains("attr #3 slot='header'", last, StringComparison.Ordinal);
+        Assert.Contains("create <x-raw>", last, StringComparison.Ordinal);
+        Assert.Contains("attr #" + RawNode(h) + " label='plain'", last, StringComparison.Ordinal);
+        Assert.Contains("attr #" + RawNode(h) + " count='0'", last, StringComparison.Ordinal);
+        Assert.Contains("listen #" + RawNode(h) + " thing-happened", last, StringComparison.Ordinal);
+        // The proxy's own events are C# events, not DOM listeners.
+        Assert.DoesNotContain("listen #2", last, StringComparison.Ordinal);
+        string html = h.Dom.ToHtml();
+        Assert.Contains(".src=\"a.mp4\"", html, StringComparison.Ordinal);
+        Assert.Contains("<span slot=\"header\">a.mp4</span></x-player>", html, StringComparison.Ordinal);
+        Assert.Contains("<x-raw", html, StringComparison.Ordinal);
+        Assert.EndsWith(">fallback</x-raw>", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AStateChangeSetsOnePropertyAndNothingElse()
+    {
+        (Harness h, Stage c, _) = Mount();
+        h.Dom.ClearCommits();
+        c.Volume = 7;
+        Assert.Single(h.Dom.Commits);
+        Assert.Equal("prop #2 volume='7'", h.Last());
+    }
+
+    [Fact]
+    public void ProxyEventsReachTheHandlersAndAreUnsubscribedWhenTheComponentGoesAway()
+    {
+        (Harness h, Stage c, ProxyHost host) = Mount();
+        PlayerProxy p = host.Players[2];
+        Assert.Equal(2, p.Subscribers);
+        p.RaiseTime(12.5);
+        Assert.Equal(12.5, c.Seconds);
+        p.RaiseReady();
+        Assert.True(c.IsReady);
+        h.Context.Unmount(c);
+        Assert.Equal(0, p.Subscribers);
+    }
+
+    [Fact]
+    public void AnEventOnAnUntypedElementIsADomListener()
+    {
+        (Harness h, Stage c, _) = Mount();
+        h.Context.Dispatch(RawNode(h), new DomEvent("thing-happened"));
+        h.Context.Dispatch(RawNode(h), new DomEvent("thing-happened"));
+        Assert.Equal(2, c.Raw);
+        Assert.Contains("count='2'", Harness.Describe(h.Dom.Commits[^1]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RefGivesTheProxyAndTheElement()
+    {
+        (_, Stage c, ProxyHost host) = Mount();
+        Assert.True(c.Player.IsBound);
+        Assert.Equal(2, c.Player.Node);
+        Assert.Same(host.Players[2], c.Player.Proxy);
+        Assert.Equal(2, c.Player.Element.Node);
+    }
+
+    [Fact]
+    public void WithoutAHostAMountThatNeedsAProxyExplains()
+    {
+        var h = new Harness();
+        InvalidOperationException e = Assert.Throws<InvalidOperationException>(() => h.Mount(new Stage { Source = "a" }));
+        Assert.Contains("ElementProxies", e.Message, StringComparison.Ordinal);
+    }
+}
+
+public class ComponentRegistryTests
+{
+    [Fact]
+    public void DefinedTagsCreateFreshComponentsAndAreListedInOrder()
+    {
+        var r = new ComponentRegistry();
+        r.Define("x-stage", () => new Stage());
+        r.Define("a-counter", () => new Counter());
+        Assert.Equal(["a-counter", "x-stage"], r.Tags);
+        Assert.True(r.IsDefined("x-stage"));
+        Assert.False(r.IsDefined("x-other"));
+        Assert.IsType<Stage>(r.Create("x-stage"));
+        Assert.NotSame(r.Create("x-stage"), r.Create("x-stage"));
+    }
+
+    [Fact]
+    public void BadOrRepeatedTagsAndUnknownTagsAreRejected()
+    {
+        var r = new ComponentRegistry();
+        r.Define("x-stage", () => new Stage());
+        Assert.Throws<ArgumentException>(() => r.Define("x-stage", () => new Stage()));
+        Assert.Throws<ArgumentException>(() => r.Define("stage", () => new Stage()));
+        Assert.Throws<ArgumentException>(() => r.Define("X-stage", () => new Stage()));
+        Assert.Throws<ArgumentException>(() => r.Define("font-face", () => new Stage()));
+        Assert.Throws<ArgumentNullException>(() => r.Define("x-n", null!));
+        Assert.Throws<KeyNotFoundException>(() => r.Create("x-none"));
+        r.Define("x-null", () => null!);
+        Assert.Throws<InvalidOperationException>(() => r.Create("x-null"));
+    }
+}

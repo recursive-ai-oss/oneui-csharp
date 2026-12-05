@@ -241,6 +241,21 @@ public class DiagnosticTests
     }
 
     [Fact]
+    public void Oui0080AnInvalidCustomElementName() => CustomElementTests.ExpectAt("OUI0080", "<p>a</p><font-face>x</font-face>", "font-face>x");
+
+    [Fact]
+    public void Oui0081AnUnknownPropertyOfAScriptElement() => CustomElementTests.ExpectAt("OUI0081", "<x-player src=\"a\" nope=\"1\"></x-player>", "nope");
+
+    [Fact]
+    public void Oui0082AnUnknownEventOfAScriptElement() => CustomElementTests.ExpectAt("OUI0082", "<x-player on:finished=\"Inc\"></x-player>", "finished");
+
+    [Fact]
+    public void Oui0083APropertyValueThatIsNotSupported() => CustomElementTests.ExpectAt("OUI0083", "<x-player max-items=\"many\"></x-player>", "max-items");
+
+    [Fact]
+    public void Oui0084AnUnknownSlotOfAScriptElementIsAWarning() => CustomElementTests.ExpectAt("OUI0084", "<x-player><i slot=\"nope\">n</i></x-player>", "slot=\"nope\"");
+
+    [Fact]
     public void EveryDiagnosticIdIsDocumentedAndTested()
     {
         string[] ids = typeof(Diag).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)

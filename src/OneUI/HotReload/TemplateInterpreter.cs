@@ -261,6 +261,13 @@ internal sealed class TemplateInterpreter
                 return null;
             }
 
+            if (HtmlSupport.LooksLikeCustomElement(tag))
+            {
+                // Custom elements may have typed proxies the running build was compiled against, so a change here is applied by a rebuild.
+                Need("the custom element '<" + tag + ">' (custom elements are applied by a rebuild)", el.Start, el.Start + 1 + tag.Length);
+                return null;
+            }
+
             if (tag.Any(char.IsUpper) || !HtmlSupport.IsKnownElement(tag))
             {
                 Report(Diag.UnknownElement, el.Start, el.Start + 1 + tag.Length, tag);

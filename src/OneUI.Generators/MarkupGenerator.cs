@@ -101,14 +101,76 @@ public sealed class MarkupGenerator : IIncrementalGenerator
         }
 
         AddReferencedComponents(compilation, components);
+        Dictionary<string, ProxyRef> proxies = FindProxies(compilation);
 
         foreach (Template t in templates)
         {
             spc.CancellationToken.ThrowIfCancellationRequested();
-            Compile(spc, compilation, t, classes, components, hot);
+            Compile(spc, compilation, t, classes, components, proxies, hot);
         }
 
         EmitSlotManifest(spc, components);
+    }
+
+    /// <summary>
+    /// Finds the typed proxies of custom elements: classes marked with an attribute whose metadata name is
+    /// <c>RecursiveAI.OneWebRuntime.Proxies.JsElementAttribute</c>, in this project or in a reference. Only the attribute's name is matched, so
+    /// OneUI needs no reference to the package that defines it. A project's own proxy wins over a referenced one.
+    /// </summary>
+    private static Dictionary<string, ProxyRef> FindProxies(Compilation compilation)
+    {
+        var found = new Dictionary<string, ProxyRef>();
+        void Collect(IEnumerable<INamedTypeSymbol> types, bool own)
+        {
+            foreach (INamedTypeSymbol c in types)
+            {
+                string? tag = null;
+                HashSet<string>? slots = null;
+                foreach (AttributeData a in c.GetAttributes())
+                {
+                    string? n = a.AttributeClass is { } ac ? ac.ToDisplayString() : null;
+                    if (n == ProxyRef.ElementAttribute && a.ConstructorArguments.Length >= 1 && a.ConstructorArguments[0].Value is string tg)
+                    {
+                        tag = tg;
+                    }
+                    else if (n == ProxyRef.SlotAttribute && a.ConstructorArguments.Length >= 1 && a.ConstructorArguments[0].Value is string sl)
+                    {
+                        (slots ??= new HashSet<string>()).Add(sl);
+                    }
+                }
+
+                if (tag is not null && (own || !found.ContainsKey(tag)) && (!own || !found.TryGetValue(tag, out ProxyRef? prior) || !prior.Type.Locations.Any(l => l.IsInSource)))
+                {
+                    found[tag] = new ProxyRef(tag, c, slots);
+                }
+            }
+        }
+
+        Collect(AllClasses(compilation.Assembly.GlobalNamespace), own: true);
+
+        // A reference can hold proxies only if it defines the attribute or was built against something that does, so the BCL and the like are not walked.
+        var definers = new HashSet<string>();
+        foreach (IAssemblySymbol asm in compilation.SourceModule.ReferencedAssemblySymbols)
+        {
+            if (asm.GetTypeByMetadataName(ProxyRef.ElementAttribute) is not null)
+            {
+                definers.Add(asm.Name);
+            }
+        }
+
+        bool ownDefines = compilation.Assembly.GetTypeByMetadataName(ProxyRef.ElementAttribute) is not null;
+        if (definers.Count > 0 || ownDefines)
+        {
+            foreach (IAssemblySymbol asm in compilation.SourceModule.ReferencedAssemblySymbols)
+            {
+                if (definers.Contains(asm.Name) || asm.Modules.Any(m => m.ReferencedAssemblies.Any(r => definers.Contains(r.Name))))
+                {
+                    Collect(PublicClasses(asm.GlobalNamespace).Where(c => compilation.IsSymbolAccessibleWithin(c, compilation.Assembly)), own: false);
+                }
+            }
+        }
+
+        return found;
     }
 
     private const string SlotsAttr = "OneUI.GeneratorSupport.ComponentSlotsAttribute";
@@ -257,7 +319,7 @@ public sealed class MarkupGenerator : IIncrementalGenerator
         return Location.Create(file.Path, span, text.Lines.GetLinePositionSpan(span));
     }
 
-    private static void Compile(SourceProductionContext spc, Compilation compilation, Template t, List<INamedTypeSymbol> classes, Dictionary<string, ComponentRef> components, bool hot)
+    private static void Compile(SourceProductionContext spc, Compilation compilation, Template t, List<INamedTypeSymbol> classes, Dictionary<string, ComponentRef> components, Dictionary<string, ProxyRef> proxies, bool hot)
     {
         List<INamedTypeSymbol> candidates = classes.Where(c => c.Name == t.Name).ToList();
         if (candidates.Count == 0)
@@ -358,10 +420,10 @@ public sealed class MarkupGenerator : IIncrementalGenerator
             });
         }
 
-        var cc = new ComponentCompiler(compilation, cls, state, t.Text.ToString(), t.CssText?.ToString(), components) { Hot = hot, FilePath = t.File.Path };
+        var cc = new ComponentCompiler(compilation, cls, state, t.Text.ToString(), t.CssText?.ToString(), components) { Hot = hot, FilePath = t.File.Path, Proxies = proxies };
         string build = stateOk ? cc.EmitBuild() : "";
         string source = cc.EmitFile(build, stub: !stateOk, out int buildOffset);
-        if (stateOk && cc.Issues.Count == 0)
+        if (stateOk && !cc.HasErrors)
         {
             foreach (Region r in cc.Regions)
             {
@@ -373,7 +435,7 @@ public sealed class MarkupGenerator : IIncrementalGenerator
             cc.Issues.AddRange(ComponentCompiler.CheckGenerated(compilation, source, cc.Regions, buildOffset, others));
         }
 
-        if (hot && stateOk && cc.Issues.Count == 0)
+        if (hot && stateOk && !cc.HasErrors)
         {
             // The table is extra code written from the same expressions. If it does not compile for some reason of its own, the app still
             // builds, without it (a template change then restarts the app, as it did before).
@@ -392,7 +454,7 @@ public sealed class MarkupGenerator : IIncrementalGenerator
             spc.ReportDiagnostic(Diagnostic.Create(i.Descriptor, At(f, text, i.Start, i.End), i.Args));
         }
 
-        if (cc.Issues.Count > 0 && stateOk)
+        if (cc.HasErrors && stateOk)
         {
             source = cc.EmitFile("", stub: true, out _);
         }
