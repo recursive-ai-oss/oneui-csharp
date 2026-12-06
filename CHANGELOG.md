@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-06
+
 ### Fixed
 
 - `OUI0080` (a hyphenated tag that is not a valid custom element name) is reported at the element's `<`, like every other element diagnostic, instead of one column later at the tag name. `docs/diagnostics.md` states the rule.
