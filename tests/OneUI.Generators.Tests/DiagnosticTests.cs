@@ -297,7 +297,31 @@ public class DiagnosticTests
     }
 
     [Fact]
-    public void Oui0080AnInvalidCustomElementName() => CustomElementTests.ExpectAt("OUI0080", "<p>a</p><font-face>x</font-face>", "font-face>x");
+    public void Oui0085DirectiveOnTheFirstLine() => ExpectTemplate("OUI0085", "@using OneApp.Kit\n<div>x</div>", "@using OneApp.Kit");
+
+    [Fact]
+    public void Oui0085DirectiveAfterLeadingWhitespace() => ExpectTemplate("OUI0085", "\n  \t@using OneApp.Kit\n<div>x</div>", "@using OneApp.Kit");
+
+    [Fact]
+    public void Oui0085EachDirectiveLineIsReported()
+    {
+        Gen.Result r = Gen.Run(Body, "@using A\n@inherits B\n<div>x</div>");
+        Assert.Equal(2, r.Diagnostics.Count(d => d.Id == "OUI0085"));
+    }
+
+    [Theory]
+    [InlineData("<p>mail kurt@example.com or @someone</p>")]
+    [InlineData("<div>x</div>\n@using in text")]
+    [InlineData("@ alone\n<div>x</div>")]
+    public void AnAtSignInTextIsPlainText(string html)
+    {
+        Gen.Result r = Gen.Run(Body, html);
+        Assert.Empty(r.Diagnostics);
+        Assert.Contains(html.Contains("kurt@example.com") ? "kurt@example.com or @someone" : "@", r.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Oui0080AnInvalidCustomElementName() => CustomElementTests.ExpectAt("OUI0080", "<p>a</p><font-face>x</font-face>", "<font-face>x");
 
     [Fact]
     public void Oui0081AnUnknownPropertyOfAScriptElement() => CustomElementTests.ExpectAt("OUI0081", "<x-player src=\"a\" nope=\"1\"></x-player>", "nope");

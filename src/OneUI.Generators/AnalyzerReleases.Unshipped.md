@@ -37,6 +37,7 @@ OUI0081 | OneUI.Markup | Error | Unknown property of a script element
 OUI0082 | OneUI.Markup | Error | Unknown event of a script element
 OUI0083 | OneUI.Markup | Error | Property value not supported
 OUI0084 | OneUI.Markup | Warning | Unknown slot of a script element
+OUI0085 | OneUI.Markup | Error | Templates take no '@' directives
 OUI0100 | OneUI.Markup | Error | CSS syntax error
 OUI0101 | OneUI.Markup | Error | Unsupported CSS property
 OUI0102 | OneUI.Markup | Error | Invalid CSS value

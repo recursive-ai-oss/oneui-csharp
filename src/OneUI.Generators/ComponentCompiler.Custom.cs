@@ -46,7 +46,7 @@ internal sealed partial class ComponentCompiler
         string tag = el.Tag;
         if (!HtmlSupport.IsValidCustomElementName(tag, out string? problem))
         {
-            Report(Diag.InvalidCustomElementName, el.Start + 1, el.Start + 1 + tag.Length, tag, problem!);
+            Report(Diag.InvalidCustomElementName, el.Start, el.Start + 1 + tag.Length, tag, problem!);
             return;
         }
 

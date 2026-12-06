@@ -93,6 +93,23 @@ public class CustomElementTests
         Assert.Contains(why, r.Diagnostics.Single(d => d.Id == "OUI0080").GetMessage(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("<p>a</p><x-Foo>x</x-Foo>", "<x-Foo>")]
+    [InlineData("<p>a</p>\n<font-face>x</font-face>", "<font-face>")]
+    [InlineData("<div><missing-glyph /></div>", "<missing-glyph")]
+    [InlineData("<p>a</p><x-a:b>x</x-a:b>", "<x-a:b>")]
+    [InlineData("<p>a</p><é-x>x</é-x>", "<é-x>")]
+    public void AnInvalidCustomElementNameIsReportedAtTheElementsOpeningBracket(string html, string at)
+    {
+        ExpectAt("OUI0080", html, at);
+        Gen.Result r = Run(html);
+        Diagnostic d = r.Diagnostics.Single(x => x.Id == "OUI0080");
+        Assert.Equal(html.IndexOf(at, StringComparison.Ordinal) + 1 + at.TrimStart('<').TrimEnd('>', ' ', '/').Length, d.Location.SourceSpan.End);
+    }
+
+    [Fact]
+    public void AnUnknownElementIsStillReportedAtTheOpeningBracket() => ExpectAt("OUI0010", "<p>a</p><blink>x</blink>", "<blink");
+
     [Fact]
     public void AnUnknownNameWithoutAHyphenStaysUnknown()
     {

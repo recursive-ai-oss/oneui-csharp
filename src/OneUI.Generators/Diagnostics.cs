@@ -76,6 +76,9 @@ internal static class Diag
     public static readonly DiagnosticDescriptor UnknownProxySlot = E("OUI0084", "Unknown slot of a script element",
         "Script element '<{0}>' ({1}) declares no slot '{2}' (slots: {3})", DiagnosticSeverity.Warning);
 
+    public static readonly DiagnosticDescriptor TemplateDirective = E("OUI0085", "Templates take no '@' directives",
+        "A template takes no '@' directives, so '{0}' would be shown as text; component namespaces come from the C# class's 'using' directives and the project's types, not from the template");
+
     public static readonly DiagnosticDescriptor RefAttribute = E("OUI0070", "Invalid ref", "{0}");
 
     public static readonly DiagnosticDescriptor CssSyntax = E("OUI0100", "CSS syntax error", "{0}");

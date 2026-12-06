@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- `OUI0080` (a hyphenated tag that is not a valid custom element name) is reported at the element's `<`, like every other element diagnostic, instead of one column later at the tag name. `docs/diagnostics.md` states the rule.
+- A template that starts with a Razor-style directive line (`@using OneApp.Kit`) is the new error `OUI0085` instead of compiling with the line shown as page text. Templates take no `@` directives; component namespaces come from the C# class's `using` directives. An `@` inside text (an email address) is unchanged.
+
 ## [1.2.1] - 2026-12-05
 
 ### Fixed

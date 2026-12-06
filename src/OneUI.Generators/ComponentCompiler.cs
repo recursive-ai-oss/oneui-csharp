@@ -197,9 +197,41 @@ internal sealed partial class ComponentCompiler
         return h.ToString("x8");
     }
 
+    /// <summary>
+    /// Lines at the top of the template that start with '@' and a letter (<c>@using X</c>, <c>@inherits Y</c>) are directives of
+    /// another template language; left alone they would be shown as page text, so they are an error. An '@' inside text is
+    /// ordinary text and is not looked at.
+    /// </summary>
+    private void ReportLeadingDirectives()
+    {
+        int i = 0;
+        while (true)
+        {
+            while (i < _template.Length && char.IsWhiteSpace(_template[i]))
+            {
+                i++;
+            }
+
+            if (i + 1 >= _template.Length || _template[i] != '@' || !char.IsLetter(_template[i + 1]))
+            {
+                return;
+            }
+
+            int end = i;
+            while (end < _template.Length && _template[end] != '\n' && _template[end] != '\r')
+            {
+                end++;
+            }
+
+            Report(Diag.TemplateDirective, i, end, _template.Substring(i, end - i).TrimEnd());
+            i = end;
+        }
+    }
+
     /// <summary>Parses and emits the Build method body; returns the C# for it (the whole <c>Build</c> member), and fills <see cref="Issues"/> and <see cref="Regions"/>.</summary>
     public string EmitBuild()
     {
+        ReportLeadingDirectives();
         TemplateParser parsed = TemplateParser.Parse(_template);
         foreach (TemplateError e in parsed.Errors)
         {
