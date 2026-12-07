@@ -37,6 +37,9 @@ A component does not draw. It writes mutations (create a node, set an attribute,
 The other front end is `OneUI.Element`, a retained tree you build and style in code. `UiTree` styles it, lays it out, handles input and focus, and produces a `DisplayList` for a host to paint.
 
 ```csharp
+using OneUI;
+using OneUI.Kit;
+
 var tree = new UiTree();
 tree.SetViewport(640, 360, 1);
 var kit = new KitHost(tree);
