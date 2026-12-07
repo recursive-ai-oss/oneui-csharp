@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-07
+
 ### Added
 
 - `CursorShape` covers every keyword of CSS Basic User Interface Module Level 4, section 5.1 (`Auto`, `None`, `ContextMenu`, `Help`, `Progress`, `Wait`, `Cell`, `Crosshair`, `VerticalText`, `Alias`, `Copy`, `Move`, `NoDrop`, `Grabbing`, `AllScroll`, `ColResize`, `RowResize`, the eight edge resizes, `EwResize`, `NsResize`, `NeswResize`, `NwseResize`, `ZoomIn`, `ZoomOut`); `Hand` (value 1) is the `pointer` keyword, and `hand` and `pointer` both parse. Existing members keep their numbers.
