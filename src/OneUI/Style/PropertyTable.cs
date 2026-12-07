@@ -108,7 +108,7 @@ internal static class PropertyTable
         Enum(StyleProp.Visibility, "visibility", true, true, VisibilityMode.Visible, "visible", "hidden");
         Num(StyleProp.ZIndex, "z-index", false, true, 0);
         Enum(StyleProp.PointerEvents, "pointer-events", true, true, OneUI.PointerEvents.Auto, "auto", "none");
-        Enum(StyleProp.Cursor, "cursor", true, true, CursorShape.Default, "default", "hand", "text", "grab", "not-allowed");
+        Enum(StyleProp.Cursor, "cursor", true, true, CursorShape.Auto, "default", "pointer", "text", "grab", "not-allowed", "auto", "none", "context-menu", "help", "progress", "wait", "cell", "crosshair", "vertical-text", "alias", "copy", "move", "no-drop", "grabbing", "all-scroll", "col-resize", "row-resize", "n-resize", "e-resize", "s-resize", "w-resize", "ne-resize", "nw-resize", "se-resize", "sw-resize", "ew-resize", "ns-resize", "nesw-resize", "nwse-resize", "zoom-in", "zoom-out");
         Len(StyleProp.OutlineWidth, "outline-width", false, zero, paintOnly: true);
         Col(StyleProp.OutlineColor, "outline-color", false, Color.Black);
         Len(StyleProp.OutlineOffset, "outline-offset", false, zero, paintOnly: true);
@@ -140,6 +140,18 @@ internal static class PropertyTable
     }
 
     public static bool TryGet(string cssName, out StyleProp prop) => ByName.TryGetValue(cssName, out prop);
+
+    /// <summary>Parses an enum keyword by its CSS name, also accepting the legacy <c>hand</c> for <c>cursor</c>.</summary>
+    public static bool TryParseEnum(StyleProp p, string keyword, out int value)
+    {
+        if (p == StyleProp.Cursor && keyword == "hand")
+        {
+            keyword = "pointer";
+        }
+
+        value = Array.IndexOf(All[(int)p].EnumNames ?? [], keyword);
+        return value >= 0;
+    }
 
     public static PropInfo Info(StyleProp p) => All[(int)p];
 

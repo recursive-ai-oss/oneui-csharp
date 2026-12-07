@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `CursorShape` covers every keyword of CSS Basic User Interface Module Level 4, section 5.1 (`Auto`, `None`, `ContextMenu`, `Help`, `Progress`, `Wait`, `Cell`, `Crosshair`, `VerticalText`, `Alias`, `Copy`, `Move`, `NoDrop`, `Grabbing`, `AllScroll`, `ColResize`, `RowResize`, the eight edge resizes, `EwResize`, `NsResize`, `NeswResize`, `NwseResize`, `ZoomIn`, `ZoomOut`); `Hand` (value 1) is the `pointer` keyword, and `hand` and `pointer` both parse. Existing members keep their numbers.
+- A component stylesheet's `cursor` is checked: any CSS UI 4 keyword (and `hand`), `url()` images with fallbacks and the CSS-wide keywords pass; another identifier is `OUI0102`. It was accepted unchecked before.
+
+### Changed
+
+- The initial `cursor` is `auto`, not `default`. `UiTree.Cursor` resolves it and never returns `Auto`: the text beam when the hovered element or an ancestor takes typed text (`Element.AcceptsText`), the arrow elsewhere. Apps' cursors are unchanged except over editable text without an explicit cursor, which now shows the beam. A computed `cursor` reads back as `auto` rather than `default`.
+
 ## [1.3.0] - 2026-12-06
 
 ### Fixed

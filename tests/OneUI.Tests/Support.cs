@@ -116,8 +116,7 @@ internal static partial class MiniHtml
                 b.Set(name, StyleValue.Number(float.Parse(value, CultureInfo.InvariantCulture)));
                 break;
             case ValueKind.Enum:
-                var idx = Array.IndexOf(info.EnumNames!, value);
-                Assert.True(idx >= 0, $"{value} is not a value of {name}");
+                Assert.True(PropertyTable.TryParseEnum(prop, value, out var idx), $"{value} is not a value of {name}");
                 b.Declarations.Add(new Declaration(prop, StyleValue.OfEnum(idx)));
                 break;
             default:

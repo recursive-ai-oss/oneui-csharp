@@ -25,4 +25,4 @@ grammar for, and each property's grammar from OneHtml's specification-derived pr
 SVG presentation properties (`fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, the `*-opacity` properties and the
 rest the SVG renderer reads from the cascade) are accepted, so icons can be coloured from a stylesheet, `currentColor` included. The table
 is not per element: the same properties pass on HTML elements, where they have no effect. `color-rendering` (not in OneHtml's table) is
-still `OUI0101`. `cursor`, `text-overflow`, `scrollbar-width`, `scrollbar-color` and `scrollbar-gutter` are accepted: the pinned engine applies them.
+still `OUI0101`. `cursor`, `text-overflow`, `scrollbar-width`, `scrollbar-color` and `scrollbar-gutter` are accepted: the pinned engine applies them. `cursor` takes the CSS UI 4 keywords (`pointer`, with `hand` as an alias, both `CursorShape.Hand`; any other identifier is `OUI0102`) and `url()` images with a fallback keyword; `auto`, the default, is the text beam over editable text and the arrow elsewhere. In the C# builder `Style.Cursor(CursorShape)` takes the same set, and `UiTree.Cursor` returns the resolved shape.

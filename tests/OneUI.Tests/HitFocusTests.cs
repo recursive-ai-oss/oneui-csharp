@@ -193,6 +193,53 @@ public class HitFocusTests
         Assert.Equal(CursorShape.Hand, ui.Cursor);
     }
 
+    [Fact]
+    public void CursorAutoIsTextOverEditableTextAndDefaultElsewhere()
+    {
+        var ui = Screen();
+        var inner = Box("inner", 5, 5, 20, 20);
+        var field = Box("field", 0, 0, 100, 50).With(inner);
+        field.AcceptsText = true;
+        ui.Root.Add(field);
+        ui.Root.Add(Box("plain", 200, 0, 100, 50));
+        ui.Root.Add(Box("explicit", 0, 100, 100, 50).Style(s => s.Cursor(CursorShape.Hand)));
+        ui.Dispatch(UiEvent.PointerMove(10, 10));
+        Assert.Equal(CursorShape.Text, ui.Cursor);
+        ui.Dispatch(UiEvent.PointerMove(50, 40));
+        Assert.Equal(CursorShape.Text, ui.Cursor);
+        ui.Dispatch(UiEvent.PointerMove(210, 10));
+        Assert.Equal(CursorShape.Default, ui.Cursor);
+        ui.Dispatch(UiEvent.PointerMove(10, 110));
+        Assert.Equal(CursorShape.Hand, ui.Cursor);
+        field.Style(s => s.Cursor(CursorShape.Crosshair));
+        ui.Dispatch(UiEvent.PointerMove(50, 40));
+        Assert.Equal(CursorShape.Crosshair, ui.Cursor);
+    }
+
+    [Fact]
+    public void CursorKeywordsParseAndHandIsPointer()
+    {
+        Assert.Equal((int)CursorShape.Hand, 1);
+        Assert.Equal(CursorShape.Text, (CursorShape)2);
+        Assert.Equal(CursorShape.NotAllowed, (CursorShape)4);
+        var names = PropertyTable.Info(StyleProp.Cursor).EnumNames!;
+        Assert.Equal(Enum.GetValues<CursorShape>().Distinct().Count(), names.Length);
+        foreach (var shape in Enum.GetValues<CursorShape>())
+        {
+            Assert.True(PropertyTable.TryParseEnum(StyleProp.Cursor, names[(int)shape], out var v));
+            Assert.Equal((int)shape, v);
+        }
+
+        Assert.True(PropertyTable.TryParseEnum(StyleProp.Cursor, "hand", out var hand));
+        Assert.True(PropertyTable.TryParseEnum(StyleProp.Cursor, "pointer", out var pointer));
+        Assert.Equal(hand, pointer);
+        Assert.False(PropertyTable.TryParseEnum(StyleProp.Cursor, "hnad", out _));
+        foreach (var k in new[] { "context-menu", "vertical-text", "no-drop", "all-scroll", "nesw-resize", "nwse-resize", "zoom-out", "grabbing", "none", "auto" })
+        {
+            Assert.True(PropertyTable.TryParseEnum(StyleProp.Cursor, k, out _), k);
+        }
+    }
+
     // ---- focus ---------------------------------------------------------------------------------------------------
 
     private static Element Btn(string id, Action? onClick = null) =>

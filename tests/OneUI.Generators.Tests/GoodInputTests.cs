@@ -114,6 +114,22 @@ public class GoodInputTests
     }
 
     [Fact]
+    public void CursorTakesEveryCssKeywordAndRejectsOthers()
+    {
+        string[] keywords = ["auto", "default", "none", "context-menu", "help", "pointer", "progress", "wait", "cell", "crosshair", "text", "vertical-text", "alias", "copy", "move",
+            "no-drop", "not-allowed", "grab", "grabbing", "all-scroll", "col-resize", "row-resize", "n-resize", "e-resize", "s-resize", "w-resize", "ne-resize", "nw-resize",
+            "se-resize", "sw-resize", "ew-resize", "ns-resize", "nesw-resize", "nwse-resize", "zoom-in", "zoom-out", "hand"];
+        string good = string.Concat(keywords.Select((k, i) => $".c{i} {{ cursor: {k}; }}\n")) + ".u { cursor: url(a.png) 4 4, url(b.png), pointer; }\n.v { cursor: inherit; }";
+        Gen.Result r = Gen.Run("public partial class Comp { }", "<p class=\"c0\">x</p>", good);
+        Assert.Empty(r.Diagnostics);
+
+        Gen.Result bad = Gen.Run("public partial class Comp { }", "<p class=\"a\">x</p>", ".a { cursor: hnad; }");
+        Assert.Contains(bad.Diagnostics, d => d.Id == "OUI0102");
+        Gen.Result bad2 = Gen.Run("public partial class Comp { }", "<p class=\"a\">x</p>", ".a { cursor: url(a.png), sideways; }");
+        Assert.Contains(bad2.Diagnostics, d => d.Id == "OUI0102");
+    }
+
+    [Fact]
     public void SvgAndRefGenerateNamespacedElementsAndBindings()
     {
         const string cs = "public partial class Comp { [State] public partial string Color { get; set; } public ElementRef Box { get; } = new(); }";

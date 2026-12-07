@@ -107,19 +107,84 @@ public enum PointerEvents
     None,
 }
 
-/// <summary>The <c>cursor</c> property: a hint for the platform layer.</summary>
+/// <summary>
+/// The <c>cursor</c> property: the keywords of CSS Basic User Interface Module Level 4, section 5.1. The first five members keep the numbers they had
+/// before the others were added.
+/// </summary>
 public enum CursorShape
 {
-    /// <summary>The ordinary arrow.</summary>
-    Default,
-    /// <summary>A hand, over something clickable.</summary>
-    Hand,
-    /// <summary>A text insertion beam.</summary>
-    Text,
-    /// <summary>An open hand, over something draggable.</summary>
-    Grab,
-    /// <summary>Not allowed.</summary>
-    NotAllowed,
+    /// <summary><c>default</c>: The ordinary arrow.</summary>
+    Default = 0,
+    /// <summary><c>pointer</c>: A hand, over something clickable. Also written <c>hand</c> in a style; both parse to this member. (The CSS keyword's name, <c>Pointer</c>, is not used for the member because the analyzer rules reject an identifier that names a type.)</summary>
+    Hand = 1,
+    /// <summary><c>text</c>: A text insertion beam.</summary>
+    Text = 2,
+    /// <summary><c>grab</c>: An open hand, over something draggable.</summary>
+    Grab = 3,
+    /// <summary><c>not-allowed</c>: The action is not allowed.</summary>
+    NotAllowed = 4,
+    /// <summary><c>auto</c>: Chosen from the element: the text beam over editable text, the arrow elsewhere. Resolved by <see cref="UiTree.Cursor"/>, which never returns it.</summary>
+    Auto = 5,
+    /// <summary><c>none</c>: No cursor.</summary>
+    None = 6,
+    /// <summary><c>context-menu</c>: A context menu is available.</summary>
+    ContextMenu = 7,
+    /// <summary><c>help</c>: Help is available.</summary>
+    Help = 8,
+    /// <summary><c>progress</c>: Working in the background; the pointer stays usable.</summary>
+    Progress = 9,
+    /// <summary><c>wait</c>: Busy.</summary>
+    Wait = 10,
+    /// <summary><c>cell</c>: A cell or set of cells can be selected.</summary>
+    Cell = 11,
+    /// <summary><c>crosshair</c>: A crosshair.</summary>
+    Crosshair = 12,
+    /// <summary><c>vertical-text</c>: A text insertion beam for vertical text.</summary>
+    VerticalText = 13,
+    /// <summary><c>alias</c>: A shortcut or alias will be created.</summary>
+    Alias = 14,
+    /// <summary><c>copy</c>: Something will be copied.</summary>
+    Copy = 15,
+    /// <summary><c>move</c>: Something will be moved.</summary>
+    Move = 16,
+    /// <summary><c>no-drop</c>: The dragged item cannot be dropped here.</summary>
+    NoDrop = 17,
+    /// <summary><c>grabbing</c>: A closed hand, while dragging.</summary>
+    Grabbing = 18,
+    /// <summary><c>all-scroll</c>: Scrollable in every direction.</summary>
+    AllScroll = 19,
+    /// <summary><c>col-resize</c>: A column can be resized.</summary>
+    ColResize = 20,
+    /// <summary><c>row-resize</c>: A row can be resized.</summary>
+    RowResize = 21,
+    /// <summary><c>n-resize</c>: An edge moves north.</summary>
+    NResize = 22,
+    /// <summary><c>e-resize</c>: An edge moves east.</summary>
+    EResize = 23,
+    /// <summary><c>s-resize</c>: An edge moves south.</summary>
+    SResize = 24,
+    /// <summary><c>w-resize</c>: An edge moves west.</summary>
+    WResize = 25,
+    /// <summary><c>ne-resize</c>: A corner moves north-east.</summary>
+    NeResize = 26,
+    /// <summary><c>nw-resize</c>: A corner moves north-west.</summary>
+    NwResize = 27,
+    /// <summary><c>se-resize</c>: A corner moves south-east.</summary>
+    SeResize = 28,
+    /// <summary><c>sw-resize</c>: A corner moves south-west.</summary>
+    SwResize = 29,
+    /// <summary><c>ew-resize</c>: Resizes east-west.</summary>
+    EwResize = 30,
+    /// <summary><c>ns-resize</c>: Resizes north-south.</summary>
+    NsResize = 31,
+    /// <summary><c>nesw-resize</c>: Resizes along the north-east to south-west diagonal.</summary>
+    NeswResize = 32,
+    /// <summary><c>nwse-resize</c>: Resizes along the north-west to south-east diagonal.</summary>
+    NwseResize = 33,
+    /// <summary><c>zoom-in</c>: Zooms in.</summary>
+    ZoomIn = 34,
+    /// <summary><c>zoom-out</c>: Zooms out.</summary>
+    ZoomOut = 35,
 }
 
 /// <summary>The <c>font-style</c> property.</summary>

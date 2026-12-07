@@ -19,8 +19,37 @@ public sealed partial class UiTree
     /// <summary>The deepest element under the pointer as of the last pointer event, or null.</summary>
     public Element? Hovered => _hover;
 
-    /// <summary>The cursor the platform layer should show for the hovered element.</summary>
-    public CursorShape Cursor => _hover is null ? CursorShape.Default : (CursorShape)_hover.Computed.E(P.Cursor);
+    /// <summary>
+    /// The cursor the platform layer should show for the hovered element. <c>cursor: auto</c> (the initial value) is resolved here as CSS UI 4 asks:
+    /// the text beam over editable text (the hovered element or an ancestor takes typed text, <see cref="Element.AcceptsText"/>), the arrow elsewhere.
+    /// Never returns <see cref="CursorShape.Auto"/>. Call on the UI thread.
+    /// </summary>
+    public CursorShape Cursor
+    {
+        get
+        {
+            if (_hover is null)
+            {
+                return CursorShape.Default;
+            }
+
+            var shape = (CursorShape)_hover.Computed.E(P.Cursor);
+            if (shape != CursorShape.Auto)
+            {
+                return shape;
+            }
+
+            for (var e = _hover; e is not null; e = e.Parent)
+            {
+                if (e.AcceptsText)
+                {
+                    return CursorShape.Text;
+                }
+            }
+
+            return CursorShape.Default;
+        }
+    }
 
     /// <summary>When true (the default), unhandled arrow keys move focus like the d-pad.</summary>
     public bool ArrowKeysNavigate { get; set; } = true;

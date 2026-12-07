@@ -40,6 +40,9 @@ internal static partial class CssSupport
         KeywordSets = BuildKeywordSets();
     }
 
+    private const string CursorKeywords = "auto default none context-menu help pointer progress wait cell crosshair text vertical-text alias copy move no-drop not-allowed grab grabbing "
+        + "all-scroll col-resize row-resize n-resize e-resize s-resize w-resize ne-resize nw-resize se-resize sw-resize ew-resize ns-resize nesw-resize nwse-resize zoom-in zoom-out hand";
+
     private static readonly HashSet<string> WideKeywords = new HashSet<string> { "inherit", "initial", "unset", "revert", "revert-layer" };
 
     public static bool IsSupported(string property) => property.StartsWith("--", StringComparison.Ordinal) || LonghandSet.Contains(property) || ShorthandSet.Contains(property);
@@ -51,6 +54,11 @@ internal static partial class CssSupport
         {
             d[property] = new HashSet<string>(keywords.Split(' '));
         }
+
+        // The cursor grammar also takes url() images, so the table tool does not list its keywords as a keyword-only property. The identifiers
+        // of CSS UI 4 section 5.1 are the only valid ones; url(...) and the hotspot numbers are skipped by the identifier scan. 'hand' is the
+        // legacy alias onerender still accepts.
+        d["cursor"] = new HashSet<string>(CursorKeywords.Split(' '));
 
         return d;
     }
