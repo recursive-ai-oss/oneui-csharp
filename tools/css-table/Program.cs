@@ -55,6 +55,17 @@ foreach (string n in svgCascaded)
     }
 }
 
+// Prefixed names onerender maps onto a computed property when it reads a declaration (OneRender's user-select documentation): they are
+// valid wherever the standard name is, with the same values. OneHtml's table has no entry of its own for them.
+var aliases = new Dictionary<string, string> { ["-webkit-user-select"] = "user-select" };
+foreach ((string alias, string target) in aliases)
+{
+    if (longhands.Contains(target))
+    {
+        longhands.Add(alias);
+    }
+}
+
 Console.WriteLine($"svg properties added: {string.Join(' ', svgAdded)}");
 Console.WriteLine($"svg properties not in OneHtml's table (still rejected): {string.Join(' ', svgUnknown)}");
 
@@ -101,7 +112,8 @@ sb.Append("    ];\n\n    // property -> its keywords, separated by spaces\n    p
 int kw = 0;
 foreach (string n in longhands)
 {
-    if (PropertyTable.TryGet(n, out PropertyInfo info) && info.Syntax is { } syn && KeywordsOf(syn, numeric) is { } words)
+    string tableName = aliases.TryGetValue(n, out string? aliasOf) ? aliasOf : n;
+    if (PropertyTable.TryGet(tableName, out PropertyInfo info) && info.Syntax is { } syn && KeywordsOf(syn, numeric) is { } words)
     {
         sb.Append("        (\"").Append(n).Append("\", \"").Append(string.Join(' ', words.Distinct())).Append("\"),\n");
         kw++;

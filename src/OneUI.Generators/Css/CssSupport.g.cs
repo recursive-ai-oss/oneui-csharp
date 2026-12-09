@@ -9,6 +9,7 @@ internal static partial class CssSupport
 {
     public static readonly string[] Longhands =
     [
+        "-webkit-user-select",
         "accent-color",
         "align-content",
         "align-items",
@@ -223,6 +224,7 @@ internal static partial class CssSupport
         "transition-timing-function",
         "translate",
         "unicode-bidi",
+        "user-select",
         "vector-effect",
         "vertical-align",
         "visibility",
@@ -320,6 +322,7 @@ internal static partial class CssSupport
     // property -> its keywords, separated by spaces
     public static readonly (string Property, string Keywords)[] KeywordProperties =
     [
+        ("-webkit-user-select", "auto text none contain all"),
         ("animation-duration", "auto"),
         ("aspect-ratio", "auto"),
         ("backface-visibility", "visible hidden"),
@@ -383,6 +386,7 @@ internal static partial class CssSupport
         ("transform-style", "flat preserve-3d"),
         ("translate", "none"),
         ("unicode-bidi", "normal embed isolate bidi-override isolate-override plaintext"),
+        ("user-select", "auto text none contain all"),
         ("vector-effect", "none non-scaling-stroke non-scaling-size non-rotation fixed-position"),
         ("visibility", "visible hidden force-hidden collapse"),
         ("white-space-collapse", "collapse discard preserve preserve-breaks preserve-spaces break-spaces"),

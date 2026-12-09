@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- A component stylesheet, a `style` attribute and a `style:` directive accept `user-select` and `-webkit-user-select`, which the renderer now computes. The values `auto`, `text`, `none`, `contain` and `all` are checked (`OUI0102` for another identifier). The generated property table is extended by these two entries only; the rest of the table is as in 1.4.0.
+
 ## [1.4.0] - 2026-12-07
 
 ### Added

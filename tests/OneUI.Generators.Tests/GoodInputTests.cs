@@ -129,6 +129,26 @@ public class GoodInputTests
         Assert.Contains(bad2.Diagnostics, d => d.Id == "OUI0102");
     }
 
+    private static readonly string[] UserSelectValues = ["auto", "text", "none", "contain", "all", "inherit"];
+
+    [Fact]
+    public void UserSelectTakesItsKeywordsAndRejectsOthers()
+    {
+        const string cs = "public partial class Comp { [State] public partial string Mode { get; set; } }";
+        foreach (string name in new[] { "user-select", "-webkit-user-select" })
+        {
+            string css = string.Concat(UserSelectValues.Select((k, i) => $".c{i} {{ {name}: {k}; }}\n"));
+            Gen.Result r = Gen.Run(cs, "<p class=\"c0\" style=\"" + name + ": none\" style:" + name + "=\"all\">x</p>", css);
+            Assert.Empty(r.Diagnostics);
+            Assert.Empty(r.CompileErrors);
+
+            Gen.Result bad = Gen.Run(cs, "<p class=\"a\">x</p>", $".a {{ {name}: bogus; }}");
+            Assert.Contains(bad.Diagnostics, d => d.Id == "OUI0102");
+            Gen.Result badInline = Gen.Run(cs, "<p style=\"" + name + ": bogus\">x</p>");
+            Assert.Contains(badInline.Diagnostics, d => d.Id == "OUI0102");
+        }
+    }
+
     [Fact]
     public void SvgAndRefGenerateNamespacedElementsAndBindings()
     {
