@@ -14,7 +14,7 @@ internal static class HtmlSupport
 
     private static readonly Dictionary<string, string> Unsupported = new Dictionary<string, string>
     {
-        ["script"] = "components are C# classes; put behaviour in the class",
+        ["script"] = "components are C# classes; put behavior in the class",
         ["style"] = "put styles in the component's .css file next to the template",
         ["link"] = "put styles in the component's .css file",
         ["meta"] = "a component is a fragment, not a document",

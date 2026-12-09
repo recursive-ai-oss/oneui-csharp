@@ -3,7 +3,7 @@ using System.Linq;
 namespace OneUI.Components.Reference;
 
 // Keyboard focus and the default actions of clicks and keys, following the HTML Standard (focus, label activation, activation
-// behaviour of buttons and checkboxes) closely enough that component tests need no helpers of their own.
+// behavior of buttons and checkboxes) closely enough that component tests need no helpers of their own.
 public sealed partial class ReferenceDocument
 {
     private readonly List<Action> _focusEvents = [];
@@ -88,7 +88,7 @@ public sealed partial class ReferenceDocument
 
     /// <summary>
     /// Clicks the first match as a pointer would: focuses the nearest focusable ancestor-or-self, dispatches <c>click</c> and, unless a
-    /// handler called <c>PreventDefault</c>, runs the activation behaviour: a checkbox toggles (a radio button selects) and sends
+    /// handler called <c>PreventDefault</c>, runs the activation behavior: a checkbox toggles (a radio button selects) and sends
     /// <c>input</c> and <c>change</c>; a <c>label</c> focuses and clicks its control (the <c>for</c> element or its first labelable descendant).
     /// Disabled controls ignore it.
     /// </summary>
@@ -219,7 +219,7 @@ public sealed partial class ReferenceDocument
 
         if (pointer && LabelFor(n) is { } label && LabeledControl(label) is { } control && !ReferenceEquals(control, n) && !IsDisabled(control))
         {
-            // A label's activation behaviour: the control is focused and receives a click of its own (HTML, "label" element).
+            // A label's activation behavior: the control is focused and receives a click of its own (HTML, "label" element).
             FocusRequested(control);
             ClickNode(control, pointer: false);
         }

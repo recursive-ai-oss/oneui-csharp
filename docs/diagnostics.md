@@ -12,7 +12,7 @@ The markup compiler reports every problem with a stable id, at the line and colu
 | OUI0010 | Unknown element or component. | Use an HTML element, a component class name starting with a capital letter, or a custom element (a lower-case name with a hyphen, such as `<x-chart>`). |
 | OUI0011 | The element has no such attribute. | Fix the spelling; `data-*` and `aria-*` are always allowed. |
 | OUI0012 | Unknown directive prefix. | The directives are `on:`, `bind:`, `class:` and `style:`. |
-| OUI0013 | The element is not allowed in a component template (`script`, `style`, `iframe`, ...), or not allowed inside `<svg>` (SVG text, HTML elements, components, slots, animation, filters). | Use the class for behaviour and the `.css` file for styles; inside `<svg>` use the shapes listed in `markup.md`; put text in an HTML element beside the icon. |
+| OUI0013 | The element is not allowed in a component template (`script`, `style`, `iframe`, ...), or not allowed inside `<svg>` (SVG text, HTML elements, components, slots, animation, filters). | Use the class for behavior and the `.css` file for styles; inside `<svg>` use the shapes listed in `markup.md`; put text in an HTML element beside the icon. |
 | OUI0014 | An HTML event attribute such as `onclick`. | Use `on:click="Handler"`. |
 | OUI0015 | `style="..."` contains `{...}`. | Bind one property at a time: `style:color="{expr}"`. |
 | OUI0020 | Unknown DOM event in `on:`. | The message lists the events. |

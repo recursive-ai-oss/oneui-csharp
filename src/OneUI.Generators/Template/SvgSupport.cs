@@ -19,7 +19,7 @@ internal static class SvgSupport
         ["textPath"] = "the native renderer does not draw text inside an inline SVG yet",
         ["foreignObject"] = "HTML cannot be embedded inside an SVG; place the HTML element beside it",
         ["style"] = "put styles in the component's .css file or in a style attribute",
-        ["script"] = "components are C# classes; put behaviour in the class",
+        ["script"] = "components are C# classes; put behavior in the class",
         ["image"] = "use an HTML <img> element",
         ["a"] = "links inside an SVG are not supported; wrap the <svg> in an HTML <a>",
         ["animate"] = "SVG animation is not supported; animate with CSS or component state",

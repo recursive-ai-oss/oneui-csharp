@@ -2,7 +2,7 @@ using OneUI.Components;
 
 namespace OneUI.Components.Tests.Samples;
 
-/// <summary>Labels, a checkbox and a button, for activation behaviour.</summary>
+/// <summary>Labels, a checkbox and a button, for activation behavior.</summary>
 public partial class Labels
 {
     [State]
