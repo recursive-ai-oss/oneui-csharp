@@ -173,10 +173,11 @@ public sealed partial class UiContext
             return;
         }
 
-        while (_dirty.Count > 0 || _pending.Count > 0)
+        while (_dirty.Count > 0 || _pending.Count > 0 || _canvasQueue.Count > 0)
         {
             RunDirtyAll();
             ApplyPending();
+            SubmitCanvases();
         }
     }
 

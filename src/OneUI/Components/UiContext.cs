@@ -468,6 +468,11 @@ public sealed partial class UiContext
             }
         }
 
+        if (c.Kind is ChangeKind.CreateElement or ChangeKind.SetAttribute or ChangeKind.RemoveAttribute or ChangeKind.Remove)
+        {
+            ObserveCanvas(c);
+        }
+
         _pending.Add(c);
         if (!InBatch)
         {
@@ -494,6 +499,7 @@ public sealed partial class UiContext
 
                 bool any = RunDirtyAll();
                 any |= ApplyPending();
+                any |= SubmitCanvases();
 
                 if (_afterCommit.Count > 0)
                 {

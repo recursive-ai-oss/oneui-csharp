@@ -1,0 +1,127 @@
+using OneUI.Canvas;
+
+namespace OneUI.Components;
+
+public sealed partial class UiContext
+{
+    private readonly Dictionary<int, CanvasContext2D> _canvases = [];
+    private readonly List<CanvasContext2D> _canvasQueue = [];
+    private ICanvasHost? _canvasHost;
+    private bool _canvasHostSet;
+
+    /// <summary>
+    /// Where canvas drawing goes. Defaults to the sink when it implements <see cref="ICanvasHost"/>; set it to supply a host separately, or
+    /// to <see langword="null"/> for none. Without a host drawing is recorded and dropped at each commit, and
+    /// <see cref="CanvasContext2D.MeasureText(string)"/> and <see cref="CanvasContext2D.GetImageData(int, int, int, int)"/> throw
+    /// <see cref="CanvasUnavailableException"/>. Set on the UI thread.
+    /// </summary>
+    public ICanvasHost? CanvasHost
+    {
+        get => _canvasHostSet ? _canvasHost : _sink as ICanvasHost;
+        set
+        {
+            _canvasHost = value;
+            _canvasHostSet = true;
+        }
+    }
+
+    /// <summary>
+    /// The 2D drawing context of a <c>canvas</c> element this context created (<c>getContext("2d")</c>): the same object on every call while the
+    /// element exists. Drawing is sent to <see cref="CanvasHost"/> with the commit of the batch it happens in.
+    /// </summary>
+    /// <param name="node">The element id.</param>
+    /// <returns>The context.</returns>
+    /// <exception cref="InvalidOperationException">The node is not a <c>canvas</c> element of this context, or was removed.</exception>
+    public CanvasContext2D GetCanvas2D(int node) =>
+        _canvases.TryGetValue(node, out CanvasContext2D? c) ? c : throw new InvalidOperationException("Node " + node + " is not a canvas element of this context (or it was removed).");
+
+    internal void ForgetCanvas(int node)
+    {
+        if (_canvases.Remove(node, out CanvasContext2D? c))
+        {
+            _canvasQueue.Remove(c);
+        }
+    }
+
+    internal void CanvasChanged(CanvasContext2D canvas)
+    {
+        QueueCanvas(canvas);
+        if (!InBatch)
+        {
+            Flush();
+        }
+    }
+
+    private void QueueCanvas(CanvasContext2D canvas)
+    {
+        if (!canvas.IsQueued)
+        {
+            canvas.QueueMark();
+            _canvasQueue.Add(canvas);
+        }
+    }
+
+    // Called by Record before a change is queued: tracks canvas elements and the attributes that replace their bitmap.
+    private void ObserveCanvas(in Change c)
+    {
+        switch (c.Kind)
+        {
+            case ChangeKind.CreateElement when c.Name == "canvas":
+                _canvases[c.Node] = new CanvasContext2D(this, c.Node);
+                break;
+            case ChangeKind.SetAttribute or ChangeKind.RemoveAttribute when _canvases.Count > 0 && c.Name is "width" or "height":
+                if (_canvases.TryGetValue(c.Node, out CanvasContext2D? canvas))
+                {
+                    canvas.AttributeChanged(c.Name!, c.Kind == ChangeKind.SetAttribute ? c.Value : null);
+                    QueueCanvas(canvas);
+                }
+
+                break;
+            case ChangeKind.Remove when _canvases.Count > 0:
+                ForgetCanvas(c.Node);
+                break;
+        }
+    }
+
+    private bool SubmitCanvases()
+    {
+        if (_canvasQueue.Count == 0)
+        {
+            return false;
+        }
+
+        CanvasContext2D[] queue = [.. _canvasQueue];
+        _canvasQueue.Clear();
+        ICanvasHost? host = CanvasHost;
+        _busy = true;
+        try
+        {
+            foreach (CanvasContext2D canvas in queue)
+            {
+                CanvasFrame? frame = canvas.Drain();
+                if (frame is not null && host is not null)
+                {
+                    host.SubmitCanvas(frame);
+                }
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        return true;
+    }
+
+    internal ICanvasHost CanvasHostForQuery()
+    {
+        ICanvasHost host = CanvasHost ?? throw new CanvasUnavailableException("This backend draws no canvases (UiContext.CanvasHost).");
+        if (_busy)
+        {
+            throw new InvalidOperationException("Canvas text and pixels cannot be queried while bindings are updating or a commit is being applied; query from an event handler, OnMounted or a timer.");
+        }
+
+        CommitNow();
+        return host;
+    }
+}

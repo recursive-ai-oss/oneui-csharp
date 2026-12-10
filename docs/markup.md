@@ -113,7 +113,7 @@ top-level components by custom element tag, from which a host defines the elemen
 anything else, a disabled or hidden element, or one that is not attached). Call it from `OnMounted` for initial focus, from a key handler for
 roving focus (give the selected tab `tabindex="0"` and the others `-1`), and on the opener when a dialog closes. It records a `Focus` change, which
 every backend applies after the commit's other changes; the focus events come back through `on:focus`, `on:blur`, `on:focusin` and `on:focusout`.
-Calling it on an unbound reference throws `InvalidOperationException`. See `change-sets.md` for the contract and for what the reference
+Calling it on an unbound reference throws `InvalidOperationException`. On a `<canvas>`, `ref.GetContext2D()` gives the 2D drawing context (see [canvas.md](canvas.md)). See `change-sets.md` for the contract and for what the reference
 document simulates (`ActiveElement`, Tab, Enter and Space activation, label clicks).
 
 ## SVG
