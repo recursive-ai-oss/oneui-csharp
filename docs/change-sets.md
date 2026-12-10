@@ -2,7 +2,7 @@
 
 The seam between components and whatever shows them. A `UiContext` collects the mutations that components make and hands them to an
 `IChangeSink` as one `ChangeSet` per batch; the sink is a document: the reference document in this package, and the native and
-browser backends in RecursiveAI.OneApp. Version `ChangeSetProtocol.Version` = 4 (see [Version 2](#version-2-svg-elements-and-focus), [Version 3](#version-3-programmatic-scrolling) and [Version 4](#version-4-typed-property-values)).
+browser backends in RecursiveAI.OneApp. Version `ChangeSetProtocol.Version` = 5 (see [Version 2](#version-2-svg-elements-and-focus), [Version 3](#version-3-programmatic-scrolling), [Version 4](#version-4-typed-property-values) and [Version 5](#version-5-window-and-document-listeners)).
 
 ## Nodes and ids
 
@@ -90,9 +90,19 @@ Version 4 adds two fields to `Change`, used by `SetProperty` only, and changes n
 
 `Value` is always the text form, so a sink that ignores the new fields (the reference document) behaves as before. `UiContext.SetProperty(node, name, value, kind)` records one; the three-argument overload records `None`.
 
+## Version 5: window and document listeners
+
+Version 5 changes no field. `AddListener` and `RemoveListener` may name two reserved node ids instead of an element: `ChangeSetProtocol.WindowNode` (-1) and `ChangeSetProtocol.DocumentNode` (-2). Negative ids are never allocated to nodes. A sink that implements version 5 also accepts versions 1 to 4 and refuses any version above 5; `ChangeSet.Version` is 5 only for a set that adds or removes such a listener.
+
+- The backend adds the listener to the page's `window` or `document` (in a browser, `window.addEventListener(type, ...)`; natively, to the window it draws into) and calls `UiContext.Dispatch(WindowNode or DocumentNode, e)` for each event. A `visibilitychange` on the document also goes to a window listener, as in the DOM (the backend reports it to both ids when both listen).
+- Payloads: `resize` carries `ResizeEvent` (`InnerWidth`, `InnerHeight` in CSS pixels), `visibilitychange` carries `VisibilityChangeEvent` (`Hidden`), and `beforeprint`, `afterprint`, `online`, `offline`, `languagechange`, `pageshow`, `pagehide`, `fullscreenchange` and `fullscreenerror` carry `DomEvent`. A window or document listener for any other standard event type (`keydown`, `paste`, ...) takes that type's usual payload.
+- The listener is removed (a recorded `RemoveListener`) when the part of the template that holds it goes away, even when the elements around it are removed in the same commit.
+
+Markup writes them as `<window on:resize="Handler" />` and `<document on:visibilitychange="Handler" />` ([events.md](events.md)).
+
 ## Layout and focus queries, and timers
 
-None of these travel through the change-set protocol, which stays at version 4.
+None of these travel through the change-set protocol.
 
 **Queries.** A sink that can answer questions about the document it holds also implements `IDocumentQueries`; `UiContext.Queries` defaults to
 the sink (assign it to supply them separately, and check `HasQueries`). Component code asks the context, or an `ElementRef`:

@@ -229,4 +229,64 @@ public sealed partial class ReferenceDocument
         Run(() => Dispatch(n, e));
         return e;
     }
+
+    private readonly HashSet<string> _windowListens = [];
+    private readonly HashSet<string> _documentListens = [];
+
+    /// <summary>Whether a component listens for an event type on the window (a <c>&lt;window on:type&gt;</c> in its markup).</summary>
+    /// <param name="type">The DOM event type.</param>
+    /// <returns>Whether a listener is registered.</returns>
+    public bool WindowListens(string type) => _windowListens.Contains(type);
+
+    /// <summary>Whether a component listens for an event type on the document (a <c>&lt;document on:type&gt;</c> in its markup).</summary>
+    /// <param name="type">The DOM event type.</param>
+    /// <returns>Whether a listener is registered.</returns>
+    public bool DocumentListens(string type) => _documentListens.Contains(type);
+
+    /// <summary>
+    /// Raises an event at the window, as the host does for <c>resize</c>, <c>beforeprint</c>, <c>afterprint</c>, <c>online</c>, <c>offline</c> and the like.
+    /// Nothing runs when no component listens for its type.
+    /// </summary>
+    /// <param name="e">The event.</param>
+    /// <returns>The event, so the caller can read <see cref="DomEvent.DefaultPrevented"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="e"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">No context is attached.</exception>
+    public DomEvent RaiseOnWindow(DomEvent e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        UiContext ctx = Context ?? throw new InvalidOperationException("Set ReferenceDocument.Context to the UiContext before dispatching events.");
+        if (_windowListens.Contains(e.Type))
+        {
+            ctx.Batch(() => ctx.Dispatch(ChangeSetProtocol.WindowNode, e));
+        }
+
+        return e;
+    }
+
+    /// <summary>
+    /// Raises an event at the document, then, when its type bubbles and nothing stopped it, at the window, as the DOM does for <c>visibilitychange</c>.
+    /// Nothing runs where no component listens.
+    /// </summary>
+    /// <param name="e">The event.</param>
+    /// <returns>The event, so the caller can read <see cref="DomEvent.DefaultPrevented"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="e"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">No context is attached.</exception>
+    public DomEvent RaiseOnDocument(DomEvent e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        UiContext ctx = Context ?? throw new InvalidOperationException("Set ReferenceDocument.Context to the UiContext before dispatching events.");
+        ctx.Batch(() =>
+        {
+            if (_documentListens.Contains(e.Type))
+            {
+                ctx.Dispatch(ChangeSetProtocol.DocumentNode, e);
+            }
+
+            if (!e.PropagationStopped && DomEvents.Bubbles(e.Type) && _windowListens.Contains(e.Type))
+            {
+                ctx.Dispatch(ChangeSetProtocol.WindowNode, e);
+            }
+        });
+        return e;
+    }
 }

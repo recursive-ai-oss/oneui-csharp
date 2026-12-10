@@ -35,6 +35,9 @@ internal sealed partial class ComponentCompiler
                 case TElement el when el.Tag == "slot":
                     EmitSlot(el, s, parent, before, vars, ind);
                     break;
+                case TElement el when el.Tag is "window" or "document" && _svgDepth == 0:
+                    EmitPageTarget(el, s, vars, ind);
+                    break;
                 case TElement el when el.IsComponent:
                     EmitComponent(el, s, parent, before, vars, ind);
                     break;
@@ -74,6 +77,42 @@ internal sealed partial class ComponentCompiler
         }
 
         Line(ind, s + ".Insert(" + parent + ", " + node + ", " + before + ");");
+    }
+
+    // ---------------------------------------------------------------- the window and the document
+
+    /// <summary>
+    /// <c>&lt;window on:resize="Handler" /&gt;</c> and <c>&lt;document on:visibilitychange="Handler" /&gt;</c>: listeners on the page's window or document.
+    /// They create no node; the listener lives as long as the part of the template that holds it.
+    /// </summary>
+    private void EmitPageTarget(TElement el, string s, Dictionary<string, string> vars, int ind)
+    {
+        bool window = el.Tag == "window";
+        Dictionary<string, string> own = window ? HtmlSupport.WindowEvents : HtmlSupport.DocumentEvents;
+        string node = Ns + ".ChangeSetProtocol." + (window ? "WindowNode" : "DocumentNode");
+        if (el.Kids.Any(k => !IsBlank(k)))
+        {
+            Report(Diag.PageTarget, el.Start, el.Start + 1 + el.Tag.Length, "<" + el.Tag + "> takes no content; it only carries on:event handlers");
+        }
+
+        foreach (Attr a in el.Attrs)
+        {
+            if (a.Prefix != "on")
+            {
+                Report(Diag.PageTarget, a.NameStart, a.NameStart + a.Name.Length, "<" + el.Tag + "> takes only on:event handlers, not '" + a.Name + "'");
+                continue;
+            }
+
+            string? payload = own.TryGetValue(a.Local, out string? p) ? p : HtmlSupport.Events.TryGetValue(a.Local, out p) ? p : null;
+            if (payload is null)
+            {
+                var all = new SortedSet<string>(own.Keys.Concat(HtmlSupport.Events.Keys), StringComparer.Ordinal);
+                Report(Diag.UnknownEvent, a.NameStart + a.Colon + 1, a.NameStart + a.Name.Length, a.Local, string.Join(", ", all));
+                continue;
+            }
+
+            EmitListener(el, a, node, s, vars, ind, payload);
+        }
     }
 
     // ---------------------------------------------------------------- html elements

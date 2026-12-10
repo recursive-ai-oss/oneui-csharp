@@ -1,0 +1,3 @@
+<window on:resize="OnResize" on:beforeprint="{Printing = true}" />
+<document on:visibilitychange="{Hidden = e.Hidden}" />
+<p id="page">{$"{Width}x{(Printing ? "print" : "screen")}, hidden={Hidden}"}</p>

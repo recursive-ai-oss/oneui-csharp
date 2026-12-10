@@ -79,6 +79,7 @@ internal static class Diag
     public static readonly DiagnosticDescriptor TemplateDirective = E("OUI0085", "Templates take no '@' directives",
         "A template takes no '@' directives, so '{0}' would be shown as text; component namespaces come from the C# class's 'using' directives and the project's types, not from the template");
 
+    public static readonly DiagnosticDescriptor PageTarget = E("OUI0087", "Invalid window or document element", "{0}");
     public static readonly DiagnosticDescriptor CanvasSize = E("OUI0086", "Invalid canvas size",
         "'{0}=\"{1}\"' on '<canvas>' is not a non-negative integer; the bitmap size is a whole number of pixels (HTML Standard, canvas element), and anything else would silently become the default of {2}");
 

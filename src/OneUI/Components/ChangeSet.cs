@@ -42,10 +42,14 @@ public enum ChangeKind : byte
     /// <summary>Sets a DOM property that is not an attribute (<c>value</c> and <c>checked</c> of form controls; <c>checked</c> carries <c>"true"</c> or <c>"false"</c>) and the properties of custom elements. <c>Node</c>, <c>Name</c>, <c>Value</c> (the text form); from protocol version 4 also <c>ValueKind</c> and <c>Number</c> type the value (null, string, boolean or number) for a backend that sets script properties.</summary>
     SetProperty,
 
-    /// <summary>Starts delivering events of one type from a node. <c>Node</c>, <c>Name</c> = the DOM event type (<c>"click"</c>).</summary>
+    /// <summary>
+    /// Starts delivering events of one type from a node. <c>Node</c>, <c>Name</c> = the DOM event type (<c>"click"</c>). From protocol version 5
+    /// <c>Node</c> may also be <see cref="ChangeSetProtocol.WindowNode"/> or <see cref="ChangeSetProtocol.DocumentNode"/>: the backend adds the listener
+    /// to the page's <c>window</c> or <c>document</c> and reports each event back through <see cref="UiContext.Dispatch"/> with that id.
+    /// </summary>
     AddListener,
 
-    /// <summary>Stops delivering events of one type from a node. <c>Node</c>, <c>Name</c> = the DOM event type.</summary>
+    /// <summary>Stops delivering events of one type from a node. <c>Node</c>, <c>Name</c> = the DOM event type. <c>Node</c> may be the window or document id as for <see cref="AddListener"/>.</summary>
     RemoveListener,
 
     /// <summary>Adds a style sheet that applies to the whole document. <c>Name</c> = a key that identifies it (the same key is added once), <c>Value</c> = the CSS text.</summary>
@@ -149,7 +153,7 @@ public sealed class ChangeSet
 
     /// <summary>
     /// The lowest protocol version that can express every change in this set, not the highest version this library speaks
-    /// (<see cref="ChangeSetProtocol.Version"/>): 4 when a <see cref="ChangeKind.SetProperty"/> carries a <see cref="PropertyKind.Boolean"/>
+    /// (<see cref="ChangeSetProtocol.Version"/>): 5 when a listener is added to or removed from the window or the document, else 4 when a <see cref="ChangeKind.SetProperty"/> carries a <see cref="PropertyKind.Boolean"/>
     /// or <see cref="PropertyKind.Number"/> value, else 3 when the set scrolls, else 2 when it creates a namespaced element or moves focus, else 1.
     /// A backend that implements version N applies every set whose <c>Version</c> is N or lower, so an older backend keeps working
     /// with a newer library for as long as the app uses nothing newer, and refuses only the sets that need what it lacks.
@@ -171,6 +175,8 @@ public sealed class ChangeSet
         {
             switch (c.Kind)
             {
+                case ChangeKind.AddListener or ChangeKind.RemoveListener when c.Node is ChangeSetProtocol.WindowNode or ChangeSetProtocol.DocumentNode:
+                    return 5;
                 case ChangeKind.SetProperty:
                     if (c.ValueKind is PropertyKind.Boolean or PropertyKind.Number)
                     {
@@ -199,15 +205,25 @@ public static class ChangeSetProtocol
     /// version they do not know. This is the highest version this library speaks; each <see cref="ChangeSet"/> names the lowest one it needs, in <see cref="ChangeSet.Version"/>. Version 1 is the first; version 2 adds <see cref="ChangeKind.CreateElementNS"/> and <see cref="ChangeKind.Focus"/>;
     /// version 3 adds <see cref="ChangeKind.ScrollIntoView"/>, <see cref="ChangeKind.ScrollTo"/> and <see cref="ChangeKind.ScrollBy"/>.
     /// Version 4 adds <see cref="Change.ValueKind"/> and <see cref="Change.Number"/> to <see cref="ChangeKind.SetProperty"/>.
+    /// Version 5 lets <see cref="ChangeKind.AddListener"/> and <see cref="ChangeKind.RemoveListener"/> name <see cref="WindowNode"/> or <see cref="DocumentNode"/>.
     /// Each version changes nothing else.
     /// </summary>
-    public const int Version = 4;
+    public const int Version = 5;
 
     /// <summary>The XML namespace of SVG elements, carried by <see cref="ChangeKind.CreateElementNS"/>.</summary>
     public const string SvgNamespace = "http://www.w3.org/2000/svg";
 
     /// <summary>The XML namespace of HTML elements, the one <see cref="ChangeKind.CreateElement"/> creates in.</summary>
     public const string HtmlNamespace = "http://www.w3.org/1999/xhtml";
+
+    /// <summary>
+    /// The id that stands for the page's <c>window</c> in <see cref="ChangeKind.AddListener"/>, <see cref="ChangeKind.RemoveListener"/> and
+    /// <see cref="UiContext.Dispatch"/> (protocol version 5). Negative, so it never collides with an allocated node id.
+    /// </summary>
+    public const int WindowNode = -1;
+
+    /// <summary>The id that stands for the page's <c>document</c> in the same places as <see cref="WindowNode"/> (protocol version 5).</summary>
+    public const int DocumentNode = -2;
 
     /// <summary>The id of the container node the backend owns; top-level components are inserted into it.</summary>
     public const int RootNode = 1;

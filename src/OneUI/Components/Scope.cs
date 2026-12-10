@@ -708,7 +708,8 @@ public sealed partial class Scope
         _children.Clear();
         foreach ((int node, string type, Action<DomEvent> handler) in _listeners)
         {
-            Context.RemoveListener(node, type, handler, nodeRemoved: !recordListenerRemoval);
+            // A window or document listener outlives every node, so its removal is always recorded.
+            Context.RemoveListener(node, type, handler, nodeRemoved: !recordListenerRemoval && node >= 0);
         }
 
         _listeners.Clear();

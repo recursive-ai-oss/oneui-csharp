@@ -259,6 +259,9 @@ public class DiagnosticTests
     }
 
     [Fact]
+    public void Oui0087PageTargetAttributesAndContent() => ExpectTemplate("OUI0087", "<window class=\"x\" />\n<p>x</p>", "class=");
+
+    [Fact]
     public void Oui0100CssSyntax() => ExpectCss("OUI0100", ".a { color red; }", "color red");
 
     [Fact]

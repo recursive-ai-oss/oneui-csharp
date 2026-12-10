@@ -249,6 +249,13 @@ public sealed class DataTransferFile
     /// <summary>The size in bytes.</summary>
     public long Size { get; }
 
+    /// <summary>
+    /// The path of the file on this machine, where the host has one: a file dropped from, or pasted out of, the desktop's file manager.
+    /// <see langword="null"/> where the platform does not give a path (in a browser, a page is never told where a file lives) and for
+    /// data a host synthesised. Set by the host that creates the entry; it is a hint, not proof the file still exists.
+    /// </summary>
+    public string? Path { get; init; }
+
     /// <summary>Opens the content. The caller disposes the stream; call on the UI thread.</summary>
     /// <returns>A new readable stream.</returns>
     public Stream Open() => _open();
@@ -369,4 +376,41 @@ public sealed class DataTransfer
             _ => f,
         };
     }
+}
+
+/// <summary>
+/// Payload of the window's <c>resize</c> event (CSSOM View): the viewport's new size. Delivered to a <c>&lt;window on:resize&gt;</c> listener;
+/// the host sends this class with <see cref="ChangeSetProtocol.WindowNode"/> as its node.
+/// </summary>
+public class ResizeEvent : DomEvent
+{
+    /// <summary>Creates a resize event.</summary>
+    /// <param name="type">The DOM event type, <c>"resize"</c>.</param>
+    public ResizeEvent(string type = "resize")
+        : base(type)
+    {
+    }
+
+    /// <summary>The viewport width in CSS pixels, as <c>window.innerWidth</c>.</summary>
+    public double InnerWidth { get; init; }
+
+    /// <summary>The viewport height in CSS pixels, as <c>window.innerHeight</c>.</summary>
+    public double InnerHeight { get; init; }
+}
+
+/// <summary>
+/// Payload of <c>visibilitychange</c> (Page Visibility): whether the page is now hidden (minimised, on another tab or workspace, or covered).
+/// Delivered to a <c>&lt;document on:visibilitychange&gt;</c> or <c>&lt;window on:visibilitychange&gt;</c> listener.
+/// </summary>
+public class VisibilityChangeEvent : DomEvent
+{
+    /// <summary>Creates a visibility event.</summary>
+    /// <param name="type">The DOM event type, <c>"visibilitychange"</c>.</param>
+    public VisibilityChangeEvent(string type = "visibilitychange")
+        : base(type)
+    {
+    }
+
+    /// <summary>Whether <c>document.visibilityState</c> is now <c>"hidden"</c>.</summary>
+    public bool Hidden { get; init; }
 }

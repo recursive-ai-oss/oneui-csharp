@@ -262,6 +262,9 @@ public static class DomEvents
         "touchstart" or "touchmove" or "touchend" or "touchcancel" => typeof(TouchEvent),
         "focus" or "blur" or "focusin" or "focusout" => typeof(FocusEvent),
         "submit" or "reset" or "scroll" or "load" or "error" or "toggle" or "select" or "selectstart" or "selectionchange" => typeof(DomEvent),
+        "resize" => typeof(ResizeEvent),
+        "visibilitychange" => typeof(VisibilityChangeEvent),
+        "beforeprint" or "afterprint" or "online" or "offline" or "languagechange" or "pageshow" or "pagehide" or "fullscreenchange" or "fullscreenerror" => typeof(DomEvent),
         "loadstart" or "durationchange" or "loadedmetadata" or "loadeddata" or "progress" or "canplay" or "canplaythrough" or "play" or "playing" or "pause"
             or "waiting" or "seeking" or "seeked" or "timeupdate" or "volumechange" or "ratechange" or "ended" or "emptied" or "abort" or "stalled" => typeof(DomEvent),
         _ => null,

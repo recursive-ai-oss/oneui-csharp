@@ -57,7 +57,7 @@ foreach (string n in svgCascaded)
 
 // Prefixed names onerender maps onto a computed property when it reads a declaration (OneRender's user-select documentation): they are
 // valid wherever the standard name is, with the same values. OneHtml's table has no entry of its own for them.
-var aliases = new Dictionary<string, string> { ["-webkit-user-select"] = "user-select" };
+var aliases = new Dictionary<string, string> { ["-webkit-user-select"] = "user-select", ["-webkit-app-region"] = "app-region" };
 foreach ((string alias, string target) in aliases)
 {
     if (longhands.Contains(target))
