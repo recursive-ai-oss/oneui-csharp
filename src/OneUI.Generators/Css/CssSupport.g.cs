@@ -359,6 +359,21 @@ internal static partial class CssSupport
         "zoom",
     ];
 
+    public static readonly string[] PseudoClasses =
+    [
+        "active", "any-link", "autofill", "buffering", "checked", "default", "defined", "disabled", "empty", "enabled", "even-less-good", "first-child", "first-of-type", "focus", "focus-visible", "focus-within", "fullscreen", "heading", "hover", "in-range", "indeterminate", "invalid", "last-child", "last-of-type", "link", "local-link", "modal", "muted", "only-child", "only-of-type", "open", "optimum", "optional", "out-of-range", "paused", "picture-in-picture", "placeholder-shown", "playing", "popover-open", "read-only", "read-write", "required", "root", "scope", "seeking", "stalled", "suboptimum", "target", "target-within", "user-invalid", "user-valid", "valid", "visited", "volume-locked",
+    ];
+
+    public static readonly string[] FunctionalPseudoClasses =
+    [
+        "dir", "has", "is", "lang", "not", "nth-child", "nth-last-child", "nth-last-of-type", "nth-of-type", "state", "where",
+    ];
+
+    public static readonly string[] PseudoElements =
+    [
+        "after", "backdrop", "before", "file-selector-button", "first-letter", "first-line", "grammar-error", "marker", "placeholder", "selection", "slider-fill", "slider-thumb", "slider-track", "spelling-error",
+    ];
+
     public static readonly string[] Shorthands =
     [
         "-webkit-line-clamp",
