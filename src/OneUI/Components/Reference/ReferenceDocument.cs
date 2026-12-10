@@ -212,7 +212,7 @@ public sealed class DomNode
 /// (with bubbling and the checkbox default action) back into the <see cref="UiContext"/>.
 /// </summary>
 /// <remarks>Not thread-safe; use it on the thread that drives the context.</remarks>
-public sealed partial class ReferenceDocument : IChangeSink, IDocumentQueries, OneUI.Canvas.ICanvasHost
+public sealed partial class ReferenceDocument : IChangeSink, IDocumentQueries, OneUI.Canvas.ICanvasHost, OneUI.Media.IMediaHost
 {
     private readonly Dictionary<int, DomNode> _nodes = [];
     private readonly List<ChangeSet> _commits = [];
