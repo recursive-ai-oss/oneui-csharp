@@ -29,11 +29,25 @@ public class DomEvent
     /// <summary>Whether a handler asked to cancel the default action (DOM <c>preventDefault</c>); the backend reads it after dispatch.</summary>
     public bool DefaultPrevented { get; private set; }
 
+    // Set when dispatch replaced a backend's older, narrower payload with the class the type now carries: the flags set on the
+    // replacement are passed back to the event the backend holds, and later nodes on the path get the same replacement.
+    internal DomEvent? Source { get; set; }
+
+    internal DomEvent? Upgraded { get; set; }
+
     /// <summary>Stops the event from reaching listeners on ancestors.</summary>
-    public void StopPropagation() => PropagationStopped = true;
+    public void StopPropagation()
+    {
+        PropagationStopped = true;
+        Source?.StopPropagation();
+    }
 
     /// <summary>Cancels the event's default action.</summary>
-    public void PreventDefault() => DefaultPrevented = true;
+    public void PreventDefault()
+    {
+        DefaultPrevented = true;
+        Source?.PreventDefault();
+    }
 }
 
 /// <summary>Modifier keys held during a keyboard or mouse event.</summary>
@@ -75,14 +89,53 @@ public class MouseEvent : DomEvent
     /// <summary>Vertical position in CSS pixels, relative to the viewport.</summary>
     public double ClientY { get; init; }
 
-    /// <summary>Wheel movement in CSS pixels along x, for <c>wheel</c> events.</summary>
+    /// <summary>Horizontal position in CSS pixels, relative to the page (the viewport plus the document's scroll offset).</summary>
+    public double PageX { get; init; }
+
+    /// <summary>Vertical position in CSS pixels, relative to the page.</summary>
+    public double PageY { get; init; }
+
+    /// <summary>Horizontal position in CSS pixels, relative to the padding edge of the target element.</summary>
+    public double OffsetX { get; init; }
+
+    /// <summary>Vertical position in CSS pixels, relative to the padding edge of the target element.</summary>
+    public double OffsetY { get; init; }
+
+    /// <summary>Horizontal position in CSS pixels, relative to the screen.</summary>
+    public double ScreenX { get; init; }
+
+    /// <summary>Vertical position in CSS pixels, relative to the screen.</summary>
+    public double ScreenY { get; init; }
+
+    /// <summary>The buttons held after this event, as UI Events' <c>buttons</c> bitmask: 1 main, 2 secondary, 4 auxiliary, 8 back, 16 forward, 32 pen eraser.</summary>
+    public int Buttons { get; init; }
+
+    /// <summary>The click count for <c>click</c>, <c>dblclick</c>, <c>mousedown</c> and <c>mouseup</c> (1, 2, 3, ...), and 0 for events that carry none.</summary>
+    public int Detail { get; init; }
+
+    /// <summary>For <c>mouseover</c>, <c>mouseout</c>, <c>mouseenter</c>, <c>mouseleave</c> and their pointer forms, the node the pointer came from or went to, or 0.</summary>
+    public int RelatedTarget { get; init; }
+
+    /// <summary>Wheel movement along x, for <c>wheel</c> events, in the unit <see cref="WheelEvent.DeltaMode"/> names (CSS pixels unless it says otherwise).</summary>
     public double DeltaX { get; init; }
 
-    /// <summary>Wheel movement in CSS pixels along y, for <c>wheel</c> events.</summary>
+    /// <summary>Wheel movement along y, for <c>wheel</c> events, in the unit <see cref="WheelEvent.DeltaMode"/> names (CSS pixels unless it says otherwise).</summary>
     public double DeltaY { get; init; }
 
     /// <summary>The modifier keys held.</summary>
     public EventModifiers Modifiers { get; init; }
+
+    /// <summary>Whether Shift was held.</summary>
+    public bool ShiftKey => (Modifiers & EventModifiers.Shift) != 0;
+
+    /// <summary>Whether Control was held.</summary>
+    public bool CtrlKey => (Modifiers & EventModifiers.Control) != 0;
+
+    /// <summary>Whether Alt (Option on macOS) was held.</summary>
+    public bool AltKey => (Modifiers & EventModifiers.Alt) != 0;
+
+    /// <summary>Whether Meta (Windows key, Command on macOS) was held.</summary>
+    public bool MetaKey => (Modifiers & EventModifiers.Meta) != 0;
 }
 
 /// <summary>Payload of <c>keydown</c> and <c>keyup</c>, after the UI Events specification's KeyboardEvent.</summary>
@@ -104,11 +157,48 @@ public class KeyboardEvent : DomEvent
     /// <summary>Whether the key is auto-repeating.</summary>
     public bool Repeat { get; init; }
 
+    /// <summary>Whether the key was pressed while an IME composition session was active (UI Events <c>isComposing</c>).</summary>
+    public bool IsComposing { get; init; }
+
+    /// <summary>Where on the keyboard the key is (UI Events <c>location</c>).</summary>
+    public KeyLocation Location { get; init; }
+
     /// <summary>The modifier keys held.</summary>
     public EventModifiers Modifiers { get; init; }
+
+    /// <summary>Whether Shift was held.</summary>
+    public bool ShiftKey => (Modifiers & EventModifiers.Shift) != 0;
+
+    /// <summary>Whether Control was held.</summary>
+    public bool CtrlKey => (Modifiers & EventModifiers.Control) != 0;
+
+    /// <summary>Whether Alt (Option on macOS) was held.</summary>
+    public bool AltKey => (Modifiers & EventModifiers.Alt) != 0;
+
+    /// <summary>Whether Meta (Windows key, Command on macOS) was held.</summary>
+    public bool MetaKey => (Modifiers & EventModifiers.Meta) != 0;
 }
 
-/// <summary>Payload of <c>input</c> and <c>change</c> on form controls: the control's current value and checked state.</summary>
+/// <summary>Where a key sits on the keyboard: UI Events' <c>KeyboardEvent.location</c> constants.</summary>
+public enum KeyLocation : byte
+{
+    /// <summary>The key has one place (<c>DOM_KEY_LOCATION_STANDARD</c>).</summary>
+    Standard = 0,
+
+    /// <summary>The left of two keys such as Shift (<c>DOM_KEY_LOCATION_LEFT</c>).</summary>
+    Left = 1,
+
+    /// <summary>The right of two keys such as Shift (<c>DOM_KEY_LOCATION_RIGHT</c>).</summary>
+    Right = 2,
+
+    /// <summary>The numeric keypad (<c>DOM_KEY_LOCATION_NUMPAD</c>).</summary>
+    Numpad = 3,
+}
+
+/// <summary>
+/// Payload of <c>input</c>, <c>change</c> and <c>beforeinput</c>: on form controls the control's current value and checked state, and, after
+/// Input Events Level 2, what kind of edit it is. <c>beforeinput</c> is cancelable and comes before the edit; <c>input</c> after it.
+/// </summary>
 public class InputEvent : DomEvent
 {
     /// <summary>Creates an input event.</summary>
@@ -123,6 +213,18 @@ public class InputEvent : DomEvent
 
     /// <summary>The control's checked state after the change, for checkboxes and radio buttons.</summary>
     public bool Checked { get; init; }
+
+    /// <summary>The kind of edit, as Input Events Level 2's <c>inputType</c> (<c>"insertText"</c>, <c>"insertFromPaste"</c>, <c>"deleteContentBackward"</c>, <c>"insertCompositionText"</c>, ...); empty when the backend does not say.</summary>
+    public string InputType { get; init; } = "";
+
+    /// <summary>The text inserted, or <see langword="null"/> when the edit inserts none (a deletion) or the data is in <see cref="DataTransfer"/>.</summary>
+    public string? Data { get; init; }
+
+    /// <summary>Whether the edit happens during an IME composition session.</summary>
+    public bool IsComposing { get; init; }
+
+    /// <summary>The data a paste or drop inserts, when the edit takes rich data (Input Events Level 2 <c>dataTransfer</c>); otherwise <see langword="null"/>.</summary>
+    public DataTransfer? DataTransfer { get; init; }
 }
 
 /// <summary>Payload of <c>focus</c>, <c>blur</c>, <c>focusin</c> and <c>focusout</c>.</summary>
@@ -148,16 +250,88 @@ public static class DomEvents
     public static Type? PayloadOf(string type) => type switch
     {
         "click" or "dblclick" or "auxclick" or "contextmenu" or "mousedown" or "mouseup" or "mousemove" or "mouseenter" or "mouseleave"
-            or "mouseover" or "mouseout" or "pointerdown" or "pointerup" or "pointermove" or "wheel" => typeof(MouseEvent),
-        "keydown" or "keyup" => typeof(KeyboardEvent),
-        "input" or "change" => typeof(InputEvent),
+            or "mouseover" or "mouseout" => typeof(MouseEvent),
+        "pointerdown" or "pointerup" or "pointermove" or "pointerover" or "pointerout" or "pointerenter" or "pointerleave" or "pointercancel"
+            or "gotpointercapture" or "lostpointercapture" => typeof(PointerEvent),
+        "wheel" => typeof(WheelEvent),
+        "keydown" or "keyup" or "keypress" => typeof(KeyboardEvent),
+        "input" or "change" or "beforeinput" => typeof(InputEvent),
+        "compositionstart" or "compositionupdate" or "compositionend" => typeof(CompositionEvent),
+        "copy" or "cut" or "paste" => typeof(ClipboardEvent),
+        "drag" or "dragstart" or "dragend" or "dragenter" or "dragleave" or "dragover" or "drop" => typeof(DragEvent),
+        "touchstart" or "touchmove" or "touchend" or "touchcancel" => typeof(TouchEvent),
         "focus" or "blur" or "focusin" or "focusout" => typeof(FocusEvent),
-        "submit" or "reset" or "scroll" or "load" or "error" or "toggle" or "select" => typeof(DomEvent),
+        "submit" or "reset" or "scroll" or "load" or "error" or "toggle" or "select" or "selectstart" or "selectionchange" => typeof(DomEvent),
+        "loadstart" or "durationchange" or "loadedmetadata" or "loadeddata" or "progress" or "canplay" or "canplaythrough" or "play" or "playing" or "pause"
+            or "waiting" or "seeking" or "seeked" or "timeupdate" or "volumechange" or "ratechange" or "ended" or "emptied" or "abort" or "stalled" => typeof(DomEvent),
         _ => null,
     };
 
+    /// <summary>
+    /// Replaces an event whose class is an older, narrower payload for its type with the class the type carries now: a plain <see cref="MouseEvent"/> for a
+    /// pointer type becomes a <see cref="PointerEvent"/> (mouse, id 1, primary, pressure 0.5 while a button is down, 1 by 1 contact) and for <c>wheel</c> a
+    /// <see cref="WheelEvent"/> in pixels. Backends written before those classes existed keep working; <c>PreventDefault</c> and <c>StopPropagation</c> on the
+    /// replacement reach the original.
+    /// </summary>
+    internal static DomEvent Upgrade(DomEvent e)
+    {
+        if (e.Upgraded is { } done)
+        {
+            return done;
+        }
+
+        if (e.GetType() != typeof(MouseEvent))
+        {
+            return e;
+        }
+
+        var m = (MouseEvent)e;
+        DomEvent? up = PayloadOf(e.Type) switch
+        {
+            Type t when t == typeof(PointerEvent) => new PointerEvent(e.Type)
+            {
+                Target = e.Target,
+                Button = m.Button, Buttons = m.Buttons, Detail = m.Detail, ClientX = m.ClientX, ClientY = m.ClientY, PageX = m.PageX, PageY = m.PageY,
+                OffsetX = m.OffsetX, OffsetY = m.OffsetY, ScreenX = m.ScreenX, ScreenY = m.ScreenY, RelatedTarget = m.RelatedTarget,
+                DeltaX = m.DeltaX, DeltaY = m.DeltaY, Modifiers = m.Modifiers,
+                Pressure = m.Buttons != 0 ? 0.5 : 0,
+            },
+            Type t when t == typeof(WheelEvent) => new WheelEvent(e.Type)
+            {
+                Target = e.Target,
+                Button = m.Button, Buttons = m.Buttons, Detail = m.Detail, ClientX = m.ClientX, ClientY = m.ClientY, PageX = m.PageX, PageY = m.PageY,
+                OffsetX = m.OffsetX, OffsetY = m.OffsetY, ScreenX = m.ScreenX, ScreenY = m.ScreenY, RelatedTarget = m.RelatedTarget,
+                DeltaX = m.DeltaX, DeltaY = m.DeltaY, Modifiers = m.Modifiers, DeltaMode = WheelDeltaMode.Pixel,
+            },
+            _ => null,
+        };
+        if (up is null)
+        {
+            return e;
+        }
+
+        up.Source = e;
+        if (e.DefaultPrevented)
+        {
+            up.PreventDefault();
+        }
+
+        e.Upgraded = up;
+        return up;
+    }
+
+    /// <summary>Whether an event of this type is cancelable, so <see cref="DomEvent.PreventDefault"/> changes what the backend does next (UI Events, Pointer Events, Touch Events, Clipboard API, Input Events and HTML specifications). A backend ignores the flag on the others.</summary>
+    /// <param name="type">The DOM event type.</param>
+    /// <returns><see langword="true"/> for example for <c>click</c>, <c>keydown</c>, <c>beforeinput</c>, <c>paste</c>, <c>dragover</c>, <c>drop</c> and <c>touchstart</c>; <see langword="false"/> for <c>input</c>, <c>focus</c>, <c>pointerenter</c>, <c>pointercancel</c>, <c>dragend</c> and <c>selectionchange</c>.</returns>
+    public static bool IsCancelable(string type) => type is
+        "click" or "dblclick" or "auxclick" or "contextmenu" or "mousedown" or "mouseup" or "mousemove" or "mouseover" or "mouseout" or "wheel"
+        or "pointerdown" or "pointerup" or "pointermove" or "pointerover" or "pointerout"
+        or "keydown" or "keyup" or "keypress" or "beforeinput" or "copy" or "cut" or "paste"
+        or "drag" or "dragstart" or "dragenter" or "dragover" or "drop"
+        or "touchstart" or "touchmove" or "touchend" or "submit" or "reset" or "selectstart";
+
     /// <summary>Whether an event of this type bubbles to ancestors' listeners (UI Events and HTML specifications).</summary>
     /// <param name="type">The DOM event type.</param>
-    /// <returns><see langword="false"/> for <c>focus</c>, <c>blur</c>, <c>mouseenter</c>, <c>mouseleave</c>, <c>load</c> and <c>error</c>.</returns>
-    public static bool Bubbles(string type) => type is not ("focus" or "blur" or "mouseenter" or "mouseleave" or "load" or "error" or "scroll");
+    /// <returns><see langword="false"/> for <c>focus</c>, <c>blur</c>, <c>mouseenter</c>, <c>mouseleave</c>, <c>pointerenter</c>, <c>pointerleave</c>, <c>selectionchange</c>, <c>load</c>, <c>error</c> and <c>scroll</c>.</returns>
+    public static bool Bubbles(string type) => type is not ("focus" or "blur" or "mouseenter" or "mouseleave" or "pointerenter" or "pointerleave" or "selectionchange" or "load" or "error" or "scroll");
 }

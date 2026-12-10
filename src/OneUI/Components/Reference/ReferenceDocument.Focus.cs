@@ -100,7 +100,7 @@ public sealed partial class ReferenceDocument
         Run(() => ClickNode(n, pointer: true));
     }
 
-    /// <summary>Types into a text control: sets its <c>value</c> property, then sends <c>input</c> (and <c>change</c> when <paramref name="commit"/>).</summary>
+    /// <summary>Types into a text control: sends <c>beforeinput</c>, and unless a handler prevents it sets the control's <c>value</c> property, then sends <c>input</c> (and <c>change</c> when <paramref name="commit"/>).</summary>
     /// <param name="selector">The selector.</param>
     /// <param name="value">The control's new value.</param>
     /// <param name="commit">Whether to also send <c>change</c>, as when the control loses focus.</param>
@@ -114,8 +114,15 @@ public sealed partial class ReferenceDocument
 
         Run(() =>
         {
+            var before = new InputEvent("beforeinput") { Target = n.Id, Value = value, InputType = "insertText", Data = value };
+            Dispatch(n, before);
+            if (before.DefaultPrevented)
+            {
+                return;
+            }
+
             n.SetProp("value", value);
-            Dispatch(n, new InputEvent("input") { Target = n.Id, Value = value });
+            Dispatch(n, new InputEvent("input") { Target = n.Id, Value = value, InputType = "insertText", Data = value });
             if (commit)
             {
                 Dispatch(n, new InputEvent("change") { Target = n.Id, Value = value });

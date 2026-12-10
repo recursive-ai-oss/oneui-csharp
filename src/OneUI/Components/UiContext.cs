@@ -131,6 +131,7 @@ public sealed partial class UiContext
     public bool Dispatch(int node, DomEvent e)
     {
         ArgumentNullException.ThrowIfNull(e);
+        e = DomEvents.Upgrade(e);
         if (!_listeners.TryGetValue((node, e.Type), out List<Action<DomEvent>>? list) || list.Count == 0)
         {
             Diagnostics?.Invoke($"No listener for '{e.Type}' on node {node}; event dropped.");
@@ -138,6 +139,11 @@ public sealed partial class UiContext
         }
 
         e.CurrentTarget = node;
+        if (e.Source is { } original)
+        {
+            original.CurrentTarget = node;
+        }
+
         if (e is InputEvent typed)
         {
             _hot?.NoteInput(node, typed);
@@ -462,6 +468,11 @@ public sealed partial class UiContext
             }
         }
 
+        if (c.Kind is ChangeKind.CreateElement or ChangeKind.SetAttribute or ChangeKind.RemoveAttribute or ChangeKind.Remove)
+        {
+            ObserveCanvas(c);
+        }
+
         _pending.Add(c);
         if (!InBatch)
         {
@@ -488,6 +499,7 @@ public sealed partial class UiContext
 
                 bool any = RunDirtyAll();
                 any |= ApplyPending();
+                any |= SubmitCanvases();
 
                 if (_afterCommit.Count > 0)
                 {

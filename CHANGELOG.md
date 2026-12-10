@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Media elements from components: `ElementRef.Media` returns a `MediaElement` with `Play`, `Pause`, `Load`, `CurrentTime`, `Duration`, `Paused`, `Ended`, `Volume`, `Muted`, `PlaybackRate`, `Loop`, `EnterFullscreen`, `ExitFullscreen` and `State` (`MediaState`). Backends implement `IMediaHost` (the sink, or `UiContext.MediaHost`). Markup binds the media events (`on:timeupdate`, `on:ended`, `on:canplay`, ... all `DomEvent`). `ReferenceDocument` models media elements for tests. See `docs/media.md`. Additive.
+- A canvas 2D drawing API: `ElementRef.GetContext2D()` returns a `CanvasContext2D` shaped after the HTML Standard's `CanvasRenderingContext2D` (state stack, transforms, compositing, colour, gradient and pattern styles, line styles and dashes, shadows, filter, rectangles, paths, `CanvasPath` (`Path2D`) with SVG path data, clipping, text, `drawImage`, `ImageData`, `isPointInPath`). Drawing is recorded as `CanvasCommand`s and sent to the backend (`ICanvasHost`) with the commit of the batch it was made in; setting `width` or `height` replaces the bitmap as the specification says. `ReferenceDocument` implements `ICanvasHost` for tests. See `docs/canvas.md`. Additive; the change-set protocol is unchanged.
+- `OUI0086`: a `<canvas>` with a literal `width` or `height` that is not a non-negative whole number.
+- Markup binds the standard events of UI Events, Pointer Events Level 3, Touch Events, Input Events Level 2, the Clipboard API, HTML drag and drop and the Selection API, each with the payload class its specification gives it (`docs/events.md`). New names: `copy`, `cut`, `paste`, `beforeinput`, `compositionstart`/`compositionupdate`/`compositionend`, `selectionchange`, `selectstart`, `drag`, `dragstart`, `dragend`, `dragenter`, `dragleave`, `dragover`, `drop`, `pointerover`, `pointerout`, `pointerenter`, `pointerleave`, `pointercancel`, `gotpointercapture`, `lostpointercapture`, `touchstart`, `touchmove`, `touchend`, `touchcancel` and `keypress`. Other names stay `OUI0020`.
+- New payload classes `PointerEvent` (pointer id and type, pressure, tilt, twist, size, `IsPrimary`), `WheelEvent` (`DeltaZ`, `DeltaMode`), `CompositionEvent`, `ClipboardEvent`, `DragEvent` and `TouchEvent` with `TouchPoint`; `DataTransfer` (types, text and HTML data, files as `DataTransferFile`, `EffectAllowed`, `DropEffect` as `DragEffects`); `WheelDeltaMode` and `KeyLocation`.
+- `MouseEvent` gains `Buttons`, `Detail`, `PageX/Y`, `OffsetX/Y`, `ScreenX/Y`, `RelatedTarget` and `ShiftKey`/`CtrlKey`/`AltKey`/`MetaKey`; `KeyboardEvent` gains `IsComposing`, `Location` and the same key flags; `InputEvent` gains `InputType`, `Data`, `IsComposing` and `DataTransfer`.
+- `DomEvents.IsCancelable(type)` tells a backend whether `PreventDefault` on an event of that type means anything.
+- The reference document raises the new families for tests: `RaisePointer`, `Wheel`, `Paste`, `Copy`, `Cut`, `Compose`, `Drag`, `Touch` and `SelectionChange`.
+
+### Changed
+
+- `pointerdown`, `pointerup` and `pointermove` events carry a `PointerEvent` (a `MouseEvent` subclass, so handlers that take `MouseEvent` still compile) and `wheel` carries a `WheelEvent`. A backend that still sends a plain `MouseEvent` for these types keeps working: `UiContext.Dispatch` upgrades it (mouse pointer, id 1, `Pressure` 0.5 while a button is down; wheel in pixels) and passes `PreventDefault` and `StopPropagation` back to the original.
+- `ReferenceDocument.Input` sends a cancelable `beforeinput` first and leaves the value alone when a handler prevents it.
+- `DomEvents.Bubbles` is false for `pointerenter`, `pointerleave` and `selectionchange` too.
+
 ## [1.5.0] - 2026-12-09
 
 ### Added

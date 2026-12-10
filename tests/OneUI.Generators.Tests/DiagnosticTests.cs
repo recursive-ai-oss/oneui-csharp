@@ -336,6 +336,9 @@ public class DiagnosticTests
     public void Oui0084AnUnknownSlotOfAScriptElementIsAWarning() => CustomElementTests.ExpectAt("OUI0084", "<x-player><i slot=\"nope\">n</i></x-player>", "slot=\"nope\"");
 
     [Fact]
+    public void Oui0086CanvasSizeLiteral() => ExpectTemplate("OUI0086", "<p><canvas width=\"abc\"></canvas></p>", "width=\"abc\"");
+
+    [Fact]
     public void EveryDiagnosticIdIsDocumentedAndTested()
     {
         string[] ids = typeof(Diag).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)

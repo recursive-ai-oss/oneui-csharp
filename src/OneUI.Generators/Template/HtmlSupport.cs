@@ -151,25 +151,27 @@ internal static class HtmlSupport
     private static Dictionary<string, string> BuildEvents()
     {
         var d = new Dictionary<string, string>();
-        foreach (string t in "click dblclick auxclick contextmenu mousedown mouseup mousemove mouseenter mouseleave mouseover mouseout pointerdown pointerup pointermove wheel".Split(' '))
+        void Add(string payload, string types)
         {
-            d[t] = "MouseEvent";
+            foreach (string t in types.Split(' '))
+            {
+                d[t] = payload;
+            }
         }
 
-        d["keydown"] = "KeyboardEvent";
-        d["keyup"] = "KeyboardEvent";
-        d["input"] = "InputEvent";
-        d["change"] = "InputEvent";
-        foreach (string t in "focus blur focusin focusout".Split(' '))
-        {
-            d[t] = "FocusEvent";
-        }
-
-        foreach (string t in "submit reset scroll load error toggle select".Split(' '))
-        {
-            d[t] = "DomEvent";
-        }
-
+        // Keep in step with OneUI.Components.DomEvents.PayloadOf; a test compares the two.
+        Add("MouseEvent", "click dblclick auxclick contextmenu mousedown mouseup mousemove mouseenter mouseleave mouseover mouseout");
+        Add("PointerEvent", "pointerdown pointerup pointermove pointerover pointerout pointerenter pointerleave pointercancel gotpointercapture lostpointercapture");
+        Add("WheelEvent", "wheel");
+        Add("KeyboardEvent", "keydown keyup keypress");
+        Add("InputEvent", "input change beforeinput");
+        Add("CompositionEvent", "compositionstart compositionupdate compositionend");
+        Add("ClipboardEvent", "copy cut paste");
+        Add("DragEvent", "drag dragstart dragend dragenter dragleave dragover drop");
+        Add("TouchEvent", "touchstart touchmove touchend touchcancel");
+        Add("FocusEvent", "focus blur focusin focusout");
+        Add("DomEvent", "submit reset scroll load error toggle select selectstart selectionchange");
+        Add("DomEvent", "loadstart durationchange loadedmetadata loadeddata progress canplay canplaythrough play playing pause waiting seeking seeked timeupdate volumechange ratechange ended emptied abort stalled");
         return d;
     }
 

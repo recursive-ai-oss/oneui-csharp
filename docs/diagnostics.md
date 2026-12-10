@@ -15,7 +15,7 @@ The markup compiler reports every problem with a stable id, at the line and colu
 | OUI0013 | The element is not allowed in a component template (`script`, `style`, `iframe`, ...), or not allowed inside `<svg>` (SVG text, HTML elements, components, slots, animation, filters). | Use the class for behavior and the `.css` file for styles; inside `<svg>` use the shapes listed in `markup.md`; put text in an HTML element beside the icon. |
 | OUI0014 | An HTML event attribute such as `onclick`. | Use `on:click="Handler"`. |
 | OUI0015 | `style="..."` contains `{...}`. | Bind one property at a time: `style:color="{expr}"`. |
-| OUI0020 | Unknown DOM event in `on:`. | The message lists the events. |
+| OUI0020 | Unknown DOM event in `on:`. | The message lists the events; [events.md](events.md) has the table by family. |
 | OUI0021 | The handler method does not exist. | Declare it, or write an expression in braces: `on:click="{count++}"`. |
 | OUI0022 | The handler must return `void` and take no parameter or the event payload type. | `void M()` or `void M(MouseEvent e)`. |
 | OUI0030 | A binding is not a valid C# expression. | Fix the expression. |
@@ -38,6 +38,7 @@ The markup compiler reports every problem with a stable id, at the line and colu
 | OUI0083 | A proxy property cannot be set from markup: its type is not string, bool, a number or an enum, the text is not a value of its type, or text and expressions are mixed in a non-string property. | Pass an expression in braces, or give the property one of those types. |
 | OUI0084 | Warning: a child's `slot="name"` names a slot the proxy does not declare with `JsSlot`. | Fix the name, or declare the slot on the proxy. |
 | OUI0085 | A line at the top of the template starts with `@` and a letter (`@using OneApp.Kit`, `@inherits X`): directives of another template language, which would be shown as text. An `@` inside text is ordinary text. | Delete the line. Templates take no `@` directives; component namespaces come from the `using` directives of the component's C# class and the project's types. |
+| OUI0086 | A `<canvas>` has a literal `width` or `height` that is not a non-negative whole number (`width="abc"`, `height="1.5"`), which the browser would turn into the default size. | Write digits (`width="320"`) or bind the size: `width="{W}"`. See [canvas.md](canvas.md). |
 | OUI0100 | CSS syntax error. | Fix the declaration or rule. |
 | OUI0101 | The CSS property is not supported by the renderer. | See `docs/css-support.md`; the message suggests the closest name. |
 | OUI0102 | The value is not valid for the property. | The message lists the keywords. |
