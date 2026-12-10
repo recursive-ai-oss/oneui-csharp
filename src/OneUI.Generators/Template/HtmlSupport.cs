@@ -171,6 +171,7 @@ internal static class HtmlSupport
         Add("TouchEvent", "touchstart touchmove touchend touchcancel");
         Add("FocusEvent", "focus blur focusin focusout");
         Add("DomEvent", "submit reset scroll load error toggle select selectstart selectionchange");
+        Add("DomEvent", "loadstart durationchange loadedmetadata loadeddata progress canplay canplaythrough play playing pause waiting seeking seeked timeupdate volumechange ratechange ended emptied abort stalled");
         return d;
     }
 

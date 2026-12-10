@@ -19,6 +19,7 @@ in the table is `OUI0020`; the wrong parameter type is `OUI0022`. Events come fr
 | Focus | `focus` `blur` `focusin` `focusout` | `FocusEvent` | `focusin`, `focusout` | UI Events |
 | Selection | `select` `selectstart` `selectionchange` | `DomEvent` | not `selectionchange` | HTML, Selection API |
 | Other | `submit` `reset` `scroll` `load` `error` `toggle` | `DomEvent` | not `scroll`, `load`, `error` | HTML |
+| Media | `loadstart` `durationchange` `loadedmetadata` `loadeddata` `progress` `canplay` `canplaythrough` `play` `playing` `pause` `waiting` `seeking` `seeked` `timeupdate` `volumechange` `ratechange` `ended` `emptied` `abort` `stalled` | `DomEvent` | no | HTML §4.8.11.8; on `audio` and `video` (see [media.md](media.md)) |
 
 `selectionchange` is delivered to every node that listens for it when the page's or a text control's selection changes (the DOM fires it at the document or the control; a
 component has no document node to listen on). Not in the table because the spec's events need machinery a component does not have: `pointerrawupdate`, `beforecopy`, the legacy
