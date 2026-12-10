@@ -13,7 +13,7 @@
   <ItemGroup>
     <!-- tools/css-table only: the engine packages whose property tables feed the generator. -->
     <PackageVersion Include="RecursiveAI.OneHtml" Version="1.9.1" />
-    <PackageVersion Include="RecursiveAI.OneRender" Version="1.7.1-preview.1" />
+    <PackageVersion Include="RecursiveAI.OneRender" Version="1.7.1" />
   </ItemGroup>
   <ItemGroup>
     <!-- Test projects only. -->
