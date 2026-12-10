@@ -1,3 +1,4 @@
+using OneUI.Canvas;
 using OneUI;
 using OneUI.AotSmoke;
 using OneUI.Components;
@@ -138,7 +139,8 @@ var canvas = smokeCanvas.Surface.GetContext2D();
 canvas.BeginPath();
 canvas.Arc(60, 40, 20, 0, Math.PI * 2);
 bool canvasOk = dom4.CanvasFrames(smokeCanvas.Surface.Node).Count >= 1 && dom4.CanvasCommands(smokeCanvas.Surface.Node).Count > 6
-    && canvas.IsPointInPath(60, 40) && !canvas.IsPointInPath(100, 5) && canvas.MeasureText("abc").Width > 0;
+    && canvas.IsPointInPath(60, 40) && !canvas.IsPointInPath(100, 5) && canvas.MeasureText("abc").Width > 0
+    && canvas.IsPointInStroke(40, 40) && dom4.CanvasCommands(smokeCanvas.Surface.Node).Any(c => c.Op == CanvasOp.UpdateGradient) && !canvas.IsPointInStroke(60, 40);
 Console.WriteLine($"canvas={canvasOk} commands={dom4.CanvasCommands(smokeCanvas.Surface.Node).Count}");
 // Listeners on the window and the document, and an interpolated binding.
 var dom5 = new ReferenceDocument();

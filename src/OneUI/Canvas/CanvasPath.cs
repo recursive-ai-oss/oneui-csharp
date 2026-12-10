@@ -166,16 +166,57 @@ public sealed class CanvasPath
             }
         }
 
-        if (!double.IsFinite(x) || !double.IsFinite(y) || !double.IsFinite(width) || !double.IsFinite(height) || Array.Exists(radii, r => !double.IsFinite(r)))
+        if (Array.Exists(radii, r => !double.IsFinite(r)))
+        {
+            return;
+        }
+
+        var points = new CanvasCornerRadius[radii.Length];
+        for (int i = 0; i < radii.Length; i++)
+        {
+            points[i] = new CanvasCornerRadius(radii[i], radii[i]);
+        }
+
+        RoundRect(x, y, width, height, points);
+    }
+
+    /// <summary>
+    /// Adds a closed rounded rectangle whose corners are elliptical, as <c>roundRect</c> does when its radii are <c>DOMPointInit</c> values
+    /// (<c>{ x, y }</c>: the horizontal and vertical radius of the corner). The list forms are those of
+    /// <see cref="RoundRect(double, double, double, double, double[])"/>.
+    /// </summary>
+    /// <param name="x">Left.</param>
+    /// <param name="y">Top.</param>
+    /// <param name="width">Width; may be negative.</param>
+    /// <param name="height">Height; may be negative.</param>
+    /// <param name="radii">One to four corner radii.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A radius component is negative, or the list has no or more than four entries.</exception>
+    public void RoundRect(double x, double y, double width, double height, CanvasCornerRadius[] radii)
+    {
+        ArgumentNullException.ThrowIfNull(radii);
+        if (radii.Length is 0 or > 4)
+        {
+            throw new ArgumentOutOfRangeException(nameof(radii), "roundRect takes one to four radii.");
+        }
+
+        foreach (CanvasCornerRadius r in radii)
+        {
+            if (r.X < 0 || r.Y < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(radii), "A corner radius cannot be negative.");
+            }
+        }
+
+        if (!double.IsFinite(x) || !double.IsFinite(y) || !double.IsFinite(width) || !double.IsFinite(height) || Array.Exists(radii, r => !double.IsFinite(r.X) || !double.IsFinite(r.Y)))
         {
             return;
         }
 
         // Corner order of the specification: upper-left, upper-right, lower-right, lower-left.
-        double ul = radii[0];
-        double ur = radii.Length switch { 1 => radii[0], _ => radii[1] };
-        double lr = radii.Length switch { 1 => radii[0], 2 => radii[0], _ => radii[2] };
-        double ll = radii.Length switch { 1 => radii[0], 2 => radii[1], 3 => radii[1], _ => radii[3] };
+        CanvasCornerRadius ul = radii[0];
+        CanvasCornerRadius ur = radii.Length switch { 1 => radii[0], _ => radii[1] };
+        CanvasCornerRadius lr = radii.Length switch { 1 => radii[0], 2 => radii[0], _ => radii[2] };
+        CanvasCornerRadius ll = radii.Length switch { 1 => radii[0], 2 => radii[1], 3 => radii[1], _ => radii[3] };
 
         // A negative width or height flips the rectangle (roundRect step: normalise), so the radii keep their corners.
         double w = Math.Abs(width);
@@ -192,16 +233,13 @@ public sealed class CanvasPath
             (ul, ll, ur, lr) = (ll, ul, lr, ur);
         }
 
+        // Horizontal radii must fit the width and vertical radii the height; one factor scales them all (CSS Backgrounds 3, 5.5).
         double scale = 1;
-        Fit(ul + ur, w, ref scale);
-        Fit(ll + lr, w, ref scale);
-        Fit(ul + ll, h, ref scale);
-        Fit(ur + lr, h, ref scale);
-        ul *= scale;
-        ur *= scale;
-        lr *= scale;
-        ll *= scale;
-        Add(new CanvasCommand(CanvasOp.RoundRect, left, top, w, h, Numbers: [ul, ul, ur, ur, lr, lr, ll, ll]));
+        Fit(ul.X + ur.X, w, ref scale);
+        Fit(ll.X + lr.X, w, ref scale);
+        Fit(ul.Y + ll.Y, h, ref scale);
+        Fit(ur.Y + lr.Y, h, ref scale);
+        Add(new CanvasCommand(CanvasOp.RoundRect, left, top, w, h, Numbers: [ul.X * scale, ul.Y * scale, ur.X * scale, ur.Y * scale, lr.X * scale, lr.Y * scale, ll.X * scale, ll.Y * scale]));
     }
 
     /// <summary>Adds another path's subpaths, transformed (<c>addPath</c>).</summary>

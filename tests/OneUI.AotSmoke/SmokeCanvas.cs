@@ -25,6 +25,11 @@ public partial class SmokeCanvas
         g.StrokeStyle = "white";
         g.Stroke(new CanvasPath("M10 40 C 30 10 60 70 110 40"));
         g.Font = "14px sans-serif";
+        g.FontKerning = CanvasFontKerning.None;
+        g.Lang = "en";
+        g.Filter = "blur(0)";
         g.FillText("smoke", 12, 24);
+        gradient.AddColorStop(0.5, "#ffffff"); // a stop after assignment is recorded as an update
+        g.RoundRect(8, 8, 40, 20, [new CanvasCornerRadius(10, 4)]);
     }
 }

@@ -32,8 +32,36 @@ public sealed partial class UiContext
     /// <param name="node">The element id.</param>
     /// <returns>The context.</returns>
     /// <exception cref="InvalidOperationException">The node is not a <c>canvas</c> element of this context, or was removed.</exception>
-    public CanvasContext2D GetCanvas2D(int node) =>
-        _canvases.TryGetValue(node, out CanvasContext2D? c) ? c : throw new InvalidOperationException("Node " + node + " is not a canvas element of this context (or it was removed).");
+    public CanvasContext2D GetCanvas2D(int node) => GetCanvas2D(node, null);
+
+    /// <summary>
+    /// <see cref="GetCanvas2D(int)"/> with the settings of <c>getContext("2d", settings)</c>. The first call for a canvas fixes its settings
+    /// (<c>alpha</c>, <c>colorSpace</c>, <c>willReadFrequently</c>, <c>desynchronized</c>), which the backend reads from
+    /// <see cref="CanvasFrame.Settings"/>; later calls return the same context and their settings are ignored, as in the HTML Standard.
+    /// </summary>
+    /// <param name="node">The element id.</param>
+    /// <param name="settings">The settings, or <see langword="null"/> for the defaults.</param>
+    /// <returns>The context.</returns>
+    /// <exception cref="InvalidOperationException">The node is not a <c>canvas</c> element of this context, or was removed.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The colour space is not a defined value.</exception>
+    public CanvasContext2D GetCanvas2D(int node, CanvasContextSettings? settings)
+    {
+        CanvasContext2D c = _canvases.TryGetValue(node, out CanvasContext2D? found) ? found : throw new InvalidOperationException("Node " + node + " is not a canvas element of this context (or it was removed).");
+        c.ApplySettings(settings);
+        return c;
+    }
+
+    // The focus query a canvas asks for drawFocusIfNeeded: null when the backend answers none or a commit is being applied.
+    internal IDocumentQueries? TryQueries()
+    {
+        if (Queries is not { } q || _busy)
+        {
+            return null;
+        }
+
+        CommitNow();
+        return q;
+    }
 
     internal void ForgetCanvas(int node)
     {

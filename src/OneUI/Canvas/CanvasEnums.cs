@@ -155,6 +155,81 @@ public enum CanvasRepetition
     NoRepeat,
 }
 
+/// <summary>Whether a font's kerning is applied (<c>fontKerning</c>).</summary>
+public enum CanvasFontKerning
+{
+    /// <summary><c>auto</c>, the default: the engine decides.</summary>
+    Auto,
+    /// <summary><c>normal</c>: kerning is applied.</summary>
+    Normal,
+    /// <summary><c>none</c>: kerning is not applied.</summary>
+    None,
+}
+
+/// <summary>The speed and legibility trade-off of text drawing (<c>textRendering</c>, CSS Text Level 3 <c>text-rendering</c>).</summary>
+public enum CanvasTextRendering
+{
+    /// <summary><c>auto</c>, the default.</summary>
+    Auto,
+    /// <summary><c>optimizeSpeed</c>.</summary>
+    OptimizeSpeed,
+    /// <summary><c>optimizeLegibility</c>.</summary>
+    OptimizeLegibility,
+    /// <summary><c>geometricPrecision</c>.</summary>
+    GeometricPrecision,
+}
+
+/// <summary>The width of the font face (<c>fontStretch</c>, the keywords of CSS Fonts Level 4 <c>font-stretch</c>). The numbers run from -4 (ultra-condensed) to 4 (ultra-expanded) around <c>Normal</c> = 0.</summary>
+public enum CanvasFontStretch
+{
+    /// <summary><c>ultra-condensed</c>.</summary>
+    UltraCondensed = -4,
+    /// <summary><c>extra-condensed</c>.</summary>
+    ExtraCondensed = -3,
+    /// <summary><c>condensed</c>.</summary>
+    Condensed = -2,
+    /// <summary><c>semi-condensed</c>.</summary>
+    SemiCondensed = -1,
+    /// <summary><c>normal</c>, the default.</summary>
+    Normal = 0,
+    /// <summary><c>semi-expanded</c>.</summary>
+    SemiExpanded = 1,
+    /// <summary><c>expanded</c>.</summary>
+    Expanded = 2,
+    /// <summary><c>extra-expanded</c>.</summary>
+    ExtraExpanded = 3,
+    /// <summary><c>ultra-expanded</c>.</summary>
+    UltraExpanded = 4,
+}
+
+/// <summary>Which capital-letter forms text uses (<c>fontVariantCaps</c>, CSS Fonts Level 4 <c>font-variant-caps</c>).</summary>
+public enum CanvasFontVariantCaps
+{
+    /// <summary><c>normal</c>, the default.</summary>
+    Normal,
+    /// <summary><c>small-caps</c>.</summary>
+    SmallCaps,
+    /// <summary><c>all-small-caps</c>.</summary>
+    AllSmallCaps,
+    /// <summary><c>petite-caps</c>.</summary>
+    PetiteCaps,
+    /// <summary><c>all-petite-caps</c>.</summary>
+    AllPetiteCaps,
+    /// <summary><c>unicase</c>.</summary>
+    Unicase,
+    /// <summary><c>titling-caps</c>.</summary>
+    TitlingCaps,
+}
+
+/// <summary>The colour space of a canvas bitmap (<c>PredefinedColorSpace</c>, HTML Standard §4.12.5.1).</summary>
+public enum CanvasColorSpace
+{
+    /// <summary><c>srgb</c>, the default.</summary>
+    Srgb,
+    /// <summary><c>display-p3</c>.</summary>
+    DisplayP3,
+}
+
 /// <summary>The specification's spellings of the canvas enumerations, as they appear in <see cref="CanvasCommand.Text"/>.</summary>
 public static class CanvasNames
 {
@@ -217,4 +292,55 @@ public static class CanvasNames
     /// <param name="value">The repetition.</param>
     /// <returns>For instance <c>repeat-x</c>.</returns>
     public static string Of(CanvasRepetition value) => value switch { CanvasRepetition.RepeatX => "repeat-x", CanvasRepetition.RepeatY => "repeat-y", CanvasRepetition.NoRepeat => "no-repeat", _ => "repeat" };
+
+    /// <summary>The name of a font kerning mode.</summary>
+    /// <param name="value">The mode.</param>
+    /// <returns><c>auto</c>, <c>normal</c> or <c>none</c>.</returns>
+    public static string Of(CanvasFontKerning value) => value switch { CanvasFontKerning.Normal => "normal", CanvasFontKerning.None => "none", _ => "auto" };
+
+    /// <summary>The name of a text rendering mode.</summary>
+    /// <param name="value">The mode.</param>
+    /// <returns>For instance <c>optimizeLegibility</c>.</returns>
+    public static string Of(CanvasTextRendering value) => value switch
+    {
+        CanvasTextRendering.OptimizeSpeed => "optimizeSpeed",
+        CanvasTextRendering.OptimizeLegibility => "optimizeLegibility",
+        CanvasTextRendering.GeometricPrecision => "geometricPrecision",
+        _ => "auto",
+    };
+
+    /// <summary>The name of a font stretch.</summary>
+    /// <param name="value">The stretch.</param>
+    /// <returns>For instance <c>semi-condensed</c>.</returns>
+    public static string Of(CanvasFontStretch value) => value switch
+    {
+        CanvasFontStretch.UltraCondensed => "ultra-condensed",
+        CanvasFontStretch.ExtraCondensed => "extra-condensed",
+        CanvasFontStretch.Condensed => "condensed",
+        CanvasFontStretch.SemiCondensed => "semi-condensed",
+        CanvasFontStretch.SemiExpanded => "semi-expanded",
+        CanvasFontStretch.Expanded => "expanded",
+        CanvasFontStretch.ExtraExpanded => "extra-expanded",
+        CanvasFontStretch.UltraExpanded => "ultra-expanded",
+        _ => "normal",
+    };
+
+    /// <summary>The name of a capitals variant.</summary>
+    /// <param name="value">The variant.</param>
+    /// <returns>For instance <c>all-small-caps</c>.</returns>
+    public static string Of(CanvasFontVariantCaps value) => value switch
+    {
+        CanvasFontVariantCaps.SmallCaps => "small-caps",
+        CanvasFontVariantCaps.AllSmallCaps => "all-small-caps",
+        CanvasFontVariantCaps.PetiteCaps => "petite-caps",
+        CanvasFontVariantCaps.AllPetiteCaps => "all-petite-caps",
+        CanvasFontVariantCaps.Unicase => "unicase",
+        CanvasFontVariantCaps.TitlingCaps => "titling-caps",
+        _ => "normal",
+    };
+
+    /// <summary>The name of a colour space.</summary>
+    /// <param name="value">The colour space.</param>
+    /// <returns><c>srgb</c> or <c>display-p3</c>.</returns>
+    public static string Of(CanvasColorSpace value) => value == CanvasColorSpace.DisplayP3 ? "display-p3" : "srgb";
 }

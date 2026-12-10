@@ -124,6 +124,31 @@ public sealed class ElementRef
     public OneUI.Canvas.CanvasContext2D GetContext2D() => Bound().GetCanvas2D(_node);
 
     /// <summary>
+    /// <see cref="GetContext2D()"/> with the settings of <c>getContext("2d", settings)</c>: <c>alpha</c>, <c>colorSpace</c>, <c>willReadFrequently</c> and
+    /// <c>desynchronized</c>. The first call fixes them; later calls return the same context and ignore theirs.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    /// <returns>The context.</returns>
+    /// <exception cref="InvalidOperationException">The reference is not bound, or the element is not a <c>canvas</c>.</exception>
+    public OneUI.Canvas.CanvasContext2D GetContext2D(OneUI.Canvas.CanvasContextSettings settings) => Bound().GetCanvas2D(_node, settings);
+
+    /// <summary>The canvas's bitmap as a <c>data:</c> URL (<c>toDataURL</c>); see <see cref="OneUI.Canvas.CanvasContext2D.ToDataUrlAsync"/>.</summary>
+    /// <param name="type">The MIME type, <c>image/png</c> by default.</param>
+    /// <param name="quality">From 0 to 1 for <c>image/jpeg</c> and <c>image/webp</c>.</param>
+    /// <returns>The URL.</returns>
+    /// <exception cref="InvalidOperationException">The reference is not bound, or the element is not a <c>canvas</c>.</exception>
+    /// <exception cref="OneUI.Canvas.CanvasUnavailableException">The backend cannot encode canvases.</exception>
+    public System.Threading.Tasks.Task<string> ToDataUrlAsync(string type = "image/png", double? quality = null) => GetContext2D().ToDataUrlAsync(type, quality);
+
+    /// <summary>The canvas's bitmap as an encoded image (<c>toBlob</c>); see <see cref="OneUI.Canvas.CanvasContext2D.ToBlobAsync"/>.</summary>
+    /// <param name="type">The MIME type, <c>image/png</c> by default.</param>
+    /// <param name="quality">From 0 to 1 for <c>image/jpeg</c> and <c>image/webp</c>.</param>
+    /// <returns>The image, or <see langword="null"/> for a bitmap with no pixels.</returns>
+    /// <exception cref="InvalidOperationException">The reference is not bound, or the element is not a <c>canvas</c>.</exception>
+    /// <exception cref="OneUI.Canvas.CanvasUnavailableException">The backend cannot encode canvases.</exception>
+    public System.Threading.Tasks.Task<OneUI.Canvas.CanvasBlob?> ToBlobAsync(string type = "image/png", double? quality = null) => GetContext2D().ToBlobAsync(type, quality);
+
+    /// <summary>
     /// The media controls of the element, which must be an <c>audio</c> or <c>video</c> element: play, pause, seek, volume, rate, loop and fullscreen,
     /// with the state read back. The events (<c>on:timeupdate</c>, <c>on:ended</c>, ...) are declared in the template.
     /// </summary>

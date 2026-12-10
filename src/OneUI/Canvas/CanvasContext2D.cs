@@ -1,10 +1,11 @@
+using System.Threading.Tasks;
 using OneUI.Components;
 
 namespace OneUI.Canvas;
 
 /// <summary>
 /// The 2D drawing context of a <c>canvas</c> element, shaped after the HTML Standard's <c>CanvasRenderingContext2D</c> (§4.12.5.1) with C# names.
-/// Get it from <see cref="ElementRef.GetContext2D"/> or <see cref="UiContext.GetCanvas2D(int)"/>. Calls only record <see cref="CanvasCommand"/>s;
+/// Get it from <see cref="ElementRef.GetContext2D()"/> or <see cref="UiContext.GetCanvas2D(int)"/>. Calls only record <see cref="CanvasCommand"/>s;
 /// the commands reach the backend (<see cref="ICanvasHost"/>) with the commit of the batch the calls were made in, so a handler that draws a
 /// thousand shapes costs one frame, and a canvas nobody draws on costs nothing.
 /// </summary>
@@ -28,6 +29,9 @@ public sealed class CanvasContext2D
     private bool _reset = true;
     private bool _queued;
     private bool _sent;
+    private readonly Dictionary<int, DomRect> _focusRings = [];
+    private CanvasContextSettings _settings = new();
+    private bool _modeSet;
     private int _width = DefaultWidth;
     private int _height = DefaultHeight;
 
@@ -35,6 +39,34 @@ public sealed class CanvasContext2D
     {
         _ui = ui;
         Node = node;
+    }
+
+    /// <summary>
+    /// The settings the context was created with (<c>getContextAttributes()</c>): <c>alpha</c>, <c>desynchronized</c>, <c>colorSpace</c> and
+    /// <c>willReadFrequently</c>, with the defaults of the HTML Standard for what <c>getContext</c> did not give. A copy; the values are fixed by
+    /// the first <c>GetContext2D</c> call.
+    /// </summary>
+    /// <returns>The settings.</returns>
+    public CanvasContextSettings GetContextAttributes() => _settings with { };
+
+    // The first getContext call decides the settings; later calls return the same context and ignore theirs (HTML Standard, getContext).
+    internal void ApplySettings(CanvasContextSettings? settings)
+    {
+        if (_modeSet)
+        {
+            return;
+        }
+
+        _modeSet = true;
+        if (settings is not null)
+        {
+            if (!Enum.IsDefined(settings.ColorSpace))
+            {
+                throw new ArgumentOutOfRangeException(nameof(settings), "The colour space is not a CanvasColorSpace.");
+            }
+
+            _settings = settings with { };
+        }
     }
 
     /// <summary>The canvas element's node id.</summary>
@@ -86,7 +118,7 @@ public sealed class CanvasContext2D
         }
 
         _sent = true;
-        var frame = new CanvasFrame(Node, _width, _height, _reset, [.. _commands]);
+        var frame = new CanvasFrame(Node, _width, _height, _reset, [.. _commands], _settings);
         _commands.Clear();
         _reset = false;
         return frame;
@@ -114,6 +146,7 @@ public sealed class CanvasContext2D
         _stack.Clear();
         _path.Clear();
         _pathMatrix.Clear();
+        _focusRings.Clear();
         _state = new DrawState();
         _reset = true;
     }
@@ -181,6 +214,7 @@ public sealed class CanvasContext2D
         _stack.Clear();
         _path.Clear();
         _pathMatrix.Clear();
+        _focusRings.Clear();
         _state = new DrawState();
         Emit(new CanvasCommand(CanvasOp.Reset));
     }
@@ -296,7 +330,7 @@ public sealed class CanvasContext2D
         }
     }
 
-    /// <summary>The style for fills (<c>fillStyle</c>). A string converts implicitly; the default is <c>#000000</c>. Gradients and patterns are copied on assignment.</summary>
+    /// <summary>The style for fills (<c>fillStyle</c>). A string converts implicitly; the default is <c>#000000</c>. A gradient or pattern stays live: a stop added or a transform set later applies to the draws that follow.</summary>
     /// <exception cref="ArgumentNullException">The value is null.</exception>
     public CanvasPaint FillStyle
     {
@@ -305,7 +339,7 @@ public sealed class CanvasContext2D
         {
             ArgumentNullException.ThrowIfNull(value);
             _state.Fill = value;
-            Emit(new CanvasCommand(CanvasOp.SetFillStyle, Arg: value));
+            Emit(new CanvasCommand(CanvasOp.SetFillStyle, Arg: value.Snapshot(this)));
         }
     }
 
@@ -318,9 +352,12 @@ public sealed class CanvasContext2D
         {
             ArgumentNullException.ThrowIfNull(value);
             _state.Stroke = value;
-            Emit(new CanvasCommand(CanvasOp.SetStrokeStyle, Arg: value));
+            Emit(new CanvasCommand(CanvasOp.SetStrokeStyle, Arg: value.Snapshot(this)));
         }
     }
+
+    // A gradient or pattern this context uses changed: the command carries the new immutable copy (see CanvasOp.UpdateGradient).
+    internal void ResourceChanged(CanvasOp op, object snapshot) => Emit(new CanvasCommand(op, Arg: snapshot));
 
     /// <summary>The stroke width in bitmap units (<c>lineWidth</c>); zero, negative and non-finite values are ignored. Default 1.</summary>
     public double LineWidth
@@ -469,7 +506,12 @@ public sealed class CanvasContext2D
         }
     }
 
-    /// <summary>A CSS filter list applied to draws (<c>filter</c>), such as <c>blur(2px)</c>; <c>none</c> by default. The backend ignores a list it cannot parse.</summary>
+    /// <summary>
+    /// A CSS filter list applied to draws (<c>filter</c>), such as <c>blur(2px)</c>; <c>none</c> by default. A string that is not a valid filter
+    /// list (Filter Effects Level 1: <c>blur</c>, <c>brightness</c>, <c>contrast</c>, <c>drop-shadow</c>, <c>grayscale</c>, <c>hue-rotate</c>,
+    /// <c>invert</c>, <c>opacity</c>, <c>saturate</c>, <c>sepia</c>, <c>url</c>, with their arguments) is ignored and the old value stays, as the HTML
+    /// Standard says; the grammar is checked, not the colour names or the target of a <c>url()</c>. What is recorded is the trimmed text.
+    /// </summary>
     /// <exception cref="ArgumentNullException">The value is null.</exception>
     public string Filter
     {
@@ -477,8 +519,12 @@ public sealed class CanvasContext2D
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            _state.Filter = value;
-            Emit(new CanvasCommand(CanvasOp.SetFilter, Text: value));
+            if (CanvasCssValues.IsFilter(value))
+            {
+                string text = value.Trim();
+                _state.Filter = text;
+                Emit(new CanvasCommand(CanvasOp.SetFilter, Text: text));
+            }
         }
     }
 
@@ -567,7 +613,7 @@ public sealed class CanvasContext2D
         }
     }
 
-    /// <summary>Extra space between letters as a CSS length (<c>letterSpacing</c>), default <c>0px</c>.</summary>
+    /// <summary>Extra space between letters as a CSS length (<c>letterSpacing</c>), default <c>0px</c>. A value that is not a length is ignored.</summary>
     /// <exception cref="ArgumentNullException">The value is null.</exception>
     public string LetterSpacing
     {
@@ -575,12 +621,15 @@ public sealed class CanvasContext2D
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            _state.LetterSpacing = value;
-            Emit(new CanvasCommand(CanvasOp.SetLetterSpacing, Text: value));
+            if (CanvasCssValues.IsLength(value))
+            {
+                _state.LetterSpacing = value.Trim();
+                Emit(new CanvasCommand(CanvasOp.SetLetterSpacing, Text: _state.LetterSpacing));
+            }
         }
     }
 
-    /// <summary>Extra space between words as a CSS length (<c>wordSpacing</c>), default <c>0px</c>.</summary>
+    /// <summary>Extra space between words as a CSS length (<c>wordSpacing</c>), default <c>0px</c>. A value that is not a length is ignored.</summary>
     /// <exception cref="ArgumentNullException">The value is null.</exception>
     public string WordSpacing
     {
@@ -588,8 +637,83 @@ public sealed class CanvasContext2D
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            _state.WordSpacing = value;
-            Emit(new CanvasCommand(CanvasOp.SetWordSpacing, Text: value));
+            if (CanvasCssValues.IsLength(value))
+            {
+                _state.WordSpacing = value.Trim();
+                Emit(new CanvasCommand(CanvasOp.SetWordSpacing, Text: _state.WordSpacing));
+            }
+        }
+    }
+
+    /// <summary>Whether kerning pairs are applied (<c>fontKerning</c>); default <c>auto</c>.</summary>
+    public CanvasFontKerning FontKerning
+    {
+        get => _state.FontKerning;
+        set
+        {
+            if (Enum.IsDefined(value))
+            {
+                _state.FontKerning = value;
+                Emit(new CanvasCommand(CanvasOp.SetFontKerning, Text: CanvasNames.Of(value)));
+            }
+        }
+    }
+
+    /// <summary>The speed and legibility trade-off of text (<c>textRendering</c>); default <c>auto</c>.</summary>
+    public CanvasTextRendering TextRendering
+    {
+        get => _state.TextRendering;
+        set
+        {
+            if (Enum.IsDefined(value))
+            {
+                _state.TextRendering = value;
+                Emit(new CanvasCommand(CanvasOp.SetTextRendering, Text: CanvasNames.Of(value)));
+            }
+        }
+    }
+
+    /// <summary>The width of the font face (<c>fontStretch</c>); default <c>normal</c>. It applies on top of the <c>font</c> shorthand, which cannot carry the keywords of CSS Fonts 4 beyond the CSS 2 ones.</summary>
+    public CanvasFontStretch FontStretch
+    {
+        get => _state.FontStretch;
+        set
+        {
+            if (Enum.IsDefined(value))
+            {
+                _state.FontStretch = value;
+                Emit(new CanvasCommand(CanvasOp.SetFontStretch, Text: CanvasNames.Of(value)));
+            }
+        }
+    }
+
+    /// <summary>The capital-letter form (<c>fontVariantCaps</c>); default <c>normal</c>.</summary>
+    public CanvasFontVariantCaps FontVariantCaps
+    {
+        get => _state.FontVariantCaps;
+        set
+        {
+            if (Enum.IsDefined(value))
+            {
+                _state.FontVariantCaps = value;
+                Emit(new CanvasCommand(CanvasOp.SetFontVariantCaps, Text: CanvasNames.Of(value)));
+            }
+        }
+    }
+
+    /// <summary>The language of drawn text for shaping and line breaking (<c>lang</c>): a BCP 47 tag, or <c>inherit</c> (the default) to take the canvas element's. A string of the wrong shape is ignored.</summary>
+    /// <exception cref="ArgumentNullException">The value is null.</exception>
+    public string Lang
+    {
+        get => _state.Lang;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (CanvasCssValues.IsLanguage(value))
+            {
+                _state.Lang = value;
+                Emit(new CanvasCommand(CanvasOp.SetLang, Text: value));
+            }
         }
     }
 
@@ -741,6 +865,23 @@ public sealed class CanvasContext2D
         }
     }
 
+    /// <summary>Adds a closed rounded rectangle with elliptical corners (<c>roundRect</c> with <c>DOMPointInit</c> radii); see <see cref="CanvasPath.RoundRect(double, double, double, double, CanvasCornerRadius[])"/> for the list forms.</summary>
+    /// <param name="x">Left.</param>
+    /// <param name="y">Top.</param>
+    /// <param name="width">Width; may be negative.</param>
+    /// <param name="height">Height; may be negative.</param>
+    /// <param name="radii">One to four corner radii.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A radius component is negative or the list is empty or too long.</exception>
+    public void RoundRect(double x, double y, double width, double height, CanvasCornerRadius[] radii)
+    {
+        var scratch = new CanvasPath();
+        scratch.RoundRect(x, y, width, height, radii);
+        foreach (CanvasCommand c in scratch.Segments)
+        {
+            PathOp(c);
+        }
+    }
+
     /// <summary>Adds a path's operations to the default path, transformed by the current matrix like every other path call (<c>addPath</c> on a <c>Path2D</c> is the builder's; here the context's own path takes the operations).</summary>
     /// <param name="path">The path.</param>
     public void AddPath(CanvasPath path)
@@ -833,16 +974,19 @@ public sealed class CanvasContext2D
     }
 
     /// <summary>
-    /// Whether a point is within the stroke of the default path (<c>isPointInStroke</c>). An approximation: the distance to the path's flattened
-    /// segments is compared with half the line width scaled by the current matrix; caps, joins, miters and dashes are not modelled.
+    /// Whether a point, in bitmap coordinates, is within the stroke of the default path (<c>isPointInStroke</c>), computed on the stroke's
+    /// outline with the current <see cref="LineWidth"/>, <see cref="LineCap"/>, <see cref="LineJoin"/>, <see cref="MiterLimit"/>, dash pattern and
+    /// <see cref="LineDashOffset"/>, and the current transform (a non-uniform scale gives an elliptical pen). Answered here, without the backend.
+    /// Curves are flattened finely, so the answer is exact for straight lines and within a small fraction of a pixel on curves. A dashed closed
+    /// subpath starts its pattern at its first point and does not join the last dash to the first.
     /// </summary>
     /// <param name="x">The x coordinate.</param>
     /// <param name="y">The y coordinate.</param>
     /// <returns>True when within the stroke.</returns>
     public bool IsPointInStroke(double x, double y) =>
-        PathGeometry.StrokeContains(PathGeometry.Flatten(_path, _pathMatrix, CanvasMatrix.Identity), x, y, HalfStroke());
+        StrokeContains(PathGeometry.Flatten(_path, _pathMatrix, CanvasMatrix.Identity), x, y, true);
 
-    /// <summary>The approximation of <see cref="IsPointInStroke(double, double)"/> for a <see cref="CanvasPath"/>.</summary>
+    /// <summary>As <see cref="IsPointInStroke(double, double)"/> for a <see cref="CanvasPath"/>, placed with the current matrix.</summary>
     /// <param name="path">The path.</param>
     /// <param name="x">The x coordinate.</param>
     /// <param name="y">The y coordinate.</param>
@@ -850,10 +994,162 @@ public sealed class CanvasContext2D
     public bool IsPointInStroke(CanvasPath path, double x, double y)
     {
         ArgumentNullException.ThrowIfNull(path);
-        return PathGeometry.StrokeContains(PathGeometry.Flatten(path.Segments, null, _state.Transform), x, y, HalfStroke());
+        return StrokeContains(PathGeometry.Flatten(path.Segments, null, CanvasMatrix.Identity), x, y, false);
     }
 
-    private double HalfStroke() => _state.LineWidth / 2 * Math.Sqrt(Math.Abs(_state.Transform.Determinant));
+    // The outline is built in user space, where the pen is round or square, and the point is taken back there: that is how a stroke under a
+    // non-uniform transform gets its shape. Points of the default path were mapped to bitmap space when they were added, so those come back too.
+    private bool StrokeContains(List<Poly> polys, double x, double y, bool deviceSpace)
+    {
+        if (_state.Transform.Invert() is not { } inverse)
+        {
+            return false;
+        }
+
+        if (deviceSpace)
+        {
+            foreach (Poly poly in polys)
+            {
+                for (int i = 0; i < poly.Points.Count; i++)
+                {
+                    poly.Points[i] = inverse.Transform(poly.Points[i].X, poly.Points[i].Y);
+                }
+            }
+        }
+
+        (double ux, double uy) = inverse.Transform(x, y);
+        return StrokeGeometry.Contains(polys, ux, uy, _state.LineWidth, _state.Cap, _state.Join, _state.MiterLimit, _state.Dash, _state.DashOffset);
+    }
+
+    // ---------------------------------------------------------------- focus ring
+
+    /// <summary>
+    /// Draws the platform focus ring around the default path when <paramref name="element"/> has keyboard focus (<c>drawFocusIfNeeded(element)</c>),
+    /// and makes the path's bounding box the element's bounds for accessibility (<see cref="GetFocusRingBounds"/>), as the HTML Standard asks. The
+    /// call is recorded as <see cref="CanvasOp.DrawFocusIfNeeded"/> and the backend draws the ring. Does nothing when the element is not inside this
+    /// canvas (when the backend answers focus queries) or the path is empty. Redraw when focus changes; the canvas does not do that by itself.
+    /// </summary>
+    /// <param name="element">A bound reference to an element inside the canvas (its fallback content).</param>
+    /// <exception cref="InvalidOperationException">The reference is not bound.</exception>
+    public void DrawFocusIfNeeded(ElementRef element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        FocusRing(null, element.Node, element.IsBound);
+    }
+
+    /// <summary>Draws the focus ring around a <see cref="CanvasPath"/> instead of the default path (<c>drawFocusIfNeeded(path, element)</c>); the path is placed with the current matrix.</summary>
+    /// <param name="path">The path to ring.</param>
+    /// <param name="element">A bound reference to an element inside the canvas.</param>
+    /// <exception cref="InvalidOperationException">The reference is not bound.</exception>
+    public void DrawFocusIfNeeded(CanvasPath path, ElementRef element)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(element);
+        FocusRing(path, element.Node, element.IsBound);
+    }
+
+    /// <summary>The bounding box, in bitmap coordinates, of the focus ring last drawn for an element, which is the element's bounds for accessibility; <see langword="null"/> when none was drawn since the bitmap was last cleared.</summary>
+    /// <param name="element">The element's node id.</param>
+    /// <returns>The box.</returns>
+    public DomRect? GetFocusRingBounds(int element) => _focusRings.TryGetValue(element, out DomRect r) ? r : null;
+
+    /// <summary>The elements that have a focus ring on this canvas, with the bounds of each (see <see cref="GetFocusRingBounds"/>).</summary>
+    public IReadOnlyDictionary<int, DomRect> FocusRings => _focusRings;
+
+    private void FocusRing(CanvasPath? path, int node, bool bound)
+    {
+        if (!bound)
+        {
+            throw new InvalidOperationException("The element reference is not bound; use it after the component is mounted and while its element exists.");
+        }
+
+        double focused = -1;
+        if (_ui.TryQueries() is { } q)
+        {
+            if (node == Node || !q.Contains(Node, node))
+            {
+                return;
+            }
+
+            focused = q.GetActiveElement() == node ? 1 : 0;
+        }
+
+        List<Poly> polys = path is null
+            ? PathGeometry.Flatten(_path, _pathMatrix, CanvasMatrix.Identity)
+            : PathGeometry.Flatten(path.Segments, null, _state.Transform);
+        double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
+        foreach (Poly poly in polys)
+        {
+            foreach ((double px, double py) in poly.Points)
+            {
+                minX = Math.Min(minX, px);
+                minY = Math.Min(minY, py);
+                maxX = Math.Max(maxX, px);
+                maxY = Math.Max(maxY, py);
+            }
+        }
+
+        if (minX > maxX)
+        {
+            return;
+        }
+
+        var bounds = new DomRect(minX, minY, maxX - minX, maxY - minY);
+        _focusRings[node] = bounds;
+        Emit(new CanvasCommand(CanvasOp.DrawFocusIfNeeded, node, focused, Arg: path?.Snapshot(), Numbers: [bounds.X, bounds.Y, bounds.Width, bounds.Height]));
+    }
+
+    // ---------------------------------------------------------------- the element's encoders
+
+    /// <summary>
+    /// Encodes the bitmap as a <c>data:</c> URL (<c>HTMLCanvasElement.toDataURL</c>). The drawing so far is committed, then the backend encodes it.
+    /// A bitmap with no pixels (width or height 0) gives <c>data:,</c> without asking the backend. A type other than <c>image/png</c>,
+    /// <c>image/jpeg</c> or <c>image/webp</c> means PNG; the quality only matters for the lossy two and is used only from 0 to 1.
+    /// </summary>
+    /// <param name="type">The MIME type, <c>image/png</c> by default.</param>
+    /// <param name="quality">The quality from 0 to 1, or <see langword="null"/> for the default.</param>
+    /// <returns>The URL.</returns>
+    /// <exception cref="CanvasUnavailableException">The backend cannot encode canvases (the reference document cannot).</exception>
+    /// <exception cref="InvalidOperationException">Called while bindings update or a commit is applied.</exception>
+    public async Task<string> ToDataUrlAsync(string type = "image/png", double? quality = null)
+    {
+        if (_width == 0 || _height == 0)
+        {
+            return "data:,";
+        }
+
+        ICanvasHost host = _ui.CanvasHostForQuery();
+        string? url = await host.ToDataUrlAsync(Node, NormalizeType(type), NormalizeQuality(quality)).ConfigureAwait(true);
+        return url ?? throw new CanvasUnavailableException("This backend cannot encode canvas images.");
+    }
+
+    /// <summary>
+    /// Encodes the bitmap as an image (<c>HTMLCanvasElement.toBlob</c>); the type and quality rules are those of <see cref="ToDataUrlAsync"/>.
+    /// </summary>
+    /// <param name="type">The MIME type, <c>image/png</c> by default.</param>
+    /// <param name="quality">The quality from 0 to 1, or <see langword="null"/> for the default.</param>
+    /// <returns>The image, or <see langword="null"/> when the bitmap has no pixels (the specification delivers null).</returns>
+    /// <exception cref="CanvasUnavailableException">The backend cannot encode canvases.</exception>
+    /// <exception cref="InvalidOperationException">Called while bindings update or a commit is applied.</exception>
+    public async Task<CanvasBlob?> ToBlobAsync(string type = "image/png", double? quality = null)
+    {
+        if (_width == 0 || _height == 0)
+        {
+            return null;
+        }
+
+        ICanvasHost host = _ui.CanvasHostForQuery();
+        CanvasBlob? blob = await host.ToBlobAsync(Node, NormalizeType(type), NormalizeQuality(quality)).ConfigureAwait(true);
+        return blob ?? throw new CanvasUnavailableException("This backend cannot encode canvas images.");
+    }
+
+    private static string NormalizeType(string? type)
+    {
+        string t = (type ?? string.Empty).Trim().ToLowerInvariant();
+        return t is "image/jpeg" or "image/webp" ? t : "image/png";
+    }
+
+    private static double? NormalizeQuality(double? quality) => quality is >= 0 and <= 1 ? quality : null;
 
     // ---------------------------------------------------------------- text
 
@@ -890,7 +1186,14 @@ public sealed class CanvasContext2D
     public TextMetrics MeasureText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        var style = new CanvasTextStyle(_state.Font, _state.Align, _state.Baseline, _state.Direction, _state.LetterSpacing, _state.WordSpacing);
+        var style = new CanvasTextStyle(_state.Font, _state.Align, _state.Baseline, _state.Direction, _state.LetterSpacing, _state.WordSpacing)
+        {
+            FontKerning = _state.FontKerning,
+            TextRendering = _state.TextRendering,
+            FontStretch = _state.FontStretch,
+            FontVariantCaps = _state.FontVariantCaps,
+            Lang = _state.Lang,
+        };
         return _ui.CanvasHostForQuery().MeasureText(Node, text, style) ?? throw new CanvasUnavailableException("This backend cannot measure canvas text.");
     }
 
@@ -1042,6 +1345,11 @@ public sealed class CanvasContext2D
         public CanvasDirection Direction;
         public string LetterSpacing = "0px";
         public string WordSpacing = "0px";
+        public CanvasFontKerning FontKerning;
+        public CanvasTextRendering TextRendering;
+        public CanvasFontStretch FontStretch;
+        public CanvasFontVariantCaps FontVariantCaps;
+        public string Lang = "inherit";
 
         public DrawState Clone() => (DrawState)MemberwiseClone();
     }
