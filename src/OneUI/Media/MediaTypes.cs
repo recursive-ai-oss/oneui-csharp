@@ -51,7 +51,30 @@ public enum MediaCommand
 
     /// <summary>Leave fullscreen (the value is ignored).</summary>
     ExitFullscreen,
+
+    /// <summary><c>requestPictureInPicture()</c> on a video (the value is ignored): the picture floats in a small window kept above the others.</summary>
+    RequestPictureInPicture,
+
+    /// <summary>Leave picture-in-picture (the value is ignored); <c>document.exitPictureInPicture()</c>.</summary>
+    ExitPictureInPicture,
+
+    /// <summary>Assign <c>defaultPlaybackRate</c> (above 0), the rate <c>load()</c> resets <c>playbackRate</c> to.</summary>
+    SetDefaultPlaybackRate,
+
+    /// <summary>Assign <c>preservesPitch</c> (1 or 0).</summary>
+    SetPreservesPitch,
+
+    /// <summary>Assign <c>disablePictureInPicture</c> on a video (1 or 0).</summary>
+    SetDisablePictureInPicture,
+
+    /// <summary><c>fastSeek(time)</c>: seek to the given seconds, may land on a nearby key frame.</summary>
+    FastSeek,
 }
+
+/// <summary>A span of a media resource in seconds: one entry of a <c>TimeRanges</c> (<c>buffered</c>, <c>seekable</c>, <c>played</c>).</summary>
+/// <param name="Start">Seconds.</param>
+/// <param name="End">Seconds, not before <paramref name="Start"/>.</param>
+public readonly record struct TimeRange(double Start, double End);
 
 /// <summary>The state of one <c>audio</c> or <c>video</c> element at the moment it was read: the DOM's <c>HTMLMediaElement</c> properties.</summary>
 /// <param name="CurrentTime">Seconds.</param>
@@ -68,6 +91,15 @@ public enum MediaCommand
 /// <param name="VideoHeight">Intrinsic height in pixels of a video; 0 for audio or before the metadata.</param>
 /// <param name="Error">The element's error, or <see cref="MediaErrorKind.None"/>.</param>
 /// <param name="Fullscreen">Whether the element is shown fullscreen.</param>
+/// <param name="PictureInPicture">Whether the video is shown in the picture-in-picture window (<c>document.pictureInPictureElement</c> is this element).</param>
+/// <param name="DefaultPlaybackRate"><c>defaultPlaybackRate</c>.</param>
+/// <param name="PreservesPitch"><c>preservesPitch</c>.</param>
+/// <param name="DisablePictureInPicture"><c>disablePictureInPicture</c>.</param>
+/// <param name="NetworkState"><c>networkState</c>: 0 empty, 1 idle, 2 loading, 3 no source.</param>
+/// <param name="CurrentSrc"><c>currentSrc</c>: the resource chosen, or empty.</param>
+/// <param name="Buffered"><c>buffered</c>, in order and not overlapping; null or empty when unknown.</param>
+/// <param name="Seekable"><c>seekable</c>; null or empty when unknown.</param>
+/// <param name="Played"><c>played</c>; null or empty when unknown.</param>
 public readonly record struct MediaState(
     double CurrentTime,
     double Duration,
@@ -82,7 +114,16 @@ public readonly record struct MediaState(
     int VideoWidth,
     int VideoHeight,
     MediaErrorKind Error,
-    bool Fullscreen);
+    bool Fullscreen,
+    bool PictureInPicture = false,
+    double DefaultPlaybackRate = 1,
+    bool PreservesPitch = true,
+    bool DisablePictureInPicture = false,
+    int NetworkState = 1,
+    string CurrentSrc = "",
+    TimeRange[]? Buffered = null,
+    TimeRange[]? Seekable = null,
+    TimeRange[]? Played = null);
 
 /// <summary>
 /// What a backend provides so components can drive <c>audio</c> and <c>video</c> elements. The native app and the browser bridge implement it;
@@ -102,6 +143,12 @@ public interface IMediaHost
     /// <param name="value">The argument of the commands that take one; otherwise ignored.</param>
     /// <returns>Whether the element took the command (false: no such element, or fullscreen is unavailable).</returns>
     bool Control(int node, MediaCommand command, double value = 0);
+
+    /// <summary><c>canPlayType(type)</c>: how likely the element is to play a MIME type, optionally with a <c>codecs</c> parameter.</summary>
+    /// <param name="node">The element's node id.</param>
+    /// <param name="type">The MIME type, for example <c>video/mp4; codecs="avc1.42E01E"</c>.</param>
+    /// <returns><c>""</c> (no), <c>"maybe"</c> or <c>"probably"</c>. The default says no to everything.</returns>
+    string CanPlayType(int node, string type) => "";
 }
 
 /// <summary>
@@ -193,4 +240,73 @@ public sealed class MediaElement
     /// <summary>Leaves fullscreen.</summary>
     /// <returns>Whether the backend took the request.</returns>
     public bool ExitFullscreen() => _ui.ControlMedia(_node, MediaCommand.ExitFullscreen, 0);
+
+    /// <summary>
+    /// Shows the video in the picture-in-picture window (<c>requestPictureInPicture()</c>): a small window that floats above the others. The
+    /// <c>enterpictureinpicture</c> event follows on the element, and <c>leavepictureinpicture</c> when it closes.
+    /// </summary>
+    /// <returns>Whether the backend took the request; false when the element is no video, <see cref="DisablePictureInPicture"/> is set, or the system cannot keep a window above others.</returns>
+    public bool RequestPictureInPicture() => _ui.ControlMedia(_node, MediaCommand.RequestPictureInPicture, 0);
+
+    /// <summary>Closes the picture-in-picture window, if this video is in it.</summary>
+    /// <returns>Whether the backend took the request.</returns>
+    public bool ExitPictureInPicture() => _ui.ControlMedia(_node, MediaCommand.ExitPictureInPicture, 0);
+
+    /// <summary>Whether this video is shown in the picture-in-picture window.</summary>
+    public bool PictureInPicture => State.PictureInPicture;
+
+    /// <summary>Whether the video may not be offered for picture-in-picture (<c>disablePictureInPicture</c>); assigning sets it.</summary>
+    public bool DisablePictureInPicture
+    {
+        get => State.DisablePictureInPicture;
+        set => _ui.ControlMedia(_node, MediaCommand.SetDisablePictureInPicture, value ? 1 : 0);
+    }
+
+    /// <summary>The rate <see cref="Load"/> resets <see cref="PlaybackRate"/> to; assigning sets it (it must be above 0).</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Assigning a value that is not above 0.</exception>
+    public double DefaultPlaybackRate
+    {
+        get => State.DefaultPlaybackRate;
+        set
+        {
+            if (!(value > 0))
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), "The default playback rate must be above 0.");
+            }
+
+            _ui.ControlMedia(_node, MediaCommand.SetDefaultPlaybackRate, value);
+        }
+    }
+
+    /// <summary>Whether pitch is kept when <see cref="PlaybackRate"/> is not 1; assigning sets it.</summary>
+    public bool PreservesPitch
+    {
+        get => State.PreservesPitch;
+        set => _ui.ControlMedia(_node, MediaCommand.SetPreservesPitch, value ? 1 : 0);
+    }
+
+    /// <summary>Seeks to <paramref name="seconds"/>, as <c>fastSeek()</c>: it may land on a nearby key frame, and it is quicker than assigning <see cref="CurrentTime"/>.</summary>
+    /// <param name="seconds">The position in seconds.</param>
+    public void FastSeek(double seconds) => _ui.ControlMedia(_node, MediaCommand.FastSeek, seconds);
+
+    /// <summary><c>networkState</c>: 0 empty, 1 idle, 2 loading, 3 no source.</summary>
+    public int NetworkState => State.NetworkState;
+
+    /// <summary><c>currentSrc</c>: the resource in use, or empty.</summary>
+    public string CurrentSrc => State.CurrentSrc;
+
+    /// <summary>The parts of the resource that are loaded (<c>buffered</c>).</summary>
+    public IReadOnlyList<TimeRange> Buffered => State.Buffered ?? [];
+
+    /// <summary>The parts of the resource that can be seeked to (<c>seekable</c>).</summary>
+    public IReadOnlyList<TimeRange> Seekable => State.Seekable ?? [];
+
+    /// <summary>The parts of the resource that have been played (<c>played</c>).</summary>
+    public IReadOnlyList<TimeRange> Played => State.Played ?? [];
+
+    /// <summary>How likely this element is to play a MIME type (<c>canPlayType()</c>).</summary>
+    /// <param name="type">The MIME type, optionally with a <c>codecs</c> parameter.</param>
+    /// <returns><c>""</c>, <c>"maybe"</c> or <c>"probably"</c>.</returns>
+    /// <exception cref="InvalidOperationException">The backend plays no media.</exception>
+    public string CanPlayType(string type) => _ui.CanPlayMedia(_node, type);
 }

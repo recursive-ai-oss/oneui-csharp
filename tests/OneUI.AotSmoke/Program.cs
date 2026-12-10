@@ -150,4 +150,16 @@ dom5.RaiseOnWindow(new DomEvent("beforeprint"));
 dom5.RaiseOnDocument(new VisibilityChangeEvent { Hidden = true });
 bool pageOk = dom5.Text("#page") == "640xprint, hidden=True" && dom5.WindowListens("resize") && dom5.DocumentListens("visibilitychange");
 Console.WriteLine($"page={pageOk}");
-return treeOk && pageOk && canvasOk && elementsOk && markupOk && libraryOk && svgOk && focusOk && queriesOk && reloadOk ? 0 : 1;
+// Picture-in-picture from a component, and the dialog events.
+var dom6 = new ReferenceDocument();
+var ctx6 = new UiContext(dom6);
+dom6.Context = ctx6;
+var smokeMedia = new SmokeMedia();
+ctx6.Mount(smokeMedia);
+bool entered = smokeMedia.Video.Media.RequestPictureInPicture() && smokeMedia.Video.Media.PictureInPicture;
+smokeMedia.Video.Media.ExitPictureInPicture();
+dom6.Dispatch("dialog", id => new DomEvent("cancel") { Target = id });
+dom6.Dispatch("dialog", id => new DomEvent("close") { Target = id });
+bool mediaOk = entered && dom6.Text("#media") == "in;out;cancel;close;";
+Console.WriteLine($"media={mediaOk}");
+return treeOk && mediaOk && pageOk && canvasOk && elementsOk && markupOk && libraryOk && svgOk && focusOk && queriesOk && reloadOk ? 0 : 1;

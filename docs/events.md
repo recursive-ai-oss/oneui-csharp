@@ -18,7 +18,9 @@ in the table is `OUI0020`; the wrong parameter type is `OUI0022`. Events come fr
 | Touch | `touchstart` `touchmove` `touchend` `touchcancel` | `TouchEvent` | yes | Touch Events |
 | Focus | `focus` `blur` `focusin` `focusout` | `FocusEvent` | `focusin`, `focusout` | UI Events |
 | Selection | `select` `selectstart` `selectionchange` | `DomEvent` | not `selectionchange` | HTML, Selection API |
-| Other | `submit` `reset` `scroll` `load` `error` `toggle` | `DomEvent` | not `scroll`, `load`, `error` | HTML |
+| Other | `submit` `reset` `scroll` `load` `error` `toggle` | `DomEvent` | not `scroll`, `load`, `error`, `toggle` | HTML |
+| Element state | `cancel` `close` `beforetoggle` `slotchange` `cuechange` `formdata` `invalid` `contextlost` `contextrestored` `scrollend` `beforematch` `fullscreenchange` `fullscreenerror` | `DomEvent` | `slotchange`, `formdata`, `fullscreenchange`, `fullscreenerror`, `beforematch` only; `cancel`, `beforetoggle`, `invalid` and `contextlost` are cancelable | HTML: `cancel`/`close` on `dialog` (`cancel` also on `input type=file`), `beforetoggle`/`toggle` on popovers and `details`, `slotchange` on `slot`, `formdata` on `form`, `invalid` on form controls, `cuechange` on `track`, `contextlost`/`contextrestored` on `canvas` |
+| Picture-in-picture | `enterpictureinpicture` `leavepictureinpicture` | `DomEvent` | yes | W3C Picture-in-Picture; on `video` (see [media.md](media.md)) |
 | Media | `loadstart` `durationchange` `loadedmetadata` `loadeddata` `progress` `canplay` `canplaythrough` `play` `playing` `pause` `waiting` `seeking` `seeked` `timeupdate` `volumechange` `ratechange` `ended` `emptied` `abort` `stalled` | `DomEvent` | no | HTML §4.8.11.8; on `audio` and `video` (see [media.md](media.md)) |
 
 `selectionchange` is delivered to every node that listens for it when the page's or a text control's selection changes (the DOM fires it at the document or the control; a

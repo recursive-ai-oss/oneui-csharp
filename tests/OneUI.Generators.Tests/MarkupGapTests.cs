@@ -131,8 +131,8 @@ public class MarkupGapTests
     {
         Gen.Result a = Gen.Run(Body, "<window on:beforeprintt=\"Plain\" /><p>x</p>");
         Assert.Contains(a.Diagnostics, d => d.Id == "OUI0020");
-        // fullscreenchange belongs to the document, resize to the window.
-        Gen.Result b = Gen.Run(Body, "<window on:fullscreenchange=\"Plain\" /><p>x</p>");
+        // pageshow belongs to the window, resize to the window.
+        Gen.Result b = Gen.Run(Body, "<document on:pageshow=\"Plain\" /><p>x</p>");
         Assert.Contains(b.Diagnostics, d => d.Id == "OUI0020");
         Gen.Result c = Gen.Run(Body, "<document on:resize=\"Plain\" /><p>x</p>");
         Assert.Contains(c.Diagnostics, d => d.Id == "OUI0020");
@@ -154,5 +154,34 @@ public class MarkupGapTests
         {
             Assert.Equal(payload, OneUI.Components.DomEvents.PayloadOf(type)?.Name);
         }
+    }
+
+    [Theory]
+    [InlineData("dialog", "cancel")]
+    [InlineData("dialog", "close")]
+    [InlineData("dialog", "beforetoggle")]
+    [InlineData("details", "toggle")]
+    [InlineData("input type=\"file\"", "cancel")]
+    [InlineData("div popover", "beforetoggle")]
+    [InlineData("slot", "slotchange")]
+    [InlineData("form", "formdata")]
+    [InlineData("input", "invalid")]
+    [InlineData("track", "cuechange")]
+    [InlineData("canvas", "contextlost")]
+    [InlineData("video", "enterpictureinpicture")]
+    [InlineData("video", "leavepictureinpicture")]
+    [InlineData("video", "fullscreenchange")]
+    [InlineData("div", "scrollend")]
+    public void ElementEventsFromTheHtmlIndexBind(string element, string type)
+    {
+        Gen.Result r = Gen.Run(Body, "<" + element + " on:" + type + "=\"Plain\">" + (element.StartsWith("input", StringComparison.Ordinal) || element == "track" ? "" : "</" + element.Split(' ')[0] + ">"));
+        Assert.Empty(r.Diagnostics);
+    }
+
+    [Fact]
+    public void AnEventNoElementFiresIsStillRefused()
+    {
+        Gen.Result r = Gen.Run(Body, "<dialog on:closed=\"Plain\"></dialog>");
+        Assert.Contains(r.Diagnostics, d => d.Id == "OUI0020");
     }
 }

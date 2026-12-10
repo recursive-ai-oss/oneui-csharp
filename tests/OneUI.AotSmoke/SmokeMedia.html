@@ -1,0 +1,3 @@
+<video ref="{Video}" src="clip.mp4" on:enterpictureinpicture="{Log += "in;"}" on:leavepictureinpicture="{Log += "out;"}"></video>
+<dialog on:cancel="{Log += "cancel;"}" on:close="{Log += "close;"}"></dialog>
+<p id="media">{Log}</p>
