@@ -114,6 +114,15 @@ public sealed class ElementRef
         set => ScrollTo(value, null);
     }
 
+    /// <summary>
+    /// The 2D drawing context of the element, which must be a <c>canvas</c> (<c>getContext("2d")</c>). Every call returns the same object while
+    /// the element exists. Drawing is committed with the batch it happens in, so a template can bind <c>width</c> and <c>height</c> and draw from
+    /// <see cref="Component.OnMounted"/> or an event handler.
+    /// </summary>
+    /// <returns>The context.</returns>
+    /// <exception cref="InvalidOperationException">The reference is not bound, or the element is not a <c>canvas</c>.</exception>
+    public OneUI.Canvas.CanvasContext2D GetContext2D() => Bound().GetCanvas2D(_node);
+
     private UiContext Bound() =>
         _context is null || _node == 0
             ? throw new InvalidOperationException("The element reference is not bound; use it after the component is mounted (OnMounted) and while its element exists.")

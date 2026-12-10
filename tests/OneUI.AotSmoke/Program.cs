@@ -127,4 +127,17 @@ registry.Define("x-elements", () => new SmokeElements());
 bool elementsOk = dom3.Commits.SelectMany(c => c.Changes).Count(c => c.Kind == ChangeKind.SetProperty && c.Name == "level") == 2
     && elements.Seen == 10 && elements.Meter.Proxy == meterHost.Proxy && registry.Create("x-elements") is SmokeElements;
 Console.WriteLine($"elements={elementsOk} seen={elements.Seen}");
-return treeOk && elementsOk && markupOk && libraryOk && svgOk && focusOk && queriesOk && reloadOk ? 0 : 1;
+// A canvas: drawing is recorded and reaches the backend with the commit; hit testing answers in managed code.
+var dom4 = new ReferenceDocument();
+var ctx4 = new UiContext(dom4);
+dom4.Context = ctx4;
+var smokeCanvas = new SmokeCanvas();
+ctx4.Mount(smokeCanvas);
+smokeCanvas.Paint();
+var canvas = smokeCanvas.Surface.GetContext2D();
+canvas.BeginPath();
+canvas.Arc(60, 40, 20, 0, Math.PI * 2);
+bool canvasOk = dom4.CanvasFrames(smokeCanvas.Surface.Node).Count >= 1 && dom4.CanvasCommands(smokeCanvas.Surface.Node).Count > 6
+    && canvas.IsPointInPath(60, 40) && !canvas.IsPointInPath(100, 5) && canvas.MeasureText("abc").Width > 0;
+Console.WriteLine($"canvas={canvasOk} commands={dom4.CanvasCommands(smokeCanvas.Surface.Node).Count}");
+return treeOk && canvasOk && elementsOk && markupOk && libraryOk && svgOk && focusOk && queriesOk && reloadOk ? 0 : 1;

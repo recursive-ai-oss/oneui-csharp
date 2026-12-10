@@ -226,6 +226,12 @@ internal sealed partial class ComponentCompiler
             return;
         }
 
+        if (el.Tag == "canvas" && name is "width" or "height" && !a.HasExpr && a.HasValue && !IsCanvasSize(a.Literal))
+        {
+            Report(Diag.CanvasSize, a.NameStart, a.End, name, a.Literal, name == "width" ? "300" : "150");
+            return;
+        }
+
         if (name == "style")
         {
             if (a.HasExpr)
@@ -899,5 +905,25 @@ internal sealed partial class ComponentCompiler
             default:
                 return null;
         }
+    }
+
+    // The HTML rules for parsing non-negative integers, strictly: ASCII digits only, as a literal in a template should be.
+    private static bool IsCanvasSize(string value)
+    {
+        string v = value.Trim();
+        if (v.Length == 0 || v.Length > 9)
+        {
+            return false;
+        }
+
+        foreach (char ch in v)
+        {
+            if (ch is < '0' or > '9')
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

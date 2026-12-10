@@ -95,6 +95,12 @@ public sealed partial class Scope
     public int Element(string tag, string? scopeAttribute = null)
     {
         int id = Context.CreateElement(tag);
+        if (tag == "canvas")
+        {
+            // The canvas's drawing state lives as long as the scope that created the element, not only until a Remove names it.
+            OnDispose(() => Context.ForgetCanvas(id));
+        }
+
         if (scopeAttribute is not null)
         {
             Context.SetAttribute(id, scopeAttribute, "");
