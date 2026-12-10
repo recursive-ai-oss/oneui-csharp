@@ -264,20 +264,28 @@ internal static partial class CssSupport
 /// </summary>
 internal sealed class CssProcessor
 {
-    private static readonly HashSet<string> PseudoClasses = new HashSet<string>
+    // The names come from the engine's selector parser (tools/css-table); ":global" is ours and takes a selector. Single-colon spellings of
+    // ::before, ::after, ::first-line and ::first-letter are the legacy syntax (CSS Pseudo-Elements 4, compatibility syntax).
+    private static readonly HashSet<string> PseudoClasses = new HashSet<string>(CssSupport.PseudoClasses, StringComparer.Ordinal);
+    private static readonly HashSet<string> FunctionalPseudoClasses = new HashSet<string>(CssSupport.FunctionalPseudoClasses, StringComparer.Ordinal) { "global" };
+    private static readonly HashSet<string> PseudoElements = new HashSet<string>(CssSupport.PseudoElements, StringComparer.Ordinal);
+    private static readonly HashSet<string> LegacyPseudoElements = new HashSet<string>(StringComparer.Ordinal) { "before", "after", "first-line", "first-letter" };
+
+    // After a pseudo-element only the user-action pseudo-classes may follow (Selectors 4 section 3.6).
+    private static readonly HashSet<string> AfterPseudoElement = new HashSet<string>(StringComparer.Ordinal)
     {
-        "hover", "active", "focus", "focus-visible", "focus-within", "disabled", "enabled", "checked", "first-child", "last-child", "only-child",
-        "nth-child", "nth-last-child", "first-of-type", "last-of-type", "empty", "not", "is", "where", "root", "placeholder-shown", "read-only",
-        "required", "optional", "global", "popover-open", "modal",
+        "hover", "active", "focus", "focus-visible", "focus-within", "target", "target-within",
     };
 
-    private static readonly HashSet<string> PseudoElements = new HashSet<string> { "before", "after", "placeholder", "selection", "first-line", "first-letter" };
+    // Pseudo-classes whose argument is a selector list.
+    private static readonly HashSet<string> SelectorArguments = new HashSet<string>(StringComparer.Ordinal) { "not", "is", "where", "has", "global" };
 
     private readonly string _css;
     private readonly string _scopeAttr;
     private readonly List<CssIssue> _issues;
     private readonly StringBuilder _out = new StringBuilder();
     private int _i;
+    private List<string>? _subjectPseudos;
 
     private CssProcessor(string css, string scopeAttr, List<CssIssue> issues)
     {
@@ -399,9 +407,10 @@ internal sealed class CssProcessor
                 continue;
             }
 
+            _subjectPseudos = null;
             string selector = scopeSelectors ? Scope(prelude, preStart) : prelude.Trim();
             _out.Append(selector).Append('{');
-            Block(brace);
+            Block(brace, pseudos: _subjectPseudos);
             _out.Append('}');
         }
     }
@@ -485,7 +494,7 @@ internal sealed class CssProcessor
     };
 
     // Reads declarations up to the matching '}' and writes the valid ones.
-    private void Block(int errorAt, bool descriptors = false)
+    private void Block(int errorAt, bool descriptors = false, List<string>? pseudos = null)
     {
         int start = _i;
         int depth = 1;
@@ -546,6 +555,18 @@ internal sealed class CssProcessor
             }
 
             CssSupport.CheckDeclaration(prop, value, ps, vs, _issues);
+            if (_issues.Count == before && pseudos is not null)
+            {
+                foreach (string pe in pseudos)
+                {
+                    if (!PseudoElementProperties.Allows(pe, prop))
+                    {
+                        _issues.Add(new CssIssue(Diag.CssPseudoProperty, ps, ps + prop.Length, prop.Trim(), "::" + pe, PseudoElementProperties.Describe(pe)));
+                        break;
+                    }
+                }
+            }
+
             if (_issues.Count == before)
             {
                 _out.Append(prop.Trim()).Append(':').Append(value.Trim()).Append(';');
@@ -694,6 +715,7 @@ internal sealed class CssProcessor
 
         parts.Add(prelude.Substring(s));
         var scoped = new List<string>();
+        var subjects = new List<string>();
         foreach (string part in parts)
         {
             string sel = part.Trim();
@@ -703,25 +725,42 @@ internal sealed class CssProcessor
                 continue;
             }
 
-            CheckPseudos(sel, offset + prelude.IndexOf(sel, StringComparison.Ordinal));
+            string? subject = CheckSelector(sel, offset + prelude.IndexOf(sel, StringComparison.Ordinal), nested: false);
+            if (subject is not null && !subjects.Contains(subject))
+            {
+                subjects.Add(subject);
+            }
+
             scoped.Add(ScopeOne(sel));
         }
 
+        _subjectPseudos = subjects.Count > 0 ? subjects : null;
         return string.Join(",", scoped);
     }
 
-    private void CheckPseudos(string sel, int offset)
+    // Checks every pseudo-class and pseudo-element of one complex selector, and those inside :not(), :is(), :where(), :has() and
+    // :nth-child(... of S). Returns the pseudo-element the selector styles (its subject), or null when it styles an element.
+    private string? CheckSelector(string sel, int offset, bool nested)
     {
+        string? subject = null;
         for (int i = 0; i < sel.Length; i++)
         {
-            if (sel[i] == '[')
+            char c = sel[i];
+            if (c == '[')
             {
                 int e = sel.IndexOf(']', i);
                 i = e < 0 ? sel.Length : e;
                 continue;
             }
 
-            if (sel[i] != ':')
+            if (c == '(')
+            {
+                // A parenthesis that is not a pseudo-class argument (for example inside an attribute value) holds no selector.
+                i = MatchParen(sel, i);
+                continue;
+            }
+
+            if (c != ':')
             {
                 continue;
             }
@@ -735,14 +774,126 @@ internal sealed class CssProcessor
             }
 
             string name = sel.Substring(ns, ne - ns).ToLowerInvariant();
-            bool ok = element ? PseudoElements.Contains(name) : (PseudoClasses.Contains(name) || PseudoElements.Contains(name));
-            if (!ok)
+            bool functional = ne < sel.Length && sel[ne] == '(';
+            int close = functional ? MatchParen(sel, ne) : ne - 1;
+            string written = sel.Substring(i, Math.Min(close + 1, sel.Length) - i);
+            int at = offset + i;
+            int end = offset + ne;
+
+            if (element || (!functional && LegacyPseudoElements.Contains(name)))
             {
-                _issues.Add(new CssIssue(Diag.CssUnsupported, offset + i, offset + ne, "Unsupported selector '" + sel.Substring(i, ne - i) + "'; supported pseudo-classes: " + string.Join(", ", PseudoClasses.OrderBy(x => x, StringComparer.Ordinal))));
+                if (nested)
+                {
+                    _issues.Add(new CssIssue(Diag.CssUnsupported, at, end, "A pseudo-element ('" + sel.Substring(i, ne - i) + "') cannot appear inside a selector argument"));
+                }
+                else if (!PseudoElements.Contains(name) || functional)
+                {
+                    _issues.Add(new CssIssue(Diag.CssUnsupported, at, end, "Unsupported pseudo-element '" + sel.Substring(i, ne - i) + "'; supported: " + string.Join(", ", PseudoElements.OrderBy(x => x, StringComparer.Ordinal).Select(x => "::" + x))));
+                }
+                else if (subject is not null && !((subject is "before" or "after") && name == "marker"))
+                {
+                    _issues.Add(new CssIssue(Diag.CssUnsupported, at, end, "'::" + subject + "' cannot be followed by '::" + name + "'; only '::before::marker' and '::after::marker' chain pseudo-elements"));
+                }
+                else
+                {
+                    subject = name;
+                }
+
+                i = ne - 1;
+                continue;
             }
 
-            i = ne - 1;
+            if (functional ? !FunctionalPseudoClasses.Contains(name) : !PseudoClasses.Contains(name))
+            {
+                bool known = functional ? PseudoClasses.Contains(name) : FunctionalPseudoClasses.Contains(name);
+                string why = known
+                    ? (functional ? "':" + name + "' takes no argument" : "':" + name + "' needs an argument: ':" + name + "(...)'")
+                    : "Unsupported selector '" + sel.Substring(i, ne - i) + "'; supported pseudo-classes: " + string.Join(", ", PseudoClasses.Concat(FunctionalPseudoClasses).OrderBy(x => x, StringComparer.Ordinal));
+                _issues.Add(new CssIssue(Diag.CssUnsupported, at, end, why));
+            }
+            else if (subject is not null && !AfterPseudoElement.Contains(name) && !nested)
+            {
+                _issues.Add(new CssIssue(Diag.CssUnsupported, at, end, "':" + name + "' cannot follow '::" + subject + "'; only " + string.Join(", ", AfterPseudoElement.OrderBy(x => x, StringComparer.Ordinal).Select(x => ":" + x)) + " can"));
+            }
+            else if (functional && SelectorArguments.Contains(name))
+            {
+                CheckArguments(sel, ne + 1, close, offset, nested: name != "global");
+            }
+            else if (functional && name.StartsWith("nth-", StringComparison.Ordinal))
+            {
+                // ":nth-child(2n+1 of .a)": the part after "of" is a selector list.
+                int of = sel.IndexOf(" of ", ne, Math.Max(0, close - ne), StringComparison.Ordinal);
+                if (of >= 0)
+                {
+                    CheckArguments(sel, of + 4, close, offset, nested: true);
+                }
+            }
+
+            i = functional ? close : ne - 1;
         }
+
+        return subject;
+    }
+
+    private void CheckArguments(string sel, int from, int to, int offset, bool nested)
+    {
+        int depth = 0;
+        int s = from;
+        for (int i = from; i <= to && i <= sel.Length; i++)
+        {
+            char c = i < to ? sel[i] : ',';
+            if (c == '(' || c == '[')
+            {
+                depth++;
+            }
+            else if (c == ')' || c == ']')
+            {
+                depth--;
+            }
+            else if (c == ',' && depth == 0)
+            {
+                string item = sel.Substring(s, i - s);
+                int lead = item.Length - item.TrimStart().Length;
+                if (item.Trim().Length > 0)
+                {
+                    CheckSelector(item.Trim(), offset + s + lead, nested);
+                }
+
+                s = i + 1;
+            }
+        }
+    }
+
+    // The index of the ')' that closes the '(' at <paramref name="open"/>, or the last index when it never closes.
+    private static int MatchParen(string sel, int open)
+    {
+        int depth = 0;
+        char quote = '\0';
+        for (int i = open; i < sel.Length; i++)
+        {
+            char c = sel[i];
+            if (quote != '\0')
+            {
+                if (c == quote)
+                {
+                    quote = '\0';
+                }
+            }
+            else if (c == '"' || c == '\'')
+            {
+                quote = c;
+            }
+            else if (c == '(')
+            {
+                depth++;
+            }
+            else if (c == ')' && --depth == 0)
+            {
+                return i;
+            }
+        }
+
+        return sel.Length - 1;
     }
 
     private string ScopeOne(string sel)
