@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Markup binds the standard events of UI Events, Pointer Events Level 3, Touch Events, Input Events Level 2, the Clipboard API, HTML drag and drop and the Selection API, each with the payload class its specification gives it (`docs/events.md`). New names: `copy`, `cut`, `paste`, `beforeinput`, `compositionstart`/`compositionupdate`/`compositionend`, `selectionchange`, `selectstart`, `drag`, `dragstart`, `dragend`, `dragenter`, `dragleave`, `dragover`, `drop`, `pointerover`, `pointerout`, `pointerenter`, `pointerleave`, `pointercancel`, `gotpointercapture`, `lostpointercapture`, `touchstart`, `touchmove`, `touchend`, `touchcancel` and `keypress`. Other names stay `OUI0020`.
+- New payload classes `PointerEvent` (pointer id and type, pressure, tilt, twist, size, `IsPrimary`), `WheelEvent` (`DeltaZ`, `DeltaMode`), `CompositionEvent`, `ClipboardEvent`, `DragEvent` and `TouchEvent` with `TouchPoint`; `DataTransfer` (types, text and HTML data, files as `DataTransferFile`, `EffectAllowed`, `DropEffect` as `DragEffects`); `WheelDeltaMode` and `KeyLocation`.
+- `MouseEvent` gains `Buttons`, `Detail`, `PageX/Y`, `OffsetX/Y`, `ScreenX/Y`, `RelatedTarget` and `ShiftKey`/`CtrlKey`/`AltKey`/`MetaKey`; `KeyboardEvent` gains `IsComposing`, `Location` and the same key flags; `InputEvent` gains `InputType`, `Data`, `IsComposing` and `DataTransfer`.
+- `DomEvents.IsCancelable(type)` tells a backend whether `PreventDefault` on an event of that type means anything.
+- The reference document raises the new families for tests: `RaisePointer`, `Wheel`, `Paste`, `Copy`, `Cut`, `Compose`, `Drag`, `Touch` and `SelectionChange`.
+
+### Changed
+
+- `pointerdown`, `pointerup` and `pointermove` events carry a `PointerEvent` (a `MouseEvent` subclass, so handlers that take `MouseEvent` still compile) and `wheel` carries a `WheelEvent`. A backend that still sends a plain `MouseEvent` for these types has it dropped with a diagnostic; send the new classes.
+- `ReferenceDocument.Input` sends a cancelable `beforeinput` first and leaves the value alone when a handler prevents it.
+- `DomEvents.Bubbles` is false for `pointerenter`, `pointerleave` and `selectionchange` too.
+
 ## [1.5.0] - 2026-12-09
 
 ### Added

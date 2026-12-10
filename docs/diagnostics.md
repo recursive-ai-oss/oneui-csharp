@@ -15,7 +15,7 @@ The markup compiler reports every problem with a stable id, at the line and colu
 | OUI0013 | The element is not allowed in a component template (`script`, `style`, `iframe`, ...), or not allowed inside `<svg>` (SVG text, HTML elements, components, slots, animation, filters). | Use the class for behavior and the `.css` file for styles; inside `<svg>` use the shapes listed in `markup.md`; put text in an HTML element beside the icon. |
 | OUI0014 | An HTML event attribute such as `onclick`. | Use `on:click="Handler"`. |
 | OUI0015 | `style="..."` contains `{...}`. | Bind one property at a time: `style:color="{expr}"`. |
-| OUI0020 | Unknown DOM event in `on:`. | The message lists the events. |
+| OUI0020 | Unknown DOM event in `on:`. | The message lists the events; [events.md](events.md) has the table by family. |
 | OUI0021 | The handler method does not exist. | Declare it, or write an expression in braces: `on:click="{count++}"`. |
 | OUI0022 | The handler must return `void` and take no parameter or the event payload type. | `void M()` or `void M(MouseEvent e)`. |
 | OUI0030 | A binding is not a valid C# expression. | Fix the expression. |
