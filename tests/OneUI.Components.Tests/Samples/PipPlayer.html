@@ -1,0 +1,7 @@
+<div class="pip">
+  <video ref="{Video}" src="clip.mp4" controls on:enterpictureinpicture="Entered" on:leavepictureinpicture="Left" on:fullscreenchange="Full"></video>
+  <dialog ref="{Dlg}" on:cancel="Cancelled" on:close="Closed" on:beforetoggle="Before"></dialog>
+  <details on:toggle="Toggled"><summary>More</summary>text</details>
+  <input type="file" on:cancel="Cancelled" />
+  <p>{Log}</p>
+</div>

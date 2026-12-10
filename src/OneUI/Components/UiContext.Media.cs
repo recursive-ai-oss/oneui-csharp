@@ -33,6 +33,8 @@ public sealed partial class UiContext
         return host.Control(node, command, value);
     }
 
+    internal string CanPlayMedia(int node, string type) => MediaHostForCall().CanPlayType(node, type);
+
     private IMediaHost MediaHostForCall()
     {
         IMediaHost host = MediaHost ?? throw new InvalidOperationException("This backend plays no media (UiContext.MediaHost).");

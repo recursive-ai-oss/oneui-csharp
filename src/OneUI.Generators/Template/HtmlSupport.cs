@@ -194,6 +194,7 @@ internal static class HtmlSupport
         Add("FocusEvent", "focus blur focusin focusout");
         Add("DomEvent", "submit reset scroll load error toggle select selectstart selectionchange");
         Add("DomEvent", "loadstart durationchange loadedmetadata loadeddata progress canplay canplaythrough play playing pause waiting seeking seeked timeupdate volumechange ratechange ended emptied abort stalled");
+        Add("DomEvent", "cancel close beforetoggle slotchange cuechange formdata invalid contextlost contextrestored scrollend beforematch fullscreenchange fullscreenerror enterpictureinpicture leavepictureinpicture");
         return d;
     }
 

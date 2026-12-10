@@ -262,6 +262,8 @@ public static class DomEvents
         "touchstart" or "touchmove" or "touchend" or "touchcancel" => typeof(TouchEvent),
         "focus" or "blur" or "focusin" or "focusout" => typeof(FocusEvent),
         "submit" or "reset" or "scroll" or "load" or "error" or "toggle" or "select" or "selectstart" or "selectionchange" => typeof(DomEvent),
+        "cancel" or "close" or "beforetoggle" or "slotchange" or "cuechange" or "formdata" or "invalid" or "contextlost" or "contextrestored" or "scrollend" or "beforematch"
+            or "enterpictureinpicture" or "leavepictureinpicture" => typeof(DomEvent),
         "resize" => typeof(ResizeEvent),
         "visibilitychange" => typeof(VisibilityChangeEvent),
         "beforeprint" or "afterprint" or "online" or "offline" or "languagechange" or "pageshow" or "pagehide" or "fullscreenchange" or "fullscreenerror" => typeof(DomEvent),
@@ -331,10 +333,11 @@ public static class DomEvents
         or "pointerdown" or "pointerup" or "pointermove" or "pointerover" or "pointerout"
         or "keydown" or "keyup" or "keypress" or "beforeinput" or "copy" or "cut" or "paste"
         or "drag" or "dragstart" or "dragenter" or "dragover" or "drop"
-        or "touchstart" or "touchmove" or "touchend" or "submit" or "reset" or "selectstart";
+        or "touchstart" or "touchmove" or "touchend" or "submit" or "reset" or "selectstart"
+        or "cancel" or "beforetoggle" or "invalid" or "contextlost";
 
     /// <summary>Whether an event of this type bubbles to ancestors' listeners (UI Events and HTML specifications).</summary>
     /// <param name="type">The DOM event type.</param>
-    /// <returns><see langword="false"/> for <c>focus</c>, <c>blur</c>, <c>mouseenter</c>, <c>mouseleave</c>, <c>pointerenter</c>, <c>pointerleave</c>, <c>selectionchange</c>, <c>load</c>, <c>error</c> and <c>scroll</c>.</returns>
-    public static bool Bubbles(string type) => type is not ("focus" or "blur" or "mouseenter" or "mouseleave" or "pointerenter" or "pointerleave" or "selectionchange" or "load" or "error" or "scroll");
+    /// <returns><see langword="false"/> for <c>focus</c>, <c>blur</c>, <c>mouseenter</c>, <c>mouseleave</c>, <c>pointerenter</c>, <c>pointerleave</c>, <c>selectionchange</c>, <c>load</c>, <c>error</c>, <c>scroll</c>, <c>cancel</c>, <c>close</c>, <c>toggle</c>, <c>beforetoggle</c>, <c>invalid</c>, <c>cuechange</c>, <c>scrollend</c>, <c>contextlost</c> and <c>contextrestored</c>.</returns>
+    public static bool Bubbles(string type) => type is not ("focus" or "blur" or "mouseenter" or "mouseleave" or "pointerenter" or "pointerleave" or "selectionchange" or "load" or "error" or "scroll" or "cancel" or "close" or "toggle" or "beforetoggle" or "invalid" or "cuechange" or "scrollend" or "contextlost" or "contextrestored");
 }

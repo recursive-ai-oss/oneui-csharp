@@ -42,4 +42,53 @@ public class MediaTests
         h.Mount(plain);
         Assert.Throws<InvalidOperationException>(() => new ElementRef().Media);
     }
+
+    [Fact]
+    public void PictureInPictureIsRequestedFromAComponentAndRaisesItsEvents()
+    {
+        var h = new Harness();
+        PipPlayer p = h.Mount(new PipPlayer());
+        MediaElement m = p.Video.Media;
+        Assert.False(m.PictureInPicture);
+        Assert.True(m.RequestPictureInPicture());
+        Assert.True(m.PictureInPicture);
+        Assert.True(m.RequestPictureInPicture());
+        Assert.True(m.ExitPictureInPicture());
+        Assert.False(m.ExitPictureInPicture());
+        Assert.False(m.PictureInPicture);
+        m.DisablePictureInPicture = true;
+        Assert.False(m.RequestPictureInPicture());
+        Assert.Equal("enter;leave;", h.Dom.Text("p"));
+    }
+
+    [Fact]
+    public void TheOtherMediaMembersReadAndWrite()
+    {
+        var h = new Harness();
+        PipPlayer p = h.Mount(new PipPlayer());
+        MediaElement m = p.Video.Media;
+        m.DefaultPlaybackRate = 1.5;
+        m.PreservesPitch = false;
+        m.FastSeek(30);
+        Assert.Equal((1.5, false, 30d), (m.DefaultPlaybackRate, m.PreservesPitch, m.CurrentTime));
+        Assert.Equal("clip.mp4", m.CurrentSrc);
+        Assert.Equal(new TimeRange(0, 60), Assert.Single(m.Buffered));
+        Assert.Empty(m.Played);
+        Assert.Equal("maybe", m.CanPlayType("video/mp4"));
+        Assert.Equal("", m.CanPlayType("video/x-unknown"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => m.DefaultPlaybackRate = 0);
+    }
+
+    [Fact]
+    public void CancelCloseAndToggleEventsReachMarkupHandlers()
+    {
+        var h = new Harness();
+        h.Mount(new PipPlayer());
+        h.Dom.Dispatch("dialog", id => new DomEvent("cancel") { Target = id });
+        h.Dom.Dispatch("dialog", id => new DomEvent("close") { Target = id });
+        h.Dom.Dispatch("dialog", id => new DomEvent("beforetoggle") { Target = id });
+        h.Dom.Dispatch("details", id => new DomEvent("toggle") { Target = id });
+        h.Dom.Dispatch("input", id => new DomEvent("cancel") { Target = id });
+        Assert.Equal("cancel;close;before;toggle;cancel;", h.Dom.Text("p"));
+    }
 }
