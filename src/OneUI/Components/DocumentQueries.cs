@@ -92,4 +92,24 @@ public interface IDocumentQueries
     /// <param name="node">The element id.</param>
     /// <returns>True when inert; false when not, or unknown.</returns>
     bool IsInert(int node);
+
+    /// <summary>
+    /// The dialog, popover and fullscreen state of an element, which the producer reads before it records a command so it can throw the
+    /// exceptions the HTML Standard lists instead of leaving them to the backend. The default answers <see langword="null"/> (unknown): the
+    /// commands are then recorded unchecked and reading the state from an <see cref="ElementRef"/> throws.
+    /// </summary>
+    /// <param name="node">The element id.</param>
+    /// <returns>The state, or <see langword="null"/> when the node does not exist or the backend does not track it.</returns>
+    ElementState? GetElementState(int node) => null;
 }
+
+/// <summary>What a backend knows about an element's dialog, popover and fullscreen state (HTML Standard: the <c>dialog</c> element, the Popover API, Fullscreen API).</summary>
+/// <param name="Connected">Whether the element is in the document.</param>
+/// <param name="IsDialog">Whether the element is a <c>dialog</c>.</param>
+/// <param name="DialogOpen">For a <c>dialog</c>, whether it has the <c>open</c> attribute.</param>
+/// <param name="Modal">Whether the element was opened with <c>showModal()</c> and is still open (matches <c>:modal</c>).</param>
+/// <param name="Popover">The value of the <c>popover</c> attribute: <c>"auto"</c>, <c>"manual"</c> or <c>"hint"</c>; <see langword="null"/> when the element is no popover.</param>
+/// <param name="PopoverOpen">Whether the popover is showing (matches <c>:popover-open</c>).</param>
+/// <param name="ReturnValue">For a <c>dialog</c>, its <c>returnValue</c>.</param>
+/// <param name="Fullscreen">Whether the element is the document's fullscreen element.</param>
+public readonly record struct ElementState(bool Connected, bool IsDialog = false, bool DialogOpen = false, bool Modal = false, string? Popover = null, bool PopoverOpen = false, string ReturnValue = "", bool Fullscreen = false);

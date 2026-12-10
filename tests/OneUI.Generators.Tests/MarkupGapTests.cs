@@ -92,14 +92,23 @@ public class MarkupGapTests
     [Fact]
     public void APropertyTheEngineDoesNotComputeIsStillOui0101()
     {
-        // OneRender 1.8 has no `resize` (the user-draggable corner of a textarea or overflow box).
-        foreach (string css in new[] { ".a { resize: both; }", ".a { colr: red; }" })
+        Gen.Result r = Gen.Run(Body, "<p class=\"a\">x</p>", ".a { colr: red; }");
+        Assert.Contains(r.Diagnostics, d => d.Id == "OUI0101");
+    }
+
+    [Fact]
+    public void ResizeIsAcceptedAndItsValueIsChecked()
+    {
+        // OneRender 1.8 computes `resize` (the user-draggable corner of a textarea or overflow box).
+        Assert.True(OneUI.Generators.Css.CssSupport.IsSupported("resize"));
+        foreach (string v in new[] { "both", "none", "horizontal", "vertical", "block", "inline" })
         {
-            Gen.Result r = Gen.Run(Body, "<p class=\"a\">x</p>", css);
-            Assert.Contains(r.Diagnostics, d => d.Id == "OUI0101");
+            Gen.Result ok = Gen.Run(Body, "<p class=\"a\">x</p>", ".a { resize: " + v + "; }");
+            Assert.DoesNotContain(ok.Diagnostics, d => d.Id is "OUI0101" or "OUI0102");
         }
 
-        Assert.False(OneUI.Generators.Css.CssSupport.IsSupported("resize"));
+        Gen.Result bad = Gen.Run(Body, "<p class=\"a\">x</p>", ".a { resize: sideways; }");
+        Assert.Contains(bad.Diagnostics, d => d.Id == "OUI0102");
     }
 
     [Fact]

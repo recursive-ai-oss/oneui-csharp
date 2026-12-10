@@ -15,7 +15,7 @@ public class ChangeSetVersionTests
         Assert.Equal(1, Last(h));
         h.Context.SetProperty(1, "value", "x");
         Assert.Equal(1, Last(h));
-        Assert.Equal(5, ChangeSetProtocol.Version);
+        Assert.Equal(6, ChangeSetProtocol.Version);
     }
 
     [Fact]
@@ -73,5 +73,16 @@ public class ChangeSetVersionTests
         Assert.Equal(5, Last(h));
         h.Mount(new Counter());
         Assert.Equal(1, Last(h));
+    }
+
+    [Fact]
+    public void ADialogPopoverOrFullscreenCommandIsVersionSix()
+    {
+        var h = new Harness();
+        DialogDemo d = h.Mount(new DialogDemo());
+        h.Dom.ClearCommits();
+        d.Panel.ShowPopover();
+        // The toggle handlers' own text update lands in a later commit; the command's set is the one that needs 6.
+        Assert.Equal(6, h.Dom.Commits.Single(c => c.Changes.Any(x => x.Kind == ChangeKind.ShowPopover)).Version);
     }
 }

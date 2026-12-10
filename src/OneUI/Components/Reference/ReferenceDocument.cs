@@ -32,6 +32,14 @@ public sealed class DomNode
     /// <summary>The lower-case tag name, or <see langword="null"/> for a text node.</summary>
     public string? Tag { get; }
 
+    /// <summary>Whether the element is a showing popover (<c>:popover-open</c>).</summary>
+    public bool IsPopoverOpen { get; internal set; }
+
+    /// <summary>Whether the element is a dialog opened as a modal and still open (<c>:modal</c>).</summary>
+    public bool IsModal => IsModalDialog && GetAttribute("open") is not null;
+
+    internal bool IsModalDialog { get; set; }
+
     /// <summary>The data of a text node, or <see langword="null"/> for an element.</summary>
     public string? Text { get; internal set; }
 
@@ -445,6 +453,11 @@ public sealed partial class ReferenceDocument : IChangeSink, IDocumentQueries, O
     private void Forget(DomNode n)
     {
         _nodes.Remove(n.Id);
+        if (ReferenceEquals(n, FullscreenElement))
+        {
+            FullscreenElement = null;
+        }
+
         if (ReferenceEquals(n, ActiveElement))
         {
             // As in the DOM, removing the focused element leaves the document with no focused element.
@@ -478,6 +491,31 @@ public sealed partial class ReferenceDocument : IChangeSink, IDocumentQueries, O
                 break;
             case ChangeKind.ScrollBy:
                 ScrollRequested(Element(c.Node, "ScrollBy"), c.Name, c.Value, by: true);
+                break;
+            case ChangeKind.ShowModal:
+                ShowDialogRequested(Element(c.Node, "ShowModal"), modal: true);
+                break;
+            case ChangeKind.ShowDialog:
+                ShowDialogRequested(Element(c.Node, "ShowDialog"), modal: false);
+                break;
+            case ChangeKind.CloseDialog:
+                CloseDialogRequested(Element(c.Node, "CloseDialog"), c.Value);
+                break;
+            case ChangeKind.ShowPopover:
+                SetPopover(Element(c.Node, "ShowPopover"), true);
+                break;
+            case ChangeKind.HidePopover:
+                SetPopover(Element(c.Node, "HidePopover"), false);
+                break;
+            case ChangeKind.TogglePopover:
+                DomNode tp = Element(c.Node, "TogglePopover");
+                SetPopover(tp, c.Value is null ? !tp.IsPopoverOpen : c.Value == "true");
+                break;
+            case ChangeKind.RequestFullscreen:
+                FullscreenRequested(Element(c.Node, "RequestFullscreen"));
+                break;
+            case ChangeKind.ExitFullscreen:
+                ExitFullscreenRequested();
                 break;
             case ChangeKind.CreateText:
                 Create(c.Node, null, c.Value ?? "");

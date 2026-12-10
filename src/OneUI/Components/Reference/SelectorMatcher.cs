@@ -393,6 +393,10 @@ internal sealed class SelectorMatcher
                 return n => n.Parent is not null && n.Parent.ElementChildren().LastOrDefault() == n;
             case "empty":
                 return n => n.Children.Count == 0;
+            case "popover-open":
+                return n => n.IsPopoverOpen;
+            case "modal":
+                return n => n.IsModal;
             case "checked":
                 // The checked property once a script or a click has set it; before that the checked attribute is the default checkedness.
                 return n => n.GetProperty("checked") is { } v ? v == "true" : string.Equals(n.Tag, "input", StringComparison.OrdinalIgnoreCase) && n.GetAttribute("checked") is not null;

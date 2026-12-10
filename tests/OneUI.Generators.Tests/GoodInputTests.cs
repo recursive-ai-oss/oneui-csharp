@@ -89,7 +89,6 @@ public class GoodInputTests
         }
 
         Assert.False(OneUI.Generators.Css.CssSupport.IsSupported("colr"));
-        Assert.False(OneUI.Generators.Css.CssSupport.IsSupported("resize"));
     }
 
     [Fact]

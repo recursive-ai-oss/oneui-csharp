@@ -2,7 +2,7 @@
 
 The seam between components and whatever shows them. A `UiContext` collects the mutations that components make and hands them to an
 `IChangeSink` as one `ChangeSet` per batch; the sink is a document: the reference document in this package, and the native and
-browser backends in RecursiveAI.OneApp. Version `ChangeSetProtocol.Version` = 5 (see [Version 2](#version-2-svg-elements-and-focus), [Version 3](#version-3-programmatic-scrolling), [Version 4](#version-4-typed-property-values) and [Version 5](#version-5-window-and-document-listeners)).
+browser backends in RecursiveAI.OneApp. Version `ChangeSetProtocol.Version` = 6 (see [Version 2](#version-2-svg-elements-and-focus), [Version 3](#version-3-programmatic-scrolling), [Version 4](#version-4-typed-property-values), [Version 5](#version-5-window-and-document-listeners) and [Version 6](#version-6-dialogs-popovers-and-fullscreen)).
 
 ## Nodes and ids
 
@@ -31,7 +31,7 @@ so a sink can keep a plain array or dictionary indexed by id, and a bridge can s
 | `CreateElementNS` (2) | `Node` new id, `Name` local name with its case kept, `Value` namespace URI |
 | `Focus` (2) | `Node` the element to focus |
 
-A `ChangeSet` carries `Version`, the lowest protocol version that can express its changes (4 for a typed boolean or number property, 3 for a scroll, 2 for `CreateElementNS` or `Focus`, otherwise 1; `ChangeSetProtocol.Version` is the highest the library speaks), so a backend of an older version keeps working until the app uses something newer, a `Sequence` (1, 2, 3, … per context) and the ordered changes. The sink applies a set atomically and may
+A `ChangeSet` carries `Version`, the lowest protocol version that can express its changes (6 for a dialog, popover or fullscreen command, 5 for a window or document listener, 4 for a typed boolean or number property, 3 for a scroll, 2 for `CreateElementNS` or `Focus`, otherwise 1; `ChangeSetProtocol.Version` is the highest the library speaks), so a backend of an older version keeps working until the app uses something newer, a `Sequence` (1, 2, 3, … per context) and the ordered changes. The sink applies a set atomically and may
 throw `ChangeSetException` for a change that names a missing node, a cycle, or an element where text is expected. Within a set, an
 `Insert` of a subtree always comes after the creation of every node in it.
 
@@ -100,6 +100,27 @@ Version 5 changes no field. `AddListener` and `RemoveListener` may name two rese
 
 Markup writes them as `<window on:resize="Handler" />` and `<document on:visibilitychange="Handler" />` ([events.md](events.md)).
 
+## Version 6: dialogs, popovers and fullscreen
+
+Version 6 adds eight kinds and changes nothing else; a sink that implements it also accepts versions 1 to 5 and refuses any above 6. `ChangeSet.Version` is 6 only for a set that holds one of them.
+
+| Kind | `Node` | `Value` | DOM call |
+|---|---|---|---|
+| `ShowModal` (21) | the `dialog` | | `dialog.showModal()` |
+| `ShowDialog` (22) | the `dialog` | | `dialog.show()` |
+| `CloseDialog` (23) | the `dialog` | the return value, or `null` to leave `returnValue` | `dialog.close(returnValue)` |
+| `ShowPopover` (24) | the element with `popover` | | `showPopover()` |
+| `HidePopover` (25) | the element | | `hidePopover()` |
+| `TogglePopover` (26) | the element | `"true"` or `"false"` for `force`, or `null` | `togglePopover(force)` |
+| `RequestFullscreen` (27) | the element | | `requestFullscreen()` |
+| `ExitFullscreen` (28) | 0 | | `document.exitFullscreen()` |
+
+- The producer decides the exceptions the HTML Standard lists before it records a command, from `IDocumentQueries.GetElementState` (below), so a sink may assume a valid command and never throws for one. `UiContext` and `ElementRef` throw `DomException` (`Name` is the DOMException name): `NotSupportedError` for a dialog method on a non-dialog or a popover method on an element without `popover`; `InvalidStateError` for `showModal()` on a dialog that is open but not modal, not in the document, or a showing popover, for `show()` on an open modal or a showing popover, and for showing a popover that is not in the document or is an open dialog. Already in the wanted state (`showModal()` on an open modal, `show()` on an open dialog, `close()` on a closed one, showing a showing popover) is a no-op and records nothing. A backend that answers no `GetElementState` gets every command unchecked.
+- `showModal`: sets `open`, makes the dialog `:modal`, puts it in the top layer with a backdrop and makes the rest of the document inert; focus moves into the dialog. `close`: removes `open`, sets `returnValue` when given, restores focus to where it was before the modal, and queues a `close` event on the dialog. `returnValue` is assigned with a `SetProperty` of that name.
+- Popovers: the element matches `:popover-open` while showing; `beforetoggle` then `toggle` are raised on it; showing an `auto` popover hides the other `auto` popovers that do not contain it; `manual` ones are left alone. Light dismiss (a click outside, Esc) and the `popovertarget` attributes are the backend's.
+- Fullscreen: the outcome is a `fullscreenchange` on the element (entering, and leaving), or `fullscreenerror` when the request fails.
+- The events carry a plain `DomEvent`; `ToggleEvent`'s `oldState` and `newState` are not modelled.
+
 ## Layout and focus queries, and timers
 
 None of these travel through the change-set protocol.
@@ -114,6 +135,7 @@ the sink (assign it to supply them separately, and check `HasQueries`). Componen
 | `GetScrollMetrics(node)` | `ScrollMetrics`: `ScrollLeft ScrollTop ScrollWidth ScrollHeight ClientWidth ClientHeight`, or `null` |
 | `GetTabbableNodes(root)` | the elements inside `root` that Tab reaches, in sequential focus order (positive `tabindex` ascending, then tree order); no negative `tabindex`, disabled, `hidden`, `display: none` or inert elements |
 | `FocusFirstTabbable(root)` | records a `Focus` for the first of those; `false` when there is none |
+| `GetElementState(node)` / `UiContext.GetElementState` | `ElementState`: `Connected IsDialog DialogOpen Modal Popover PopoverOpen ReturnValue Fullscreen`, or `null` when unknown. A default interface member answering `null`, so existing sinks still compile; `ElementRef.IsDialogOpen`, `IsPopoverOpen` and `ReturnValue` read it |
 | `GetActiveElement()`, `Contains(ancestor, node)`, `IsInert(node)` | `document.activeElement` (0 for none), `Node.contains` (inclusive), and whether the element or an ancestor has `inert` |
 
 Rule: every query first commits what has been recorded (recomputing dirty bindings), exactly like a forced synchronous layout, so an element created
