@@ -212,16 +212,16 @@ internal static class PathGeometry
             {
                 double x = rc.A, y = rc.B, w = rc.C, h = rc.D;
                 double[] r = rc.Numbers!;
-                double ul = r[0], ur = r[2], lr = r[4], ll = r[6];
-                Move(x + ul, y);
-                Line(x + w - ur, y);
-                EllipseCubics(x + w - ur, y + ur, ur, ur, 0, -Math.PI / 2, Math.PI / 2, Cubic);
-                Line(x + w, y + h - lr);
-                EllipseCubics(x + w - lr, y + h - lr, lr, lr, 0, 0, Math.PI / 2, Cubic);
-                Line(x + ll, y + h);
-                EllipseCubics(x + ll, y + h - ll, ll, ll, 0, Math.PI / 2, Math.PI / 2, Cubic);
-                Line(x, y + ul);
-                EllipseCubics(x + ul, y + ul, ul, ul, 0, Math.PI, Math.PI / 2, Cubic);
+                double ulx = r[0], uly = r[1], urx = r[2], ury = r[3], lrx = r[4], lry = r[5], llx = r[6], lly = r[7];
+                Move(x + ulx, y);
+                Line(x + w - urx, y);
+                EllipseCubics(x + w - urx, y + ury, urx, ury, 0, -Math.PI / 2, Math.PI / 2, Cubic);
+                Line(x + w, y + h - lry);
+                EllipseCubics(x + w - lrx, y + h - lry, lrx, lry, 0, 0, Math.PI / 2, Cubic);
+                Line(x + llx, y + h);
+                EllipseCubics(x + llx, y + h - lly, llx, lly, 0, Math.PI / 2, Math.PI / 2, Cubic);
+                Line(x, y + uly);
+                EllipseCubics(x + ulx, y + uly, ulx, uly, 0, Math.PI, Math.PI / 2, Cubic);
                 output.Add(new Prim(PrimKind.Close));
                 Move(x, y);
             }

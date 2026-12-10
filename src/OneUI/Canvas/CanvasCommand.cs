@@ -12,7 +12,7 @@ namespace OneUI.Canvas;
 /// <param name="E">The fifth number argument.</param>
 /// <param name="F">The sixth number argument.</param>
 /// <param name="Text">A string argument: text to draw, a CSS value, or an enumerated name spelled as the HTML Standard spells it.</param>
-/// <param name="Arg">An object argument: a <see cref="CanvasPaint"/>, <see cref="CanvasPath"/>, <see cref="CanvasImageSource"/> or <see cref="ImageData"/>. Always an immutable snapshot.</param>
+/// <param name="Arg">An object argument: a <see cref="CanvasPaint"/>, <see cref="CanvasPath"/>, <see cref="CanvasImageSource"/> or <see cref="ImageData"/>. Always an immutable snapshot (a gradient or pattern inside a <see cref="CanvasPaint"/> carries an <c>Id</c> that later <see cref="CanvasOp.UpdateGradient"/> and <see cref="CanvasOp.UpdatePattern"/> commands refer to).</param>
 /// <param name="Numbers">A list of numbers (line dash, image rectangles, ellipse and rounded-rectangle arguments).</param>
 public readonly record struct CanvasCommand(
     CanvasOp Op,
@@ -204,4 +204,43 @@ public enum CanvasOp : byte
 
     /// <summary><c>putImageData(Arg = an <see cref="ImageData"/> copy, A = dx, B = dy)</c>; <c>Numbers</c> is <see langword="null"/> or the dirty rectangle <c>x, y, width, height</c>.</summary>
     PutImageData,
+
+    // Operations below were added with canvas stream version 2 (see CanvasProtocol); a backend that does not know them ignores them.
+
+    /// <summary>Sets <c>fontKerning</c> (Text: <c>auto</c>, <c>normal</c>, <c>none</c>).</summary>
+    SetFontKerning,
+
+    /// <summary>Sets <c>textRendering</c> (Text: <c>auto</c>, <c>optimizeSpeed</c>, <c>optimizeLegibility</c>, <c>geometricPrecision</c>).</summary>
+    SetTextRendering,
+
+    /// <summary>Sets <c>fontStretch</c> (Text: a <c>font-stretch</c> keyword such as <c>semi-condensed</c>).</summary>
+    SetFontStretch,
+
+    /// <summary>Sets <c>fontVariantCaps</c> (Text: a <c>font-variant-caps</c> keyword such as <c>small-caps</c>).</summary>
+    SetFontVariantCaps,
+
+    /// <summary>Sets <c>lang</c> (Text: a BCP 47 language tag, or <c>inherit</c> to take the canvas element's language).</summary>
+    SetLang,
+
+    /// <summary>
+    /// <c>drawFocusIfNeeded(element)</c> or <c>drawFocusIfNeeded(path, element)</c>: <c>A</c> = the element's node id, <c>Arg</c> = the
+    /// <see cref="CanvasPath"/> to ring (<see langword="null"/> for the current default path), <c>B</c> = 1 when the element had keyboard focus when
+    /// the call was made, 0 when it had not, -1 when the backend answers no focus queries and must ask itself. <c>Numbers</c> = the path's bounding
+    /// box in bitmap coordinates (<c>x, y, width, height</c>, after the current transform), which is also the element's bounds for accessibility
+    /// (HTML Standard: <c>drawFocusIfNeeded</c>). A backend draws its platform focus ring around the path when focus is (or is -1 and the element is) focused.
+    /// </summary>
+    DrawFocusIfNeeded,
+
+    /// <summary>
+    /// A gradient already used as a fill or stroke style got another colour stop. <c>Arg</c> = a <see cref="CanvasGradient"/> snapshot with the
+    /// same <see cref="CanvasGradient.Id"/> and every stop so far. Every state that refers to that id (the current one and those on the saved-state
+    /// stack) uses the new stops from the next draw on, as in a browser, where the style is the same object.
+    /// </summary>
+    UpdateGradient,
+
+    /// <summary>
+    /// A pattern already used as a style changed its transform. <c>Arg</c> = a <see cref="CanvasPattern"/> snapshot with the same
+    /// <see cref="CanvasPattern.Id"/>; applied as for <see cref="UpdateGradient"/>.
+    /// </summary>
+    UpdatePattern,
 }
