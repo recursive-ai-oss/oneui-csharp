@@ -1,0 +1,10 @@
+.link:visited { color: purple; }
+.link:is(:hover, :focus-visible):not(:active) { text-decoration: underline; }
+.note::spelling-error { text-decoration: underline wavy red; }
+.note::grammar-error { text-decoration: underline wavy green; }
+.note::selection { color: white; background-color: royalblue; }
+.note::first-letter { font-size: 2em; float: left; }
+.field::placeholder { color: gray; opacity: 1; }
+.field::file-selector-button { padding: 2px; }
+.sheet::backdrop { background: rgb(0 0 0 / 50%); }
+.sheet:open { display: block; }

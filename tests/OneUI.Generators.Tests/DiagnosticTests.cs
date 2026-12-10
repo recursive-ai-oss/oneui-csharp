@@ -292,6 +292,90 @@ public class DiagnosticTests
     public void Oui0103UnsupportedPseudoClass() => ExpectCss("OUI0103", ".a:bogus { color: red; }", ":bogus");
 
     [Fact]
+    public void Oui0103UnknownPseudoElementAndSingleColonSpelling()
+    {
+        ExpectCss("OUI0103", ".a::bogus { color: red; }", "::bogus");
+        ExpectCss("OUI0103", ".a:selection { color: red; }", ":selection");
+        ExpectCss("OUI0103", ".a::view-transition { color: red; }", "::view-transition");
+        ExpectCss("OUI0103", ".a:host { color: red; }", ":host");
+    }
+
+    [Fact]
+    public void Oui0103PseudoClassArgumentsAreChecked()
+    {
+        ExpectCss("OUI0103", ".a:hover(x) { color: red; }", ":hover");
+        ExpectCss("OUI0103", ".a:not { color: red; }", ":not");
+    }
+
+    [Fact]
+    public void Oui0103SelectorsInsideLogicalPseudoClassesAreChecked()
+    {
+        ExpectCss("OUI0103", ".a:is(.b:bogus, .c) { color: red; }", ":bogus");
+        ExpectCss("OUI0103", ".a:where(:not(:wat)) { color: red; }", ":wat");
+        ExpectCss("OUI0103", ".a:has(> .b:nope) { color: red; }", ":nope");
+        ExpectCss("OUI0103", ".a:nth-child(2n of .b:nope) { color: red; }", ":nope");
+        ExpectCss("OUI0103", ".a:is(.b::before) { color: red; }", "::before");
+    }
+
+    [Fact]
+    public void Oui0103PseudoElementsChainOnlyWhereAllowed()
+    {
+        ExpectCss("OUI0103", ".a::marker::before { color: red; }", "::before");
+        ExpectCss("OUI0103", ".a::selection:first-child { color: red; }", ":first-child");
+    }
+
+    [Fact]
+    public void Oui0104PropertyNotAllowedInAHighlightPseudoElement()
+    {
+        ExpectCss("OUI0104", ".a::selection { padding: 4px; }", "padding");
+        ExpectCss("OUI0104", ".a::spelling-error { font-size: 20px; }", "font-size");
+        ExpectCss("OUI0104", ".a::grammar-error { background: red; }", "background");
+    }
+
+    [Fact]
+    public void Oui0104PropertyNotAllowedInMarkerPlaceholderAndLetters()
+    {
+        ExpectCss("OUI0104", ".a::marker { margin-left: 4px; }", "margin-left");
+        ExpectCss("OUI0104", ".a::placeholder { padding: 2px; }", "padding");
+        ExpectCss("OUI0104", ".a:first-line { margin: 2px; }", "margin");
+        ExpectCss("OUI0104", ".a::first-letter { display: block; }", "display");
+        ExpectCss("OUI0104", ".a::before::marker { width: 2px; }", "width");
+    }
+
+    [Fact]
+    public void EveryPseudoClassAndElementTheEngineStylesBuilds()
+    {
+        const string css = """
+            .a:visited { color: red; }
+            .a:any-link:hover, .a:link:active, .a:focus-visible, .a:focus-within { color: red; }
+            .a:open, .a:modal, .a:popover-open, .a:placeholder-shown, .a:user-invalid { color: red; }
+            .a:is(.b, .c:hover):not(.d):where(.e):has(> .f) { color: red; }
+            .a:nth-child(2n+1 of .b:hover) { color: red; }
+            .a:lang(en), .a:dir(ltr), .a:state(open) { color: red; }
+            .a::spelling-error { text-decoration: underline wavy red; color: red; }
+            .a::grammar-error { text-decoration-color: green; text-decoration-line: underline; }
+            .a::selection { color: white; background-color: blue; text-shadow: 0 0 1px black; --x: 1; }
+            .a::marker { color: red; font-size: 12px; content: "x"; white-space: pre; }
+            .a::placeholder { color: gray; opacity: 1; font-style: italic; letter-spacing: 1px; text-transform: uppercase; }
+            .a::file-selector-button { padding: 2px; border: 1px solid red; }
+            .a::backdrop { background: rgb(0 0 0 / 50%); }
+            .a:first-line { color: red; }
+            .a::first-line { font-weight: bold; }
+            .a::first-letter { float: left; margin-right: 2px; font-size: 2em; initial-letter: 2; }
+            .a::before { content: ""; display: block; width: 1px; }
+            .a::after::marker { color: red; }
+            .a::before:hover { color: red; }
+            .a::slider-thumb { width: 4px; }
+            :global(.x::selection) { color: red; }
+            """;
+        Gen.Result r = Gen.Run(Body, "<p class=\"a\">x</p>", css);
+        Assert.Empty(r.Diagnostics);
+        Assert.Empty(r.CompileErrors);
+        Assert.Contains(".a[", r.Source, StringComparison.Ordinal);
+        Assert.Contains("::spelling-error", r.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Oui0101InInlineStyleAndStyleDirective()
     {
         Gen.Result r = Gen.Run(Body, "<p style=\"colr: red\" style:wdth=\"{Name}\">x</p>");

@@ -91,6 +91,9 @@ internal static class Diag
     public static readonly DiagnosticDescriptor CssValue = E("OUI0102", "Invalid CSS value", "'{0}' is not a valid value for '{1}'; expected {2}");
     public static readonly DiagnosticDescriptor CssUnsupported = E("OUI0103", "Unsupported CSS construct", "{0}");
 
+    public static readonly DiagnosticDescriptor CssPseudoProperty = E("OUI0104", "CSS property not allowed in a pseudo-element",
+        "'{0}' does not apply to '{1}': {2}");
+
     public static readonly DiagnosticDescriptor Internal = E("OUI0110", "Generated code error",
         "The markup compiler produced code that does not compile: {0}");
 }

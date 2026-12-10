@@ -44,4 +44,5 @@ OUI0100 | OneUI.Markup | Error | CSS syntax error
 OUI0101 | OneUI.Markup | Error | Unsupported CSS property
 OUI0102 | OneUI.Markup | Error | Invalid CSS value
 OUI0103 | OneUI.Markup | Error | Unsupported CSS construct
+OUI0104 | OneUI.Markup | Error | CSS property not allowed in a pseudo-element
 OUI0110 | OneUI.Markup | Error | Generated code error
