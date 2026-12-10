@@ -69,5 +69,12 @@ public partial class EventSurface
 
     private void OnTouch(TouchEvent e) => Log.Add($"{e.Type} touches={e.Touches.Count} changed={e.ChangedTouches.Count} at {e.ChangedTouches[0].ClientX},{e.ChangedTouches[0].ClientY}");
 
+    private void OnPlain(MouseEvent e)
+    {
+        e.PreventDefault();
+        e.StopPropagation();
+        Log.Add($"plain {e.Type} {e.GetType().Name} {e.ClientX}");
+    }
+
     private void OnSelection() => Log.Add("selectionchange");
 }

@@ -41,4 +41,6 @@ component has no document node to listen on). Not in the table because the spec'
 
 The reference document (`ReferenceDocument`) raises every family for tests: `Click`, `Press`, `Input` (with `beforeinput`), `RaisePointer`, `Wheel`, `Paste`, `Copy`, `Cut`, `Compose`, `Drag`, `Touch`,
 `SelectionChange`, or `Dispatch` with any event. Pointer, wheel, clipboard, drag, touch, composition and selection events from a real window or the browser come from the host that
-backs the context; the native engine and the browser bridge fill the fields above, and a host sends the class the table names (a plain `MouseEvent` for a pointer or wheel type is dropped with a diagnostic).
+backs the context; the native engine and the browser bridge fill the fields above, and a host sends the class the table names.
+
+A host written before `PointerEvent` and `WheelEvent` existed, and so sending a plain `MouseEvent` for a pointer type or `wheel`, keeps working: `UiContext.Dispatch` upgrades it before handlers run. A pointer type becomes a `PointerEvent` for a mouse (`PointerId` 1, primary, 1 by 1 contact, `Pressure` 0.5 while `Buttons` is non-zero and 0 otherwise); `wheel` becomes a `WheelEvent` in pixels. Handlers typed `MouseEvent` or the new class both run, and `PreventDefault()` and `StopPropagation()` on the upgraded event reach the event the host sent.

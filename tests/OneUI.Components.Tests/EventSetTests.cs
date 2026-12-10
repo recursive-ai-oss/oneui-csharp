@@ -179,4 +179,56 @@ public class EventSetTests
             Assert.False(DomEvents.IsCancelable(t), t);
         }
     }
+
+    [Fact]
+    public void ABackendThatSendsAPlainMouseEventForAPointerTypeIsUpgraded()
+    {
+        (Harness h, EventSurface s) = Mount();
+        int zone = h.Dom.Require("#zone").Id;
+        int plain = h.Dom.Require("#plain").Id;
+        var old = new MouseEvent("pointerdown") { Target = plain, Buttons = 1, ClientX = 7, Modifiers = EventModifiers.Shift };
+
+        Assert.True(h.Context.Dispatch(zone, old));
+        Assert.Equal(["pointerdown id=1 mouse buttons=1 pressure=0.5 primary=True"], s.Log);
+
+        s.Log.Clear();
+        Assert.True(h.Context.Dispatch(plain, old));
+        Assert.Equal(["plain pointerdown PointerEvent 7"], s.Log);
+        Assert.True(old.DefaultPrevented);
+        Assert.True(old.PropagationStopped);
+    }
+
+    [Fact]
+    public void AMouseEventWithNoButtonsUpgradesToZeroPressure()
+    {
+        (Harness h, EventSurface s) = Mount();
+        h.Context.Dispatch(h.Dom.Require("#zone").Id, new MouseEvent("pointermove") { ClientX = 1 });
+        Assert.Equal(["pointermove id=1 mouse buttons=0 pressure=0 primary=True"], s.Log);
+    }
+
+    [Fact]
+    public void ABackendThatSendsAPlainMouseEventForWheelIsUpgraded()
+    {
+        (Harness h, EventSurface s) = Mount();
+        var old = new MouseEvent("wheel") { DeltaY = 40, DeltaX = -2, Modifiers = EventModifiers.Control };
+        h.Context.Dispatch(h.Dom.Require("#zone").Id, old);
+        Assert.Equal(["wheel -2,40 Pixel ctrl=True"], s.Log);
+
+        s.Log.Clear();
+        h.Context.Dispatch(h.Dom.Require("#plain").Id, old);
+        Assert.Equal(["plain wheel WheelEvent 0"], s.Log);
+        Assert.True(old.DefaultPrevented);
+    }
+
+    [Fact]
+    public void ThePointerClassesStillReachMouseEventHandlersAndNothingElseIsDropped()
+    {
+        (Harness h, EventSurface s) = Mount();
+        h.Context.Dispatch(h.Dom.Require("#plain").Id, new PointerEvent("pointerdown") { ClientX = 3, PointerType = "pen" });
+        Assert.Equal(["plain pointerdown PointerEvent 3"], s.Log);
+        string? dropped = null;
+        h.Context.Diagnostics = m => dropped = m;
+        h.Context.Dispatch(h.Dom.Require("#zone").Id, new MouseEvent("wheel"));
+        Assert.Null(dropped);
+    }
 }

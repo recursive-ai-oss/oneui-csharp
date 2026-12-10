@@ -14,7 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- `pointerdown`, `pointerup` and `pointermove` events carry a `PointerEvent` (a `MouseEvent` subclass, so handlers that take `MouseEvent` still compile) and `wheel` carries a `WheelEvent`. A backend that still sends a plain `MouseEvent` for these types has it dropped with a diagnostic; send the new classes.
+- `pointerdown`, `pointerup` and `pointermove` events carry a `PointerEvent` (a `MouseEvent` subclass, so handlers that take `MouseEvent` still compile) and `wheel` carries a `WheelEvent`. A backend that still sends a plain `MouseEvent` for these types keeps working: `UiContext.Dispatch` upgrades it (mouse pointer, id 1, `Pressure` 0.5 while a button is down; wheel in pixels) and passes `PreventDefault` and `StopPropagation` back to the original.
 - `ReferenceDocument.Input` sends a cancelable `beforeinput` first and leaves the value alone when a handler prevents it.
 - `DomEvents.Bubbles` is false for `pointerenter`, `pointerleave` and `selectionchange` too.
 

@@ -29,11 +29,25 @@ public class DomEvent
     /// <summary>Whether a handler asked to cancel the default action (DOM <c>preventDefault</c>); the backend reads it after dispatch.</summary>
     public bool DefaultPrevented { get; private set; }
 
+    // Set when dispatch replaced a backend's older, narrower payload with the class the type now carries: the flags set on the
+    // replacement are passed back to the event the backend holds, and later nodes on the path get the same replacement.
+    internal DomEvent? Source { get; set; }
+
+    internal DomEvent? Upgraded { get; set; }
+
     /// <summary>Stops the event from reaching listeners on ancestors.</summary>
-    public void StopPropagation() => PropagationStopped = true;
+    public void StopPropagation()
+    {
+        PropagationStopped = true;
+        Source?.StopPropagation();
+    }
 
     /// <summary>Cancels the event's default action.</summary>
-    public void PreventDefault() => DefaultPrevented = true;
+    public void PreventDefault()
+    {
+        DefaultPrevented = true;
+        Source?.PreventDefault();
+    }
 }
 
 /// <summary>Modifier keys held during a keyboard or mouse event.</summary>
@@ -250,6 +264,59 @@ public static class DomEvents
         "submit" or "reset" or "scroll" or "load" or "error" or "toggle" or "select" or "selectstart" or "selectionchange" => typeof(DomEvent),
         _ => null,
     };
+
+    /// <summary>
+    /// Replaces an event whose class is an older, narrower payload for its type with the class the type carries now: a plain <see cref="MouseEvent"/> for a
+    /// pointer type becomes a <see cref="PointerEvent"/> (mouse, id 1, primary, pressure 0.5 while a button is down, 1 by 1 contact) and for <c>wheel</c> a
+    /// <see cref="WheelEvent"/> in pixels. Backends written before those classes existed keep working; <c>PreventDefault</c> and <c>StopPropagation</c> on the
+    /// replacement reach the original.
+    /// </summary>
+    internal static DomEvent Upgrade(DomEvent e)
+    {
+        if (e.Upgraded is { } done)
+        {
+            return done;
+        }
+
+        if (e.GetType() != typeof(MouseEvent))
+        {
+            return e;
+        }
+
+        var m = (MouseEvent)e;
+        DomEvent? up = PayloadOf(e.Type) switch
+        {
+            Type t when t == typeof(PointerEvent) => new PointerEvent(e.Type)
+            {
+                Target = e.Target,
+                Button = m.Button, Buttons = m.Buttons, Detail = m.Detail, ClientX = m.ClientX, ClientY = m.ClientY, PageX = m.PageX, PageY = m.PageY,
+                OffsetX = m.OffsetX, OffsetY = m.OffsetY, ScreenX = m.ScreenX, ScreenY = m.ScreenY, RelatedTarget = m.RelatedTarget,
+                DeltaX = m.DeltaX, DeltaY = m.DeltaY, Modifiers = m.Modifiers,
+                Pressure = m.Buttons != 0 ? 0.5 : 0,
+            },
+            Type t when t == typeof(WheelEvent) => new WheelEvent(e.Type)
+            {
+                Target = e.Target,
+                Button = m.Button, Buttons = m.Buttons, Detail = m.Detail, ClientX = m.ClientX, ClientY = m.ClientY, PageX = m.PageX, PageY = m.PageY,
+                OffsetX = m.OffsetX, OffsetY = m.OffsetY, ScreenX = m.ScreenX, ScreenY = m.ScreenY, RelatedTarget = m.RelatedTarget,
+                DeltaX = m.DeltaX, DeltaY = m.DeltaY, Modifiers = m.Modifiers, DeltaMode = WheelDeltaMode.Pixel,
+            },
+            _ => null,
+        };
+        if (up is null)
+        {
+            return e;
+        }
+
+        up.Source = e;
+        if (e.DefaultPrevented)
+        {
+            up.PreventDefault();
+        }
+
+        e.Upgraded = up;
+        return up;
+    }
 
     /// <summary>Whether an event of this type is cancelable, so <see cref="DomEvent.PreventDefault"/> changes what the backend does next (UI Events, Pointer Events, Touch Events, Clipboard API, Input Events and HTML specifications). A backend ignores the flag on the others.</summary>
     /// <param name="type">The DOM event type.</param>
