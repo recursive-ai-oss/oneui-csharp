@@ -268,7 +268,7 @@ internal sealed class CssProcessor
     {
         "hover", "active", "focus", "focus-visible", "focus-within", "disabled", "enabled", "checked", "first-child", "last-child", "only-child",
         "nth-child", "nth-last-child", "first-of-type", "last-of-type", "empty", "not", "is", "where", "root", "placeholder-shown", "read-only",
-        "required", "optional", "global",
+        "required", "optional", "global", "popover-open", "modal",
     };
 
     private static readonly HashSet<string> PseudoElements = new HashSet<string> { "before", "after", "placeholder", "selection", "first-line", "first-letter" };

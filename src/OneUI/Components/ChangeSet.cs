@@ -94,6 +94,40 @@ public enum ChangeKind : byte
     /// <see langword="null"/> counts as 0.
     /// </summary>
     ScrollBy,
+
+    /// <summary>
+    /// Opens a <c>dialog</c> as a modal (protocol version 6), as <c>dialog.showModal()</c> does: sets <c>open</c>, makes the dialog the top
+    /// layer's topmost modal element and the rest of the document inert. <c>Node</c> = the dialog. The producer has already checked the
+    /// exceptions the HTML Standard lists, so a backend may assume a connected, closed dialog.
+    /// </summary>
+    ShowModal,
+
+    /// <summary>Opens a <c>dialog</c> without making it modal (protocol version 6), as <c>dialog.show()</c> does. <c>Node</c> = the dialog.</summary>
+    ShowDialog,
+
+    /// <summary>
+    /// Closes a <c>dialog</c> (protocol version 6), as <c>dialog.close(returnValue)</c> does: removes <c>open</c>, sets <c>returnValue</c> when
+    /// given and raises <c>close</c>. <c>Node</c> = the dialog, <c>Value</c> = the return value, or <see langword="null"/> to leave it.
+    /// </summary>
+    CloseDialog,
+
+    /// <summary>Shows a popover (protocol version 6), as <c>element.showPopover()</c> does; raises <c>beforetoggle</c> and <c>toggle</c>. <c>Node</c> = the element with the <c>popover</c> attribute.</summary>
+    ShowPopover,
+
+    /// <summary>Hides a popover (protocol version 6), as <c>element.hidePopover()</c> does; raises <c>beforetoggle</c> and <c>toggle</c>. <c>Node</c> = the element.</summary>
+    HidePopover,
+
+    /// <summary>
+    /// Shows a popover that is hidden, or hides one that is showing (protocol version 6), as <c>element.togglePopover(force)</c> does.
+    /// <c>Node</c> = the element, <c>Value</c> = <c>"true"</c> or <c>"false"</c> for <c>force</c>, or <see langword="null"/> for none.
+    /// </summary>
+    TogglePopover,
+
+    /// <summary>Asks to show an element in fullscreen (protocol version 6), as <c>element.requestFullscreen()</c> does; success or failure comes back as a <c>fullscreenchange</c> or <c>fullscreenerror</c> event on the element. <c>Node</c> = the element.</summary>
+    RequestFullscreen,
+
+    /// <summary>Leaves fullscreen (protocol version 6), as <c>document.exitFullscreen()</c> does. <c>Node</c> = 0.</summary>
+    ExitFullscreen,
 }
 
 /// <summary>
@@ -153,7 +187,7 @@ public sealed class ChangeSet
 
     /// <summary>
     /// The lowest protocol version that can express every change in this set, not the highest version this library speaks
-    /// (<see cref="ChangeSetProtocol.Version"/>): 5 when a listener is added to or removed from the window or the document, else 4 when a <see cref="ChangeKind.SetProperty"/> carries a <see cref="PropertyKind.Boolean"/>
+    /// (<see cref="ChangeSetProtocol.Version"/>): 6 when it opens or closes a dialog or a popover or goes fullscreen, else 5 when a listener is added to or removed from the window or the document, else 4 when a <see cref="ChangeKind.SetProperty"/> carries a <see cref="PropertyKind.Boolean"/>
     /// or <see cref="PropertyKind.Number"/> value, else 3 when the set scrolls, else 2 when it creates a namespaced element or moves focus, else 1.
     /// A backend that implements version N applies every set whose <c>Version</c> is N or lower, so an older backend keeps working
     /// with a newer library for as long as the app uses nothing newer, and refuses only the sets that need what it lacks.
@@ -175,12 +209,16 @@ public sealed class ChangeSet
         {
             switch (c.Kind)
             {
+                case ChangeKind.ShowModal or ChangeKind.ShowDialog or ChangeKind.CloseDialog or ChangeKind.ShowPopover or ChangeKind.HidePopover
+                    or ChangeKind.TogglePopover or ChangeKind.RequestFullscreen or ChangeKind.ExitFullscreen:
+                    return 6;
                 case ChangeKind.AddListener or ChangeKind.RemoveListener when c.Node is ChangeSetProtocol.WindowNode or ChangeSetProtocol.DocumentNode:
-                    return 5;
+                    version = Math.Max(version, 5);
+                    break;
                 case ChangeKind.SetProperty:
                     if (c.ValueKind is PropertyKind.Boolean or PropertyKind.Number)
                     {
-                        return 4;
+                        version = Math.Max(version, 4);
                     }
 
                     break;
@@ -206,9 +244,11 @@ public static class ChangeSetProtocol
     /// version 3 adds <see cref="ChangeKind.ScrollIntoView"/>, <see cref="ChangeKind.ScrollTo"/> and <see cref="ChangeKind.ScrollBy"/>.
     /// Version 4 adds <see cref="Change.ValueKind"/> and <see cref="Change.Number"/> to <see cref="ChangeKind.SetProperty"/>.
     /// Version 5 lets <see cref="ChangeKind.AddListener"/> and <see cref="ChangeKind.RemoveListener"/> name <see cref="WindowNode"/> or <see cref="DocumentNode"/>.
+    /// Version 6 adds <see cref="ChangeKind.ShowModal"/>, <see cref="ChangeKind.ShowDialog"/>, <see cref="ChangeKind.CloseDialog"/>, <see cref="ChangeKind.ShowPopover"/>,
+    /// <see cref="ChangeKind.HidePopover"/>, <see cref="ChangeKind.TogglePopover"/>, <see cref="ChangeKind.RequestFullscreen"/> and <see cref="ChangeKind.ExitFullscreen"/>.
     /// Each version changes nothing else.
     /// </summary>
-    public const int Version = 5;
+    public const int Version = 6;
 
     /// <summary>The XML namespace of SVG elements, carried by <see cref="ChangeKind.CreateElementNS"/>.</summary>
     public const string SvgNamespace = "http://www.w3.org/2000/svg";

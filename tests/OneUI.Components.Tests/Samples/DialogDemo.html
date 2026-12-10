@@ -1,0 +1,9 @@
+<div class="demo">
+  <dialog ref="{Dlg}" on:close="Closed" on:cancel="Cancelled">
+    <button ref="{Ok}" on:click="CloseOk">OK</button>
+  </dialog>
+  <div ref="{Panel}" popover="auto" on:beforetoggle="Before" on:toggle="Toggled">Menu</div>
+  <div ref="{Manual}" popover="manual">Pinned</div>
+  <section ref="{Stage}"><p>stage</p></section>
+  <p id="log">{Log}</p>
+</div>

@@ -117,6 +117,10 @@ every backend applies after the commit's other changes; the focus events come ba
 Calling it on an unbound reference throws `InvalidOperationException`. On a `<canvas>`, `ref.GetContext2D()` gives the 2D drawing context (see [canvas.md](canvas.md)). See `change-sets.md` for the contract and for what the reference
 document simulates (`ActiveElement`, Tab, Enter and Space activation, label clicks).
 
+## Dialogs and popovers
+
+`ElementRef` drives the HTML dialog and Popover APIs: `ShowModal()`, `Show()`, `Close(returnValue)`, `ReturnValue`, `IsDialogOpen` on a `<dialog>`; `ShowPopover()`, `HidePopover()`, `TogglePopover(force)` and `IsPopoverOpen` on an element with `popover`; `RequestFullscreen()` and `ExitFullscreen()`. The events (`on:close`, `on:cancel`, `on:beforetoggle`, `on:toggle`, `on:fullscreenchange`) are declared in the template, and CSS can use `:modal` and `:popover-open`. A call the HTML Standard makes an error (a modal opened twice non-modally, a popover method on an element with no `popover`) throws `DomException`. See [change-sets.md](change-sets.md#version-6-dialogs-popovers-and-fullscreen).
+
 ## SVG
 
 `<svg>` and these elements inside it are created in the SVG namespace: `g`, `defs`, `symbol`, `use`, `path`, `circle`, `ellipse`, `rect`, `line`,

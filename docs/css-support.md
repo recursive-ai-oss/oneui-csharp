@@ -9,7 +9,7 @@ until the renderer's typed parsers are reachable from a build-time tool. `var()`
 Selectors: type, class, id, attribute, combinators and the pseudo-classes and elements listed in the `OUI0103` message. At-rules:
 `@media`, `@supports`, `@layer`, `@keyframes`, `@font-face`. Nested rules, `@import`, `@container`, `@scope`, `@page` and `@namespace` are errors.
 
-`app-region` and `-webkit-app-region` (`none`, `drag`, `no-drag`: the parts of a frameless window that move it), `touch-action`, `scroll-snap-type`, `scroll-snap-align`, `scroll-snap-stop`, `scroll-padding*`, `scroll-margin*`, `scroll-behavior` and `overscroll-behavior` are accepted: the pinned engine computes them. `resize` is not computed by it, so it stays `OUI0101`.
+`app-region` and `-webkit-app-region` (`none`, `drag`, `no-drag`: the parts of a frameless window that move it), `touch-action`, `scroll-snap-type`, `scroll-snap-align`, `scroll-snap-stop`, `scroll-padding*`, `scroll-margin*`, `scroll-behavior` and `overscroll-behavior` are accepted: the pinned engine computes them. `resize` (`none`, `both`, `horizontal`, `vertical`, `block`, `inline`) is accepted too, as the pinned engine computes it. `:modal` and `:popover-open` are accepted pseudo-classes: the host feeds them from dialogs and popovers.
 
 ## The table
 

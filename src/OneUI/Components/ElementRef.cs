@@ -131,6 +131,66 @@ public sealed class ElementRef
     /// <exception cref="InvalidOperationException">The reference is not bound.</exception>
     public OneUI.Media.MediaElement Media => new(Bound(), _node);
 
+    /// <summary>Opens the dialog as a modal, as <c>dialog.showModal()</c> does; see <see cref="UiContext.ShowModal(int)"/>. Part of the next commit. Does nothing when it is already open as a modal.</summary>
+    /// <exception cref="InvalidOperationException">The reference is not bound.</exception>
+    /// <exception cref="DomException">The element is no dialog, is open but not modal, is not in the document, or is a showing popover.</exception>
+    public void ShowModal() => Bound().ShowModal(_node);
+
+    /// <summary>Opens the dialog without making it modal, as <c>dialog.show()</c> does; see <see cref="UiContext.ShowDialog(int)"/>.</summary>
+    /// <exception cref="InvalidOperationException">The reference is not bound.</exception>
+    /// <exception cref="DomException">The element is no dialog, is open as a modal, or is a showing popover.</exception>
+    public void Show() => Bound().ShowDialog(_node);
+
+    /// <summary>Closes the dialog, as <c>dialog.close(returnValue)</c> does, raising <c>close</c>; see <see cref="UiContext.CloseDialog(int, string?)"/>. Does nothing when it is not open.</summary>
+    /// <param name="returnValue">The new <see cref="ReturnValue"/>, or <see langword="null"/> to leave it.</param>
+    /// <exception cref="InvalidOperationException">The reference is not bound.</exception>
+    /// <exception cref="DomException">The element is no dialog.</exception>
+    public void Close(string? returnValue = null) => Bound().CloseDialog(_node, returnValue);
+
+    /// <summary>
+    /// The dialog's <c>returnValue</c>: what the last <see cref="Close(string?)"/> or form submission with <c>method="dialog"</c> set, empty at first.
+    /// Reading commits pending changes; assigning is part of the next commit.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The reference is not bound, or (on read) the backend does not report element state.</exception>
+    public string ReturnValue
+    {
+        get => (Bound().GetElementState(_node) ?? throw new InvalidOperationException("The element does not exist in the backend.")).ReturnValue;
+        set => Bound().SetProperty(_node, "returnValue", value);
+    }
+
+    /// <summary>Whether the dialog is open (has the <c>open</c> attribute). Reading commits pending changes.</summary>
+    /// <exception cref="InvalidOperationException">The reference is not bound, or the backend does not report element state.</exception>
+    public bool IsDialogOpen => (Bound().GetElementState(_node) ?? throw new InvalidOperationException("The element does not exist in the backend.")).DialogOpen;
+
+    /// <summary>Whether the popover is showing (<c>:popover-open</c>). Reading commits pending changes.</summary>
+    /// <exception cref="InvalidOperationException">The reference is not bound, or the backend does not report element state.</exception>
+    public bool IsPopoverOpen => (Bound().GetElementState(_node) ?? throw new InvalidOperationException("The element does not exist in the backend.")).PopoverOpen;
+
+    /// <summary>Shows the popover, as <c>element.showPopover()</c> does; see <see cref="UiContext.ShowPopover(int)"/>. Does nothing when it is showing.</summary>
+    /// <exception cref="InvalidOperationException">The reference is not bound.</exception>
+    /// <exception cref="DomException">The element has no <c>popover</c> attribute, is not in the document, or is an open dialog.</exception>
+    public void ShowPopover() => Bound().ShowPopover(_node);
+
+    /// <summary>Hides the popover, as <c>element.hidePopover()</c> does. Does nothing when it is not showing.</summary>
+    /// <exception cref="InvalidOperationException">The reference is not bound.</exception>
+    /// <exception cref="DomException">The element has no <c>popover</c> attribute.</exception>
+    public void HidePopover() => Bound().HidePopover(_node);
+
+    /// <summary>Flips the popover, or forces it open or closed, as <c>element.togglePopover(force)</c> does; see <see cref="UiContext.TogglePopover(int, bool?)"/>.</summary>
+    /// <param name="force"><see langword="true"/> to only show, <see langword="false"/> to only hide, <see langword="null"/> to flip.</param>
+    /// <returns>Whether the popover is showing afterwards.</returns>
+    /// <exception cref="InvalidOperationException">The reference is not bound, or the backend does not report element state.</exception>
+    /// <exception cref="DomException">The element has no <c>popover</c> attribute, or has to be shown but is not in the document or is an open dialog.</exception>
+    public bool TogglePopover(bool? force = null) => Bound().TogglePopover(_node, force);
+
+    /// <summary>Asks to show the element in fullscreen, as <c>element.requestFullscreen()</c> does; <c>fullscreenchange</c> or <c>fullscreenerror</c> follows on the element.</summary>
+    /// <exception cref="InvalidOperationException">The reference is not bound.</exception>
+    public void RequestFullscreen() => Bound().RequestFullscreen(_node);
+
+    /// <summary>Leaves fullscreen, as <c>document.exitFullscreen()</c> does.</summary>
+    /// <exception cref="InvalidOperationException">The reference is not bound.</exception>
+    public void ExitFullscreen() => Bound().ExitFullscreen();
+
     private UiContext Bound() =>
         _context is null || _node == 0
             ? throw new InvalidOperationException("The element reference is not bound; use it after the component is mounted (OnMounted) and while its element exists.")

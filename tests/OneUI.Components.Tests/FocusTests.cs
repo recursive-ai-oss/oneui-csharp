@@ -8,7 +8,7 @@ public class FocusTests
     [Fact]
     public void ProtocolVersionIsThreeAndFocusIsARecordedChange()
     {
-        Assert.Equal(5, ChangeSetProtocol.Version);
+        Assert.Equal(6, ChangeSetProtocol.Version);
         var h = new Harness();
         Roving c = h.Mount(new Roving());
         h.Dom.ClearCommits();
