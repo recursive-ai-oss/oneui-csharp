@@ -29,7 +29,7 @@ public class ScrollTests
     [Fact]
     public void ProtocolIsThreeAndScrollsAreRecordedChanges()
     {
-        Assert.Equal(4, ChangeSetProtocol.Version);
+        Assert.Equal(5, ChangeSetProtocol.Version);
         var (h, p) = Nested();
         h.Dom.ClearCommits();
         h.Context.Batch(() =>

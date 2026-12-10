@@ -533,6 +533,18 @@ public sealed partial class ReferenceDocument : IChangeSink, IDocumentQueries, O
             case ChangeKind.SetProperty:
                 Element(c.Node, "SetProperty").SetProp(c.Name ?? "", c.Value ?? "");
                 break;
+            case ChangeKind.AddListener when c.Node is ChangeSetProtocol.WindowNode:
+                _windowListens.Add(c.Name ?? "");
+                break;
+            case ChangeKind.AddListener when c.Node is ChangeSetProtocol.DocumentNode:
+                _documentListens.Add(c.Name ?? "");
+                break;
+            case ChangeKind.RemoveListener when c.Node is ChangeSetProtocol.WindowNode:
+                _windowListens.Remove(c.Name ?? "");
+                break;
+            case ChangeKind.RemoveListener when c.Node is ChangeSetProtocol.DocumentNode:
+                _documentListens.Remove(c.Name ?? "");
+                break;
             case ChangeKind.AddListener:
                 Element(c.Node, "AddListener").SetListener(c.Name ?? "", true);
                 break;

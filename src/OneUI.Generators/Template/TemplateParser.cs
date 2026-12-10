@@ -316,17 +316,162 @@ internal sealed class TemplateParser
         return s.Substring(n);
     }
 
-    /// <summary>Finds the '}' that closes the '{' at <paramref name="open"/>, skipping C# strings and nested braces; -1 when there is none.</summary>
-    private int FindClose(int open)
+    /// <summary>Finds the '}' that closes the '{' at <paramref name="open"/>, skipping C# literals and nested braces; -1 when there is none.</summary>
+    private int FindClose(int open) => CloseIn(_t, open);
+
+    /// <summary>
+    /// Returns the index of the last character of the C# string or character literal whose opening quote is at <paramref name="i"/>, or -1
+    /// when it is not closed. Understands regular, verbatim (<c>@"…"</c>), interpolated (<c>$"…"</c>, <c>$@"…"</c>, <c>@$"…"</c>) and raw
+    /// (<c>"""…"""</c>, <c>$"""…"""</c>, <c>$$"""…"""</c>) strings; a hole of an interpolated string is scanned as code, so quotes and braces in it
+    /// (<c>$"a {(x ? "b" : "c")}"</c>) do not end the literal.
+    /// </summary>
+    private static int SkipLiteral(string t, int i)
     {
-        int depth = 0;
-        for (int i = open; i < _t.Length; i++)
+        char quote = t[i];
+        if (quote == '\'')
         {
-            char c = _t[i];
+            for (int j = i + 1; j < t.Length; j++)
+            {
+                if (t[j] == '\\')
+                {
+                    j++;
+                }
+                else if (t[j] == '\'')
+                {
+                    return j;
+                }
+            }
+
+            return -1;
+        }
+
+        int dollars = 0;
+        bool verbatim = false;
+        for (int k = i - 1; k >= 0 && (t[k] == '$' || t[k] == '@'); k--)
+        {
+            if (t[k] == '$')
+            {
+                dollars++;
+            }
+            else
+            {
+                verbatim = true;
+            }
+        }
+
+        int quotes = 1;
+        while (i + quotes < t.Length && t[i + quotes] == '"')
+        {
+            quotes++;
+        }
+
+        if (quotes >= 3)
+        {
+            // Raw string: ends at a run of at least as many quotes; holes open with as many braces as there are dollars.
+            int pos = i + quotes;
+            for (; pos < t.Length; pos++)
+            {
+                if (t[pos] == '"')
+                {
+                    int run = 1;
+                    while (pos + run < t.Length && t[pos + run] == '"')
+                    {
+                        run++;
+                    }
+
+                    if (run >= quotes)
+                    {
+                        return pos + run - 1;
+                    }
+
+                    pos += run - 1;
+                }
+                else if (dollars > 0 && t[pos] == '{')
+                {
+                    int braces = 1;
+                    while (pos + braces < t.Length && t[pos + braces] == '{')
+                    {
+                        braces++;
+                    }
+
+                    if (braces >= dollars)
+                    {
+                        int end = CloseHole(t, pos + braces, dollars);
+                        if (end < 0)
+                        {
+                            return -1;
+                        }
+
+                        pos = end;
+                    }
+                    else
+                    {
+                        pos += braces - 1;
+                    }
+                }
+            }
+
+            return -1;
+        }
+
+        if (quotes == 2)
+        {
+            return i + 1; // the empty string
+        }
+
+        for (int j = i + 1; j < t.Length; j++)
+        {
+            char c = t[j];
+            if (c == '\\' && !verbatim)
+            {
+                j++;
+            }
+            else if (c == '"')
+            {
+                if (verbatim && j + 1 < t.Length && t[j + 1] == '"')
+                {
+                    j++;
+                    continue;
+                }
+
+                return j;
+            }
+            else if (dollars > 0 && c == '{')
+            {
+                if (j + 1 < t.Length && t[j + 1] == '{')
+                {
+                    j++; // an escaped brace
+                    continue;
+                }
+
+                int end = CloseHole(t, j + 1, 1);
+                if (end < 0)
+                {
+                    return -1;
+                }
+
+                j = end;
+            }
+            else if (dollars > 0 && c == '}' && j + 1 < t.Length && t[j + 1] == '}')
+            {
+                j++;
+            }
+        }
+
+        return -1;
+    }
+
+    // The index of the last '}' of an interpolation hole whose code starts at `start`; `closers` is how many braces close it (one, or the
+    // dollar count of a raw string). The hole is code, so literals inside it are skipped.
+    private static int CloseHole(string t, int start, int closers)
+    {
+        int depth = 1;
+        for (int i = start; i < t.Length; i++)
+        {
+            char c = t[i];
             if (c == '"' || c == '\'')
             {
-                bool verbatim = c == '"' && i > 0 && (_t[i - 1] == '@' || (i > 1 && _t[i - 1] == '$' && _t[i - 2] == '@') || (i > 1 && _t[i - 1] == '@' && _t[i - 2] == '$'));
-                i = SkipString(i, c, verbatim);
+                i = SkipLiteral(t, i);
                 if (i < 0)
                 {
                     return -1;
@@ -336,36 +481,9 @@ internal sealed class TemplateParser
             {
                 depth++;
             }
-            else if (c == '}')
+            else if (c == '}' && --depth == 0)
             {
-                depth--;
-                if (depth == 0)
-                {
-                    return i;
-                }
-            }
-        }
-
-        return -1;
-    }
-
-    private int SkipString(int i, char quote, bool verbatim)
-    {
-        for (i++; i < _t.Length; i++)
-        {
-            if (_t[i] == '\\' && !verbatim && quote != '\0')
-            {
-                i++;
-            }
-            else if (_t[i] == quote)
-            {
-                if (verbatim && i + 1 < _t.Length && _t[i + 1] == quote)
-                {
-                    i++;
-                    continue;
-                }
-
-                return i;
+                return i + closers - 1 < t.Length ? i + closers - 1 : -1;
             }
         }
 
@@ -457,32 +575,11 @@ internal sealed class TemplateParser
             char c = raw[i];
             if (c == '"' || c == '\'')
             {
-                bool verbatim = c == '"' && i > 0 && (raw[i - 1] == '@' || (i > 1 && raw[i - 1] == '$' && raw[i - 2] == '@') || (i > 1 && raw[i - 1] == '@' && raw[i - 2] == '$'));
-                int j = i + 1;
-                for (; j < raw.Length; j++)
-                {
-                    if (raw[j] == '\\' && !verbatim)
-                    {
-                        j++;
-                    }
-                    else if (raw[j] == c)
-                    {
-                        if (verbatim && j + 1 < raw.Length && raw[j + 1] == c)
-                        {
-                            j++;
-                            continue;
-                        }
-
-                        break;
-                    }
-                }
-
-                if (j >= raw.Length)
+                i = SkipLiteral(raw, i);
+                if (i < 0)
                 {
                     return -1;
                 }
-
-                i = j;
             }
             else if (c == '{')
             {

@@ -25,6 +25,23 @@ in the table is `OUI0020`; the wrong parameter type is `OUI0022`. Events come fr
 component has no document node to listen on). Not in the table because the spec's events need machinery a component does not have: `pointerrawupdate`, `beforecopy`, the legacy
 `mousewheel` and `DOMMouseScroll`, `textInput`, and `dragexit`.
 
+## Window and document
+
+`<window on:type="Handler" />` and `<document on:type="Handler" />` add a listener to the page's window or document. The element creates no node and takes nothing but `on:` attributes
+(anything else is `OUI0087`); it may sit anywhere in the template, including inside `<template if>` and `each` blocks, and the listener lives as long as that part of the template. A type the
+target does not carry is `OUI0020`, and a handler is checked like any other (`OUI0021`, `OUI0022`).
+
+| Target | Types of its own | Payload | Specification |
+|---|---|---|---|
+| `<window>` | `resize` | `ResizeEvent` (`InnerWidth`, `InnerHeight`) | CSSOM View |
+| `<window>` | `beforeprint` `afterprint` `online` `offline` `languagechange` `pageshow` `pagehide` | `DomEvent` | HTML |
+| `<window>`, `<document>` | `visibilitychange` | `VisibilityChangeEvent` (`Hidden`) | Page Visibility |
+| `<document>` | `fullscreenchange` `fullscreenerror` | `DomEvent` | Fullscreen API |
+
+Both also take every type in the table above (`keydown` for a shortcut that works wherever focus is, `paste`, `pointerup` to end a drag outside the element), with that type's payload.
+They travel through the change-set protocol as listeners on two reserved node ids (version 5, [change-sets.md](change-sets.md#version-5-window-and-document-listeners)). The reference document
+raises them for tests: `RaiseOnWindow(e)` and `RaiseOnDocument(e)` (which also reaches window listeners when the type bubbles), and `WindowListens(type)` / `DocumentListens(type)` say what is registered.
+
 ## Payloads
 
 - **`MouseEvent`**: `Button`, `Buttons` (bitmask: 1 main, 2 secondary, 4 auxiliary, 8 back, 16 forward, 32 eraser), `Detail` (click count), `ClientX/Y`, `PageX/Y`, `OffsetX/Y`, `ScreenX/Y` in CSS pixels, `RelatedTarget` (node id or 0), `Modifiers` and `ShiftKey` `CtrlKey` `AltKey` `MetaKey`; `DeltaX/Y` for wheel.
@@ -35,7 +52,7 @@ component has no document node to listen on). Not in the table because the spec'
 - **`CompositionEvent`**: `Data`.
 - **`ClipboardEvent`**: `ClipboardData`. On `paste` it holds the clipboard; on `copy` and `cut` a handler fills it and calls `PreventDefault()` to replace what is copied.
 - **`DragEvent : MouseEvent`**: `DataTransfer`, one object for the whole drag. A `dragstart` handler fills it and sets `EffectAllowed`; calling `PreventDefault()` on `dragenter`/`dragover` accepts the drop and `DropEffect` says which operation; `drop` reads it.
-- **`DataTransfer`**: `Types`, `GetData`/`SetData`/`ClearData` (`"text"` is `"text/plain"`, `"url"` is `"text/uri-list"`), `Files` (`DataTransferFile`: `Name`, `MimeType`, `Size`, `Open()`), `EffectAllowed`, `DropEffect` (`DragEffects`: `None`, `Copy`, `Move`, `Link`, `All`).
+- **`DataTransfer`**: `Types`, `GetData`/`SetData`/`ClearData` (`"text"` is `"text/plain"`, `"url"` is `"text/uri-list"`), `Files` (`DataTransferFile`: `Name`, `MimeType`, `Size`, `Open()`, and `Path`, the file's path on this machine where the host has one, `null` in a browser), `EffectAllowed`, `DropEffect` (`DragEffects`: `None`, `Copy`, `Move`, `Link`, `All`).
 - **`TouchEvent`**: `Touches`, `TargetTouches`, `ChangedTouches` (`TouchPoint`: `Identifier`, `Target`, `ClientX/Y`, `PageX/Y`, `ScreenX/Y`, `RadiusX/Y`, `RotationAngle`, `Force`), `Modifiers`.
 
 ## Who raises what

@@ -39,6 +39,7 @@ The markup compiler reports every problem with a stable id, at the line and colu
 | OUI0084 | Warning: a child's `slot="name"` names a slot the proxy does not declare with `JsSlot`. | Fix the name, or declare the slot on the proxy. |
 | OUI0085 | A line at the top of the template starts with `@` and a letter (`@using OneApp.Kit`, `@inherits X`): directives of another template language, which would be shown as text. An `@` inside text is ordinary text. | Delete the line. Templates take no `@` directives; component namespaces come from the `using` directives of the component's C# class and the project's types. |
 | OUI0086 | A `<canvas>` has a literal `width` or `height` that is not a non-negative whole number (`width="abc"`, `height="1.5"`), which the browser would turn into the default size. | Write digits (`width="320"`) or bind the size: `width="{W}"`. See [canvas.md](canvas.md). |
+| OUI0087 | `<window>` or `<document>` has an attribute other than `on:event`, or has content. | Write `<window on:resize="OnResize" />`; the message names the problem. An event the target does not carry is `OUI0020`. See [events.md](events.md). |
 | OUI0100 | CSS syntax error. | Fix the declaration or rule. |
 | OUI0101 | The CSS property is not supported by the renderer. | See `docs/css-support.md`; the message suggests the closest name. |
 | OUI0102 | The value is not valid for the property. | The message lists the keywords. |

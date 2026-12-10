@@ -15,7 +15,7 @@ public class ChangeSetVersionTests
         Assert.Equal(1, Last(h));
         h.Context.SetProperty(1, "value", "x");
         Assert.Equal(1, Last(h));
-        Assert.Equal(4, ChangeSetProtocol.Version);
+        Assert.Equal(5, ChangeSetProtocol.Version);
     }
 
     [Fact]
@@ -61,5 +61,17 @@ public class ChangeSetVersionTests
             h.Context.SetProperty(1, "p", "1", PropertyKind.Number);
         });
         Assert.Equal(4, Last(h));
+    }
+
+    [Fact]
+    public void AWindowOrDocumentListenerIsVersionFiveAndAnElementListenerIsNot()
+    {
+        var h = new Harness();
+        h.Context.AddListener(ChangeSetProtocol.WindowNode, "resize", _ => { });
+        Assert.Equal(5, Last(h));
+        h.Context.AddListener(ChangeSetProtocol.DocumentNode, "visibilitychange", _ => { });
+        Assert.Equal(5, Last(h));
+        h.Mount(new Counter());
+        Assert.Equal(1, Last(h));
     }
 }

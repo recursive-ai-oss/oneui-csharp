@@ -24,9 +24,10 @@ component. `Notify<Name>Changed()` is generated for state that is mutated in pla
 | | |
 |---|---|
 | Text | `Hello {Name}!`. `{{` and `}}` are literal braces. Values are formatted with the invariant culture; `bool` is `true`/`false`, null is empty. |
-| Attributes | `title="Hi {Name}"`; one `{expr}` alone for booleans (`disabled="{Busy}"`: present or absent) or to remove a null (`href="{Url}"`). Quote the attribute with `'` when the expression contains `"`. |
+| Attributes | `title="Hi {Name}"`; one `{expr}` alone for booleans (`disabled="{Busy}"`: present or absent) or to remove a null (`href="{Url}"`). Quote the attribute with `'` when the expression contains `"`. Interpolated strings work in any binding: `title="{$"{Name} ({Count})"}"`, `{$"{(On ? "yes" : "no")}"}`, and the verbatim and raw forms; a quote or brace inside a hole does not end the binding, and the holes are checked and tracked like any expression (`OUI0030`, `OUI0031`). |
 | Classes, styles | `class:active="{IsActive}"` toggles one class; `style:color="{Color}"` sets one inline property (null removes it). A static `style="a: b; c: d"` is checked and applied property by property. |
 | Events | `on:click="Handler"` calls `void Handler()` or `void Handler(MouseEvent e)`; `on:click="{count++}"` runs a statement (`e` is the event). Every standard event of UI Events, Pointer Events, Touch Events, Input Events, the Clipboard API, HTML drag and drop and the Selection API is accepted, each with its own payload class: see [events.md](events.md). |
+| Window, document | `<window on:resize="OnResize" />`, `<document on:visibilitychange="{Hidden = e.Hidden}" />`: listeners on the page's window or document, with no node of their own ([events.md](events.md#window-and-document)). |
 | Two-way | `bind:value="Name"` on `input`, `textarea`, `select` (`input` events); `bind:checked="Agree"` on checkbox and radio inputs (`change` events). The target is any assignable expression. |
 | Conditionals | `<template if="{A}">…</template><template else-if="{B}">…</template><template else>…</template>`, siblings. |
 | Lists | `<template each="{Items}" item="todo" index="i" key="{todo.Id}">…</template>`. The key is required; rows keep their nodes while their key stays, and only rows outside the longest already-ordered run are moved. |

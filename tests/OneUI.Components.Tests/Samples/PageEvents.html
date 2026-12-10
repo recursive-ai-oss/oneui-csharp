@@ -1,0 +1,7 @@
+<window on:resize="OnResize" on:online="{Online = true}" on:offline="{Online = false}" on:beforeprint="OnBeforePrint" on:afterprint="{Printing = false}" />
+<document on:visibilitychange="OnVisibility" />
+<p class="status" title="{$"{Width}x{Height}"}">{$"{(Online ? "online" : "offline")}, {Width}x{Height}, printing={Printing}, hidden={Hidden}"}</p>
+<template if="{Online}">
+  <window on:keydown="OnKey" />
+  <span class="keys">{$"{Keys,3:D3}"}</span>
+</template>

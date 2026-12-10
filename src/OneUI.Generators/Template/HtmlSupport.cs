@@ -79,6 +79,28 @@ internal static class HtmlSupport
     /// <summary>The DOM events markup may bind with <c>on:</c> and the payload class of each; must match <c>OneUI.Components.DomEvents</c>.</summary>
     public static readonly Dictionary<string, string> Events = BuildEvents();
 
+    /// <summary>The events only the page's window carries, bound with <c>&lt;window on:type&gt;</c>; must match <c>OneUI.Components.DomEvents</c>. The window also takes every type in <see cref="Events"/>.</summary>
+    public static readonly Dictionary<string, string> WindowEvents = new Dictionary<string, string>
+    {
+        ["resize"] = "ResizeEvent",
+        ["visibilitychange"] = "VisibilityChangeEvent",
+        ["beforeprint"] = "DomEvent",
+        ["afterprint"] = "DomEvent",
+        ["online"] = "DomEvent",
+        ["offline"] = "DomEvent",
+        ["languagechange"] = "DomEvent",
+        ["pageshow"] = "DomEvent",
+        ["pagehide"] = "DomEvent",
+    };
+
+    /// <summary>The events only the page's document carries, bound with <c>&lt;document on:type&gt;</c>. The document also takes every type in <see cref="Events"/>.</summary>
+    public static readonly Dictionary<string, string> DocumentEvents = new Dictionary<string, string>
+    {
+        ["visibilitychange"] = "VisibilityChangeEvent",
+        ["fullscreenchange"] = "DomEvent",
+        ["fullscreenerror"] = "DomEvent",
+    };
+
     public static bool IsKnownElement(string tag) => Elements.Contains(tag);
 
     private static readonly HashSet<string> ReservedCustomNames = Set(

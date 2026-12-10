@@ -140,4 +140,14 @@ canvas.Arc(60, 40, 20, 0, Math.PI * 2);
 bool canvasOk = dom4.CanvasFrames(smokeCanvas.Surface.Node).Count >= 1 && dom4.CanvasCommands(smokeCanvas.Surface.Node).Count > 6
     && canvas.IsPointInPath(60, 40) && !canvas.IsPointInPath(100, 5) && canvas.MeasureText("abc").Width > 0;
 Console.WriteLine($"canvas={canvasOk} commands={dom4.CanvasCommands(smokeCanvas.Surface.Node).Count}");
-return treeOk && canvasOk && elementsOk && markupOk && libraryOk && svgOk && focusOk && queriesOk && reloadOk ? 0 : 1;
+// Listeners on the window and the document, and an interpolated binding.
+var dom5 = new ReferenceDocument();
+var ctx5 = new UiContext(dom5);
+dom5.Context = ctx5;
+ctx5.Mount(new SmokePage());
+dom5.RaiseOnWindow(new ResizeEvent { InnerWidth = 640 });
+dom5.RaiseOnWindow(new DomEvent("beforeprint"));
+dom5.RaiseOnDocument(new VisibilityChangeEvent { Hidden = true });
+bool pageOk = dom5.Text("#page") == "640xprint, hidden=True" && dom5.WindowListens("resize") && dom5.DocumentListens("visibilitychange");
+Console.WriteLine($"page={pageOk}");
+return treeOk && pageOk && canvasOk && elementsOk && markupOk && libraryOk && svgOk && focusOk && queriesOk && reloadOk ? 0 : 1;
