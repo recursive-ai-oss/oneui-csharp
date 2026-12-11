@@ -23,6 +23,7 @@ public sealed partial class UiContext
     private readonly IChangeSink _sink;
     private readonly List<Change> _pending = [];
     private readonly Dictionary<(int Node, string Type), List<Action<DomEvent>>> _listeners = [];
+    private readonly Dictionary<(int Node, string Type), List<Action<DomEvent>>> _removedListeners = [];
     private readonly HashSet<string> _sheets = [];
     private readonly List<Component> _dirty = [];
     private readonly List<Action> _afterCommit = [];
@@ -132,7 +133,8 @@ public sealed partial class UiContext
     {
         ArgumentNullException.ThrowIfNull(e);
         e = DomEvents.Upgrade(e);
-        if (!_listeners.TryGetValue((node, e.Type), out List<Action<DomEvent>>? list) || list.Count == 0)
+        if ((!_listeners.TryGetValue((node, e.Type), out List<Action<DomEvent>>? list) || list.Count == 0)
+            && (!_removedListeners.TryGetValue((node, e.Type), out list) || list.Count == 0))
         {
             Diagnostics?.Invoke($"No listener for '{e.Type}' on node {node}; event dropped.");
             return false;
@@ -346,6 +348,13 @@ public sealed partial class UiContext
         list.Add(handler);
     }
 
+    /// <summary>
+    /// Drops the <c>blur</c> and <c>focusout</c> handlers kept for nodes removed since the last call. Removing the focused element makes the
+    /// document fire those two events at it once the removal is applied, so a backend calls this after it has delivered them, and before
+    /// the next commit is applied. Call on the UI thread.
+    /// </summary>
+    public void ReleaseRemovedListeners() => _removedListeners.Clear();
+
     /// <summary>Unregisters a handler added with <see cref="AddListener"/>; the last one for a node and type records <see cref="ChangeKind.RemoveListener"/>.</summary>
     /// <param name="node">The node id.</param>
     /// <param name="type">The DOM event type.</param>
@@ -353,6 +362,18 @@ public sealed partial class UiContext
     /// <param name="nodeRemoved">True when the node is being removed in the same commit, so no change is recorded.</param>
     public void RemoveListener(int node, string type, Action<DomEvent> handler, bool nodeRemoved = false)
     {
+        if (nodeRemoved && type is "blur" or "focusout" && _listeners.TryGetValue((node, type), out List<Action<DomEvent>>? held) && held.Contains(handler))
+        {
+            // Taking the focused element out of the document fires blur and focusout at it (UI Events), after this commit is applied.
+            // Its handlers stay reachable until the host says that is done.
+            if (!_removedListeners.TryGetValue((node, type), out List<Action<DomEvent>>? kept))
+            {
+                _removedListeners[(node, type)] = kept = [];
+            }
+
+            kept.Add(handler);
+        }
+
         if (_listeners.TryGetValue((node, type), out List<Action<DomEvent>>? list) && list.Remove(handler) && list.Count == 0)
         {
             _listeners.Remove((node, type));

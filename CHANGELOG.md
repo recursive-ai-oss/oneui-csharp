@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Removing the focused element makes the document fire `blur` and `focusout` at it once the removal is applied. The handlers of a removed node used to be gone by then, so a component never saw them. `UiContext` now keeps a removed node's `blur` and `focusout` handlers until the backend calls the new `ReleaseRemovedListeners()` after it has delivered the events.
 - `style:property="{expr}"` on a property whose value is only keywords (`app-region`, `display`, `user-select` and the rest) no longer fails with `OUI0102`: a bound value is not checked at build time, only a fixed one is.
 
 ### Added
