@@ -60,11 +60,15 @@ internal sealed class StateInfo
 /// <summary>A component class the template can use as a tag.</summary>
 internal sealed class ComponentRef
 {
-    public ComponentRef(INamedTypeSymbol type, HashSet<string>? slots)
+    public ComponentRef(INamedTypeSymbol type, HashSet<string>? slots, string? forwardTag = null)
     {
         Type = type;
         Slots = slots;
+        ForwardTag = forwardTag;
     }
+
+    /// <summary>The tag of the element the component's template marks with <c>forward-attrs</c>, or null when it has none (it then takes only its parameters).</summary>
+    public string? ForwardTag { get; }
 
     public INamedTypeSymbol Type { get; }
 
@@ -137,6 +141,10 @@ internal sealed partial class ComponentCompiler
     private string? _scopeAttr;
     private int _svgDepth;
     private bool _svgAttrs;
+    private bool _forwardTarget;
+    private bool _forwardSeen;
+    private string? _forwardTag;
+    private string? _forwardComponent;
 
     public ComponentCompiler(Compilation compilation, INamedTypeSymbol cls, List<StateInfo> state, string template, string? css, Dictionary<string, ComponentRef> components)
     {

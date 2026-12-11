@@ -258,6 +258,13 @@ public class DiagnosticTests
     }
 
     [Fact]
+    public void Oui0088ForwardMarkerWithAValue() => ExpectTemplate("OUI0088", "<div forward-attrs=\"x\"></div>", "forward-attrs");
+
+    [Fact]
+    public void Oui0089AttributeThatCannotBeForwarded() =>
+        ExpectTemplate("OUI0089", "<Fwd Title=\"t\" href=\"/x\" />", "href", extra: "public partial class Fwd { [Param] public partial string Title { get; set; } }", more: [("Fwd", "<button forward-attrs>{Title}</button>")]);
+
+    [Fact]
     public void Oui0070RefNeedsAnElementRefMemberInBraces()
     {
         ExpectTemplate("OUI0070", "<input ref=\"Count\" />", "ref=");

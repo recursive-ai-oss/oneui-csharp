@@ -7,7 +7,7 @@ public class GoodInputTests
     private const string Counter =
         "public partial class Comp { [State] public partial int Count { get; set; } void Increment() => Count++; }";
 
-    private static string Golden(string name, string actual)
+    internal static string Golden(string name, string actual)
     {
         string path = Path.Combine(DiagnosticTests.Root(), "tests/OneUI.Generators.Tests/golden", name);
         if (Environment.GetEnvironmentVariable("ONEUI_UPDATE_GOLDEN") == "1" || !File.Exists(path))

@@ -50,3 +50,30 @@ public sealed class ComponentSlotsAttribute : Attribute
     /// <summary>The slot names its template declares.</summary>
     public string[] Slots { get; }
 }
+
+
+/// <summary>
+/// Written by the markup compiler into an assembly that declares markup components: the element one component's template marks with
+/// <c>forward-attrs</c>, so a project that references the assembly can check the attributes it passes to that component against the
+/// element. Not for hand-written use.
+/// </summary>
+/// <remarks>For generated code, not a stable authoring API: it can change in any release.</remarks>
+[EditorBrowsable(EditorBrowsableState.Never)]
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
+public sealed class ComponentForwardAttribute : Attribute
+{
+    /// <summary>Creates the attribute.</summary>
+    /// <param name="componentType">The component's full type name.</param>
+    /// <param name="tag">The tag name of the element that receives the forwarded attributes.</param>
+    public ComponentForwardAttribute(string componentType, string tag)
+    {
+        ComponentType = componentType;
+        Tag = tag;
+    }
+
+    /// <summary>The component's full type name.</summary>
+    public string ComponentType { get; }
+
+    /// <summary>The target element's tag name.</summary>
+    public string Tag { get; }
+}

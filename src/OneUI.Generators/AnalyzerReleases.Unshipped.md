@@ -40,6 +40,8 @@ OUI0084 | OneUI.Markup | Warning | Unknown slot of a script element
 OUI0085 | OneUI.Markup | Error | Templates take no '@' directives
 OUI0086 | OneUI.Markup | Error | Invalid canvas size
 OUI0087 | OneUI.Markup | Error | Invalid window or document element
+OUI0088 | OneUI.Markup | Error | Invalid forward-attrs target
+OUI0089 | OneUI.Markup | Error | Attribute cannot be forwarded
 OUI0100 | OneUI.Markup | Error | CSS syntax error
 OUI0101 | OneUI.Markup | Error | Unsupported CSS property
 OUI0102 | OneUI.Markup | Error | Invalid CSS value

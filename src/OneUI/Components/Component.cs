@@ -164,6 +164,17 @@ public abstract partial class Component
         _slots[name] = content;
     }
 
+    /// <summary>Sets the attributes, class, style and listeners a parent passes to the element this component's template marks with <c>forward-attrs</c>, before the component is mounted. Generated parents call this.</summary>
+    /// <param name="content">Applies them to the target element; its <c>parent</c> argument is the target's node id.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void SetForward(SlotContent content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        Forwarded = content;
+    }
+
+    internal SlotContent? Forwarded { get; private set; }
+
     internal SlotContent? GetSlot(string name) => _slots is not null && _slots.TryGetValue(name, out SlotContent? c) ? c : null;
 
     internal void AddChild(Component child) => _children.Add(child);

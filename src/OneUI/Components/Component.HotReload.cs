@@ -22,7 +22,11 @@ public abstract partial class Component
 
     internal void FillHotTable(HotTable table) => RegisterHotTable(table);
 
-    internal void ClearSlots() => _slots = null;
+    internal void ClearSlots()
+    {
+        _slots = null;
+        Forwarded = null;
+    }
 
     /// <summary>Builds the component's nodes again from <paramref name="block"/>, in the nodes it already has where they fit.</summary>
     internal void HotRebuild(HotBlock block, HotChildren children)

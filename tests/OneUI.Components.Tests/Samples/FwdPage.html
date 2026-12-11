@@ -1,0 +1,5 @@
+<template if="{Show}">
+    <FwdButton id="go" class="wide {Tone}" class:active="{Clicks > 0}" style="margin-left: 4px; color: blue" style:opacity="{Opacity}" data-k="1" aria-label="{Label}"
+        disabled="{Off}" title="t" on:click="{Clicks++}" on:keydown="{Keys++}" Variant="{Kind}">Go</FwdButton>
+</template>
+<FwdInput id="name" bind:value="Text" maxlength="5" placeholder="Name" on:keydown="{Keys++}" />
