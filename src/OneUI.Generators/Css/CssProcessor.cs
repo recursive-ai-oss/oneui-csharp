@@ -277,6 +277,8 @@ internal sealed class CssProcessor
         "hover", "active", "focus", "focus-visible", "focus-within", "target", "target-within",
     };
 
+    private static readonly HashSet<string> ScrollButtonDirections = new HashSet<string>(CssSupport.ScrollButtonDirections, StringComparer.Ordinal);
+
     // Pseudo-classes whose argument is a selector list.
     private static readonly HashSet<string> SelectorArguments = new HashSet<string>(StringComparer.Ordinal) { "not", "is", "where", "has", "global" };
 
@@ -786,9 +788,29 @@ internal sealed class CssProcessor
                 {
                     _issues.Add(new CssIssue(Diag.CssUnsupported, at, end, "A pseudo-element ('" + sel.Substring(i, ne - i) + "') cannot appear inside a selector argument"));
                 }
+                else if (functional && name == "scroll-button")
+                {
+                    // CSS Overflow 5 section 3.1: ::scroll-button( <direction> | * ).
+                    string direction = sel.Substring(ne + 1, Math.Max(0, close - ne - 1)).Trim().ToLowerInvariant();
+                    if (!ScrollButtonDirections.Contains(direction))
+                    {
+                        _issues.Add(new CssIssue(Diag.CssUnsupported, at, offset + close + 1, "'" + direction + "' is not a ::scroll-button() direction; use " + string.Join(", ", ScrollButtonDirections.OrderBy(x => x, StringComparer.Ordinal))));
+                    }
+                    else if (subject is not null)
+                    {
+                        _issues.Add(new CssIssue(Diag.CssUnsupported, at, end, "'::" + subject + "' cannot be followed by '::scroll-button()'; only '::before::marker' and '::after::marker' chain pseudo-elements"));
+                    }
+                    else
+                    {
+                        subject = "scroll-button";
+                    }
+
+                    i = close;
+                    continue;
+                }
                 else if (!PseudoElements.Contains(name) || functional)
                 {
-                    _issues.Add(new CssIssue(Diag.CssUnsupported, at, end, "Unsupported pseudo-element '" + sel.Substring(i, ne - i) + "'; supported: " + string.Join(", ", PseudoElements.OrderBy(x => x, StringComparer.Ordinal).Select(x => "::" + x))));
+                    _issues.Add(new CssIssue(Diag.CssUnsupported, at, end, "Unsupported pseudo-element '" + sel.Substring(i, ne - i) + "'; supported: " + string.Join(", ", PseudoElements.OrderBy(x => x, StringComparer.Ordinal).Select(x => "::" + x)) + ", ::scroll-button(<direction>)"));
                 }
                 else if (subject is not null && !((subject is "before" or "after") && name == "marker"))
                 {
@@ -803,7 +825,20 @@ internal sealed class CssProcessor
                 continue;
             }
 
-            if (functional ? !FunctionalPseudoClasses.Contains(name) : !PseudoClasses.Contains(name))
+            if (!functional && name == "target-current")
+            {
+                // CSS Overflow 5 section 3.3.1: a scroll marker, or an element a scroll-target-group: auto container makes into one. It does
+                // not follow any other pseudo-element.
+                if (subject is not null && subject != "scroll-marker")
+                {
+                    _issues.Add(new CssIssue(Diag.CssUnsupported, at, end, "':target-current' cannot follow '::" + subject + "'; use it on an element or after '::scroll-marker'"));
+                }
+            }
+            else if (!functional && subject == "scroll-button" && name is "enabled" or "disabled")
+            {
+                // CSS Overflow 5 section 3.4: a scroll button is :disabled when its container cannot scroll that way.
+            }
+            else if (functional ? !FunctionalPseudoClasses.Contains(name) : !PseudoClasses.Contains(name))
             {
                 bool known = functional ? PseudoClasses.Contains(name) : FunctionalPseudoClasses.Contains(name);
                 string why = known
