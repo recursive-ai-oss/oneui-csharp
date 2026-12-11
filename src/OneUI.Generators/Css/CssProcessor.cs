@@ -827,10 +827,11 @@ internal sealed class CssProcessor
 
             if (!functional && name == "target-current")
             {
-                // CSS Overflow 5 section 3.3.1: only a scroll marker can be the current scroll target of its group.
-                if (subject != "scroll-marker")
+                // CSS Overflow 5 section 3.3.1: a scroll marker, or an element a scroll-target-group: auto container makes into one. It does
+                // not follow any other pseudo-element.
+                if (subject is not null && subject != "scroll-marker")
                 {
-                    _issues.Add(new CssIssue(Diag.CssUnsupported, at, end, "':target-current' matches only a scroll marker; write it as '::scroll-marker:target-current'"));
+                    _issues.Add(new CssIssue(Diag.CssUnsupported, at, end, "':target-current' cannot follow '::" + subject + "'; use it on an element or after '::scroll-marker'"));
                 }
             }
             else if (!functional && subject == "scroll-button" && name is "enabled" or "disabled")

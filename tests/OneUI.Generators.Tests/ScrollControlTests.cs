@@ -105,12 +105,12 @@ public class ScrollControlTests
     }
 
     [Fact]
-    public void Oui0103TargetCurrentOnlyAfterAScrollMarker()
+    public void TargetCurrentBuildsOnAnElementAndFailsAfterOtherPseudoElements()
     {
-        ExpectAt("OUI0103", ".a:target-current { color: red; }", ":target-current");
+        Gen.Result ok = Build(".a a:target-current, .a:not(:target-current) { color: red; }");
+        Assert.Empty(ok.Diagnostics);
         ExpectAt("OUI0103", ".a::before:target-current { color: red; }", ":target-current");
         ExpectAt("OUI0103", ".a::scroll-button(up):target-current { color: red; }", ":target-current");
-        ExpectAt("OUI0103", ".a:not(:target-current) { color: red; }", ":target-current");
     }
 
     [Fact]
