@@ -43,7 +43,7 @@ The generator turns these into create and update code. Clicking the button chang
 
 ## Run it
 
-[OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp) is the app framework that hosts OneUI components: it draws them on the GPU in a window on Windows, macOS and Linux (and on phones), and compiles the same components to WebAssembly registered as custom elements for the browser. Showing the component above takes two lines:
+[OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp) is the app framework that hosts OneUI components: it draws them on the GPU in a window on Windows, macOS and Linux (and on phones), and compiles the same components to WebAssembly for the browser. Each top-level component is registered as a custom element. Showing the component above takes two lines:
 
 ```csharp
 using var host = AppHost.Create(new AppOptions(new Counter()) { Title = "Counter" });
@@ -73,18 +73,18 @@ Counter.html(2,21): error OUI0021: Class 'Counter' has no method 'Incremnt'; dec
 Counter.css(1,50): error OUI0102: 'centre' is not a valid value for 'align-items'; expected a value matching 'normal | stretch | <baseline-position> | <overflow-position>? <self-position>' (...); did you mean 'center'?
 ```
 
-Unknown elements, attributes, bindings, events, components and CSS properties or values the renderer cannot draw fail the same way, each with a stable `OUI` id listed in [docs/diagnostics.md](https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/diagnostics.md). Values containing `var()`, `env()`, `attr()` or a binding are not checked.
+Unknown elements, attributes, bindings, events, components and CSS properties or values the drawing engine cannot render fail the same way, each with a stable `OUI` id listed in [docs/diagnostics.md](https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/diagnostics.md). Values containing `var()`, `env()`, `attr()` or a binding are not checked.
 
 ## Why OneUI
 
-- **Markup you can check.** HTML and CSS are the authoring language, and the compiler validates the template against the same grammars the renderer uses, so "it built" means every name and value resolves. Hot reload of markup and CSS reuses the same parser.
-- **Fine-grained updates.** Each binding compiles to a small update that runs when its state changes. There is no tree to diff and nothing to reflect over, so it is trimming- and NativeAOT-friendly.
-- **Testable without a window.** A component writes numbered create, insert, set-attribute and listen changes to an `IChangeSink` ([change sets](https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/change-sets.md)) and gets events back. This package ships an in-memory reference document with selector queries and `Click`/`Input`/`Press` helpers, so a component is tested without a window. [OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp) applies the same stream to a native, GPU-drawn window, or to the real DOM in WebAssembly with components registered as custom elements.
+- **Markup you can check.** HTML and CSS are the authoring language, and the compiler validates the template against the same grammars the drawing engine uses, so "it built" means every name and value resolves. Hot reload of markup and CSS reuses the same parser.
+- **Fine-grained updates.** Each binding compiles to a small update that runs when its state changes. Nothing is reflected over, so it is trimming- and NativeAOT-friendly.
+- **Testable without a window.** A component doesn't draw; it emits a stream of edits (create, insert, set an attribute, listen) and receives events back ([details](https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/change-sets.md)). This package ships an in-memory document with selector queries and `Click`/`Input`/`Press` helpers, so a component is tested without a window. [OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp) applies the same edits to a native, GPU-drawn window. It also applies them to the real DOM in the browser, with each component registered as a custom element.
 - **Small.** Depends only on .NET and [RecursiveAI.OneFont](https://www.nuget.org/packages/RecursiveAI.OneFont), the text measurement and shaping library the component model uses for layout.
 
 ### Compared with what you would otherwise use
 
-- **Blazor / Razor components** put C# in the markup and render through a render tree that is diffed; they target the browser (WebAssembly or server) or a web view. OneUI has no C# statements in templates and no diff; it targets a native renderer as well as the browser. Pick Blazor for the ASP.NET ecosystem and the largest component library.
+- **Blazor / Razor components** put C# in the markup and render through a render tree that is diffed; they target the browser (WebAssembly or server) or a web view. OneUI has no C# statements in templates and no diff; it draws natively as well as in the browser. Pick Blazor for the ASP.NET ecosystem and the largest component library.
 - **.NET MAUI / XAML** maps XAML to each platform's native controls. OneUI draws its own HTML/CSS-model UI identically on every desktop, which you style with CSS rather than XAML styles. Pick MAUI when platform-native controls and mobile reach matter most.
 - **Avalonia XAML** also draws its own UI on desktop and browser, with XAML, styles and bindings. OneUI is for teams who would rather write HTML and CSS and have it checked at compile time. Pick Avalonia for its maturity and breadth of controls and tooling.
 
@@ -116,7 +116,7 @@ OneUI alone does not open windows or paint; for that, see [Run it](#run-it).
 
 ## Limits
 
-Templates are an HTML dialect: elements, attributes and CSS must be ones the renderer supports ([markup](https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/markup.md), [CSS support](https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/css-support.md)), and arbitrary JavaScript or HTML in a template is not accepted.
+Templates are an HTML dialect: elements, attributes and CSS must be ones the drawing engine supports ([markup](https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/markup.md), [CSS support](https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/css-support.md)), and arbitrary JavaScript or HTML in a template is not accepted.
 
 ## Documentation
 
