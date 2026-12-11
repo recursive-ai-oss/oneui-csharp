@@ -1,6 +1,8 @@
 # RecursiveAI.OneUI
 
-**A .NET UI component model: a component is an HTML/CSS template plus a C# class, and a source generator checks every binding, event, element and CSS property and value at build time.** No reflection, no virtual-DOM diff: a state change rewrites only the nodes that read it. Components emit a backend-neutral stream of changes, so the same component draws natively or runs in the browser through [RecursiveAI.OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp). NativeAOT- and trim-clean.
+**A .NET UI component model: an HTML/CSS template plus a C# class, with a source generator that checks every binding, event, element and CSS property and value at build time.** No reflection, and a state change updates only the nodes that read it, with no virtual-DOM diff. The same components are drawn natively on Windows, macOS, Linux and phones and run in the browser as WebAssembly, through [RecursiveAI.OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp). NativeAOT- and trim-compatible.
+
+OneUI is a stable 1.x library on nuget.org. It is the component model: it defines components and checks them, and a host draws them. The host that does is [OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp), for desktop, phones and the browser.
 
 ## A component
 
@@ -16,7 +18,8 @@ Three files with the same name. `Counter.html`:
 `Counter.css`:
 
 ```css
-.counter { display: flex; gap: 8px; align-items: center; }
+.counter { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; padding: 24px; }
+button { padding: 8px 16px; border: 1px solid #d4d4d4; border-radius: 6px; background: #171717; color: #fafafa; }
 .warn { color: #b91c1c; }
 ```
 
@@ -38,6 +41,21 @@ public partial class Counter
 
 The generator turns these into create and update code. Clicking the button changes `Count`; only the text node and the class toggle that read it are touched.
 
+## Run it
+
+[OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp) is the app framework that hosts OneUI components: it draws them on the GPU in a window on Windows, macOS and Linux (and on phones), and compiles the same components to WebAssembly registered as custom elements for the browser. Showing the component above takes two lines:
+
+```csharp
+using var host = AppHost.Create(new AppOptions(new Counter()) { Title = "Counter" });
+host.Run();
+```
+
+Here it is after eleven clicks, captured from a headless OneApp run:
+
+![The Counter component drawn by OneApp: a dark "Clicked 11 times" button above red text "That's a lot"](https://raw.githubusercontent.com/recursive-ai-oss/oneui-csharp/main/docs/img/counter.png)
+
+See the [OneApp documentation](https://github.com/recursive-ai-oss/oneapp-csharp) for windows, the shell, packaging and the browser.
+
 ## A typo is a build error
 
 Misspell a handler and a CSS keyword:
@@ -51,7 +69,7 @@ Misspell a handler and a CSS keyword:
 ```
 
 ```text
-Counter.html(2,21): error OUI0021: Class 'Counter' has no method 'Incremnt'; declare 'void Incremnt()' or 'void Incremnt(MouseEvent e)', or write an expression in braces: on:click="{count++}" (https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/diagnostics.md#oui0021)
+Counter.html(2,21): error OUI0021: Class 'Counter' has no method 'Incremnt'; declare 'void Incremnt()' or 'void Incremnt(MouseEvent e)', or write an expression in braces (...)
 Counter.css(1,50): error OUI0102: 'centre' is not a valid value for 'align-items'; expected a value matching 'normal | stretch | <baseline-position> | <overflow-position>? <self-position>' (...); did you mean 'center'?
 ```
 
@@ -61,8 +79,8 @@ Unknown elements, attributes, bindings, events, components and CSS properties or
 
 - **Markup you can check.** HTML and CSS are the authoring language, and the compiler validates the template against the same grammars the renderer uses, so "it built" means every name and value resolves. Hot reload of markup and CSS reuses the same parser.
 - **Fine-grained updates.** Each binding compiles to a small update that runs when its state changes. There is no tree to diff and nothing to reflect over, so it is trimming- and NativeAOT-friendly.
-- **Backend-neutral.** A component writes numbered create, insert, set-attribute and listen changes to an `IChangeSink` ([change sets](https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/change-sets.md)) and gets events back. This package ships an in-memory reference document with selector queries and `Click`/`Input`/`Press` helpers, so a component is tested without a window. [OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp) applies the same stream to a native, GPU-drawn window, or to the real DOM in WebAssembly with components registered as custom elements.
-- **Small.** Depends only on .NET and [RecursiveAI.OneFont](https://www.nuget.org/packages/RecursiveAI.OneFont).
+- **Testable without a window.** A component writes numbered create, insert, set-attribute and listen changes to an `IChangeSink` ([change sets](https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/change-sets.md)) and gets events back. This package ships an in-memory reference document with selector queries and `Click`/`Input`/`Press` helpers, so a component is tested without a window. [OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp) applies the same stream to a native, GPU-drawn window, or to the real DOM in WebAssembly with components registered as custom elements.
+- **Small.** Depends only on .NET and [RecursiveAI.OneFont](https://www.nuget.org/packages/RecursiveAI.OneFont), the text measurement and shaping library the component model uses for layout.
 
 ### Compared with what you would otherwise use
 
@@ -76,7 +94,7 @@ Unknown elements, attributes, bindings, events, components and CSS properties or
 dotnet add package RecursiveAI.OneUI
 ```
 
-Target framework `net10.0`. The package carries the markup compiler as an analyzer; the template and stylesheet files (`.html`, `.css`) beside each class are picked up automatically.
+Target framework `net10.0`. To show components on screen, also add `RecursiveAI.OneApp`. The package carries the markup compiler as an analyzer; the template and stylesheet files (`.html`, `.css`) beside each class are picked up automatically.
 
 ## Try it without a window
 
@@ -94,7 +112,7 @@ dom.Click("button");
 Console.WriteLine(dom.Text("button")); // Clicked 2 times
 ```
 
-To put a component on screen, use [RecursiveAI.OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp). OneUI alone does not open windows or paint.
+OneUI alone does not open windows or paint; for that, see [Run it](#run-it).
 
 ## Limits
 

@@ -4,7 +4,7 @@
     <AssemblyName>$(LibName)</AssemblyName>
     <RootNamespace>$(LibName)</RootNamespace>
     <PackageId>$(PackagePrefix)$(LibName)</PackageId>
-    <Description>A .NET UI component model: an HTML/CSS template plus a C# class, with a source generator that checks every binding, event, element and CSS property and value at build time. No reflection; state changes update only the nodes that read them. Components emit a backend-neutral change stream that RecursiveAI.OneApp draws natively or runs in the browser. NativeAOT- and trim-compatible; depends only on .NET and OneFont.</Description>
+    <Description>A .NET UI component model: an HTML/CSS template plus a C# class, with a source generator that checks every binding, event, element and CSS property and value at build time. No reflection, and a state change updates only the nodes that read it; RecursiveAI.OneApp draws the components natively and runs them in the browser. NativeAOT- and trim-compatible.</Description>
     <IsAotCompatible>true</IsAotCompatible>
     <IsTrimmable>true</IsTrimmable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
