@@ -46,3 +46,5 @@ OUI0102 | OneUI.Markup | Error | Invalid CSS value
 OUI0103 | OneUI.Markup | Error | Unsupported CSS construct
 OUI0104 | OneUI.Markup | Error | CSS property not allowed in a pseudo-element
 OUI0110 | OneUI.Markup | Error | Generated code error
+OUI0105 | OneUI.Markup | Error | Invalid @container query
+OUI0106 | OneUI.Markup | Error | Invalid @property or @counter-style rule

@@ -107,6 +107,7 @@ internal static partial class CssSupport
         "contain",
         "contain-intrinsic-height",
         "contain-intrinsic-width",
+        "container-name",
         "container-type",
         "content",
         "content-visibility",

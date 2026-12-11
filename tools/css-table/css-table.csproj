@@ -13,6 +13,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The generator's value matcher, run here against the engine by the diff mode. It has no compiler dependencies. -->
+    <Compile Include="../../src/OneUI.Generators/Css/CssValueSyntax.cs;../../src/OneUI.Generators/Css/CssGrammar.g.cs" LinkBase="Generator" />
     <PackageReference Include="RecursiveAI.OneHtml" />
     <PackageReference Include="RecursiveAI.OneRender" />
   </ItemGroup>
