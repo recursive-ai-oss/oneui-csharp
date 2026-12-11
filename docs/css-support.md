@@ -31,7 +31,7 @@ Each rule's subject pseudo-element limits its declarations to what CSS Pseudo-El
 | `::first-letter` | the `::first-line` set plus `margin*`, `padding*`, `border*`, `box-shadow`, `initial-letter*`, `float`, `clear` |
 | `::before`, `::after`, `::backdrop`, `::file-selector-button`, `::slider-*` | any property |
 
-`app-region` and `-webkit-app-region` (`none`, `drag`, `no-drag`: the parts of a frameless window that move it), `touch-action`, `scroll-snap-type`, `scroll-snap-align`, `scroll-snap-stop`, `scroll-padding*`, `scroll-margin*`, `scroll-behavior` and `overscroll-behavior` are accepted: the pinned engine computes them. `resize` (`none`, `both`, `horizontal`, `vertical`, `block`, `inline`) is accepted too, as the pinned engine computes it. `:modal` and `:popover-open` are fed by the host from dialogs and popovers.
+`app-region` and `-webkit-app-region` (`none`, `drag`, `no-drag`: the parts of a frameless window that move it; the component's stylesheet and inline styles reach the page as written, and the host reads the engine's computed value, so no `--app-region` custom property is needed), `touch-action`, `scroll-snap-type`, `scroll-snap-align`, `scroll-snap-stop`, `scroll-padding*`, `scroll-margin*`, `scroll-behavior` and `overscroll-behavior` are accepted: the pinned engine computes them. `resize` (`none`, `both`, `horizontal`, `vertical`, `block`, `inline`) is accepted too, as the pinned engine computes it. `:modal` and `:popover-open` are fed by the host from dialogs and popovers.
 
 ## The table
 

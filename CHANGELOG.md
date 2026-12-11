@@ -4,8 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- `style:property="{expr}"` on a property whose value is only keywords (`app-region`, `display`, `user-select` and the rest) no longer fails with `OUI0102`: a bound value is not checked at build time, only a fixed one is.
+
 ### Added
 
+- Tests that pin `app-region` (and `-webkit-app-region`) in component CSS, inline `style` and `style:` directives: `drag`, `no-drag` and `none` build, any other value is `OUI0102`, a misspelt name `OUI0101`. The property reaches the page as written, so a host that reads the engine's `app-region` needs no custom-property spelling (`docs/css-support.md`).
 - Canvas 2D reaches the rest of the HTML Standard's canvas interface, additively (`CanvasProtocol.Version` 2; `docs/canvas.md`). Gradients and patterns are live: a stop or pattern transform added after assignment applies to later draws, recorded as `CanvasOp.UpdateGradient`/`UpdatePattern` with `CanvasGradient.Id`/`CanvasPattern.Id`. Text state `FontKerning`, `TextRendering`, `FontStretch`, `FontVariantCaps` and `Lang` (and `CanvasTextStyle` carries them to `MeasureText`); `LetterSpacing`/`WordSpacing` now ignore invalid lengths. `RoundRect` with elliptical `CanvasCornerRadius` radii. `IsPointInStroke` uses the stroke outline (caps, joins, miter limit, dashes, transform) instead of an approximation. `DrawFocusIfNeeded(element)` and `(path, element)` with `GetFocusRingBounds`. `GetContextAttributes()` and `GetContext2D(CanvasContextSettings)` (`alpha`, `colorSpace`, `willReadFrequently`, `desynchronized`, on `CanvasFrame.Settings`). `ElementRef.ToDataUrlAsync`/`ToBlobAsync` through the new default members `ICanvasHost.ToDataUrlAsync`/`ToBlobAsync`. `Filter` ignores strings that are not valid filter lists. Changed: a `CanvasPaint` now holds the live gradient or pattern; the copy in a command is the immutable snapshot.
 
 - Component CSS accepts the pseudo-classes and pseudo-elements the engine styles, derived from OneHtml's selector parser by `tools/css-table` instead of a hand-kept list: `:visited`, `:link`, `:any-link`, `:open`, `:user-valid`, `:user-invalid`, `:in-range`, `:default`, `:indeterminate`, `:only-of-type`, `:nth-of-type()`, `:has()`, `:lang()`, `:dir()`, `:state()` and the rest (`docs/css-support.md`); and `::spelling-error`, `::grammar-error`, `::backdrop`, `::marker`, `::file-selector-button`, `::slider-thumb`, `::slider-track` and `::slider-fill`, besides `::before`, `::after`, `::first-line`, `::first-letter`, `::placeholder` and `::selection`. `CssSupport.PseudoClasses`, `FunctionalPseudoClasses` and `PseudoElements` are generated with the property table.
