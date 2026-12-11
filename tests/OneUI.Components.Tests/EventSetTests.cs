@@ -140,11 +140,11 @@ public class EventSetTests
     {
         var plain = new DataTransferFile("a.txt", "text/plain", 0, () => new MemoryStream());
         Assert.Null(plain.Path);
-        var native = new DataTransferFile("a.txt", "text/plain", 0, () => new MemoryStream()) { Path = "/home/u/docs/a.txt" };
-        Assert.Equal("/home/u/docs/a.txt", native.Path);
+        var native = new DataTransferFile("a.txt", "text/plain", 0, () => new MemoryStream()) { Path = "/data/docs/a.txt" };
+        Assert.Equal("/data/docs/a.txt", native.Path);
         var dt = new DataTransfer();
         dt.AddFile(native);
-        Assert.Equal("/home/u/docs/a.txt", dt.Files[0].Path);
+        Assert.Equal("/data/docs/a.txt", dt.Files[0].Path);
     }
 
     [Fact]
