@@ -1,20 +1,34 @@
-# RecursiveAI.OneUI
+# OneUI
 
-A UI component model for .NET. Components are an HTML template, an optional CSS file and a C# class; a source generator that ships in the package turns each one into create and update code and checks every binding, event, element and CSS property at build time. A second front end builds the same kind of tree from C# calls and adds CSS-model styling, flexbox layout, painting to a display list, input routing, tweens and a kit of themed controls (buttons, text input, dropdown, list, table, tabs, scroll view, slider, dialog).
+**A .NET UI component model: an HTML/CSS template plus a C# class, with a source generator that checks every binding, event, element and CSS property and value at build time.** No reflection, and a state change updates only the nodes that read it, with no virtual-DOM diff. The same components are drawn natively on Windows, macOS, Linux and phones and run in the browser as WebAssembly, through [RecursiveAI.OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp). NativeAOT- and trim-compatible.
 
-The package depends only on .NET and [RecursiveAI.OneFont](https://www.nuget.org/packages/RecursiveAI.OneFont). It is NativeAOT- and trim-compatible and uses no reflection.
+[![NuGet](https://img.shields.io/nuget/v/RecursiveAI.OneUI)](https://www.nuget.org/packages/RecursiveAI.OneUI)
+[![CI](https://github.com/recursive-ai-oss/oneui-csharp/actions/workflows/ci.yml/badge.svg)](https://github.com/recursive-ai-oss/oneui-csharp/actions/workflows/ci.yml)
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](#install)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
-## Markup components
+OneUI is a stable 1.x library on nuget.org. It is the component model: it defines components and checks them, and a host draws them. The host that does is [OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp), for desktop, phones and the browser.
 
-A component is a template, an optional stylesheet and a partial class with the same name:
+## A component
 
-`Counter.html`
+Three files with the same name. `Counter.html`:
 
 ```html
-<button class="btn" on:click="Increment">Clicked {Count} times</button>
+<div class="counter">
+  <button on:click="Increment">Clicked {Count} times</button>
+  <p class:warn="{Count > 9}">{Label}</p>
+</div>
 ```
 
-`Counter.cs`
+`Counter.css`:
+
+```css
+.counter { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; padding: 24px; }
+button { padding: 8px 16px; border: 1px solid #d4d4d4; border-radius: 6px; background: #171717; color: #fafafa; }
+.warn { color: #b91c1c; }
+```
+
+`Counter.cs`:
 
 ```csharp
 using OneUI.Components;
@@ -24,56 +38,99 @@ public partial class Counter
     [State]
     public partial int Count { get; set; }
 
+    private string Label => Count > 9 ? "That's a lot" : "Keep going";
+
     private void Increment() => Count++;
 }
 ```
 
-Clicking the button changes `Count`; the one text node that reads it is the only thing that is rewritten. Unknown names, bad bindings and CSS the engine cannot render are build errors with a stable `OUI` id: see [docs/diagnostics.md](docs/diagnostics.md) for the list and [docs/markup.md](docs/markup.md) for the template syntax.
+The generator turns these into create and update code. Clicking the button changes `Count`; only the text node and the class toggle that read it are touched.
 
-A component does not draw. It writes mutations (create a node, set an attribute, insert, listen) as a [change set](docs/change-sets.md) to a document that implements `IChangeSink`. This package has the reference document, an in-memory DOM with selector queries, click and key helpers and a readable HTML dump, which is what tests use. The native window backend and the browser backend (WebAssembly, with components registered as custom elements) are provided by [RecursiveAI.OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp).
+## Run it
 
-## The C# builder
-
-The other front end is `OneUI.Element`, a retained tree you build and style in code. `UiTree` styles it, lays it out, handles input and focus, and produces a `DisplayList` for a host to paint.
+[OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp) is the app framework that hosts OneUI components: it draws them on the GPU in a window on Windows, macOS and Linux (and on phones), and compiles the same components to WebAssembly for the browser. Each top-level component is registered as a custom element. Showing the component above takes two lines:
 
 ```csharp
-using OneUI;
-using OneUI.Kit;
-
-var tree = new UiTree();
-tree.SetViewport(640, 360, 1);
-var kit = new KitHost(tree);
-tree.Root.Add(kit.AttachTo(Ui.Column(
-    Ui.Label("Hello"),
-    UiKit.Button("Count", () => log("clicked"), "count")).Padding(16).Gap(8)));
-var list = tree.Frame(); // the display list: what to paint
-
+using var host = AppHost.Create(new AppOptions(new Counter()) { Title = "Counter" });
+host.Run();
 ```
 
-## Contents
+Here it is after eleven clicks, captured from a headless OneApp run:
 
-- `OneUI.Components`: components, state, the change-set protocol, the reference document (`OneUI.Components.Reference`).
-- `OneUI`: `Element`, `Ui`, `UiTree`, styles, layout, display list.
-- `OneUI.Kit`: `UiKit` controls, `KitHost`, theme tokens, text editing, contrast checks.
-- `OneUI.Tweens`: easing and tweens.
+![The Counter component drawn by OneApp: a dark "Clicked 11 times" button above red text "That's a lot"](docs/img/counter.png)
 
-## Repository layout
+See the [OneApp documentation](https://github.com/recursive-ai-oss/oneapp-csharp) for windows, the shell, packaging and the browser.
 
-- `src/OneUI`: the library. `src/OneUI.Generators`: the markup compiler, shipped inside the package as an analyzer.
-- `docs/`: markup, change sets, diagnostics, CSS support.
-- `samples/Todo`: an app built from markup and run against the reference document.
-- `tests/OneUI.Tests`, `tests/OneUI.Kit.Tests`, `tests/OneUI.Components.Tests`, `tests/OneUI.Generators.Tests`: xUnit v3 tests. Layout is checked against boxes measured in headless Chrome (`testdata/ui-layout`, regenerated with `tools/ui-layout-reference/generate.py`).
-- `tests/OneUI.AotSmoke`: a NativeAOT app that mounts a component, builds a screen, clicks and types.
-- `tools/css-table`: regenerates the table of CSS properties the compiler accepts.
+## A typo is a build error
 
-## Build and test
+Misspell a handler and a CSS keyword:
 
-```
-dotnet build OneUI.slnx
-dotnet test --solution OneUI.slnx
-dotnet test --project tests/OneUI.Components.Tests
+```html
+<button on:click="Incremnt">Clicked {Count} times</button>
 ```
 
-The test projects use the Microsoft.Testing.Platform runner, selected in `global.json`; run `dotnet test` from inside the repository so that file is found. Set `ONEUI_ARTIFACTS` to choose where build output goes; the default is `artifacts/`.
+```css
+.counter { display: flex; gap: 8px; align-items: centre; }
+```
 
-Licensed under MIT OR Apache-2.0.
+```text
+Counter.html(2,21): error OUI0021: Class 'Counter' has no method 'Incremnt'; declare 'void Incremnt()' or 'void Incremnt(MouseEvent e)', or write an expression in braces (...)
+Counter.css(1,50): error OUI0102: 'centre' is not a valid value for 'align-items'; expected a value matching 'normal | stretch | <baseline-position> | <overflow-position>? <self-position>' (...); did you mean 'center'?
+```
+
+Unknown elements, attributes, bindings, events, components and CSS properties or values the drawing engine cannot render fail the same way, each with a stable `OUI` id listed in [docs/diagnostics.md](docs/diagnostics.md). Values containing `var()`, `env()`, `attr()` or a binding are not checked.
+
+## Why OneUI
+
+- **Markup you can check.** HTML and CSS are the authoring language, and the compiler validates the template against the same grammars the drawing engine uses, so "it built" means every name and value resolves. Hot reload of markup and CSS reuses the same parser.
+- **Fine-grained updates.** Each binding compiles to a small update that runs when its state changes. Nothing is reflected over, so it is trimming- and NativeAOT-friendly.
+- **Testable without a window.** A component doesn't draw; it emits a stream of edits (create, insert, set an attribute, listen) and receives events back ([details](docs/change-sets.md)). This package ships an in-memory document with selector queries and `Click`/`Input`/`Press` helpers, so a component is tested without a window. [OneApp](https://www.nuget.org/packages/RecursiveAI.OneApp) applies the same edits to a native, GPU-drawn window. It also applies them to the real DOM in the browser, with each component registered as a custom element.
+- **Small.** Depends only on .NET and [RecursiveAI.OneFont](https://www.nuget.org/packages/RecursiveAI.OneFont), the text measurement and shaping library the component model uses for layout.
+
+### Compared with what you would otherwise use
+
+- **Blazor / Razor components** put C# in the markup and render through a render tree that is diffed; they target the browser (WebAssembly or server) or a web view. OneUI has no C# statements in templates and no diff; it draws natively as well as in the browser. Pick Blazor for the ASP.NET ecosystem and the largest component library.
+- **.NET MAUI / XAML** maps XAML to each platform's native controls. OneUI draws its own HTML/CSS-model UI identically on every desktop, which you style with CSS rather than XAML styles. Pick MAUI when platform-native controls and mobile reach matter most.
+- **Avalonia XAML** also draws its own UI on desktop and browser, with XAML, styles and bindings. OneUI is for teams who would rather write HTML and CSS and have it checked at compile time. Pick Avalonia for its maturity and breadth of controls and tooling.
+
+## Install
+
+```sh
+dotnet add package RecursiveAI.OneUI
+```
+
+Target framework `net10.0`. To show components on screen, also add `RecursiveAI.OneApp`. The package carries the markup compiler as an analyzer; the template and stylesheet files (`.html`, `.css`) beside each class are picked up automatically.
+
+## Try it without a window
+
+```csharp
+using OneUI.Components;
+using OneUI.Components.Reference;
+
+var dom = new ReferenceDocument();
+var ctx = new UiContext(dom);
+dom.Context = ctx;
+ctx.Mount(new Counter());
+
+dom.Click("button");
+dom.Click("button");
+Console.WriteLine(dom.Text("button")); // Clicked 2 times
+```
+
+OneUI alone does not open windows or paint; for that, see [Run it](#run-it).
+
+## Limits
+
+Templates are an HTML dialect: elements, attributes and CSS must be ones the drawing engine supports ([markup](docs/markup.md), [CSS support](docs/css-support.md)), and arbitrary JavaScript or HTML in a template is not accepted.
+
+## Documentation
+
+- [Markup components](docs/markup.md): state, parameters, bindings, events, conditionals, lists, slots
+- [Diagnostics](docs/diagnostics.md): every `OUI` build error
+- [Change sets](docs/change-sets.md), [events](docs/events.md), [CSS support](docs/css-support.md), [CSS properties](docs/css-properties.md)
+- [The C# builder](docs/builder.md): the code-built tree and themed controls
+- [Building this repository](docs/building.md)
+
+## License
+
+MIT OR Apache-2.0. © Recursive AI, LLC.
