@@ -136,6 +136,18 @@ public class EventSetTests
     }
 
     [Fact]
+    public void ADroppedFileCarriesItsLocalPathOnlyWhereTheHostSetsOne()
+    {
+        var plain = new DataTransferFile("a.txt", "text/plain", 0, () => new MemoryStream());
+        Assert.Null(plain.Path);
+        var native = new DataTransferFile("a.txt", "text/plain", 0, () => new MemoryStream()) { Path = "/home/u/docs/a.txt" };
+        Assert.Equal("/home/u/docs/a.txt", native.Path);
+        var dt = new DataTransfer();
+        dt.AddFile(native);
+        Assert.Equal("/home/u/docs/a.txt", dt.Files[0].Path);
+    }
+
+    [Fact]
     public void TouchEventsListTheirPoints()
     {
         (Harness h, EventSurface s) = Mount();

@@ -56,6 +56,17 @@ foreach (string n in svgCascaded)
     }
 }
 
+// Properties onerender reads from the cascade by name, outside its computed-property list: scroll-target-group turns a list of links
+// into scroll markers (CSS Overflow 5 section 3.5). OneHtml's table validates their values.
+foreach (string n in new[] { "scroll-target-group" })
+{
+    if (!longhands.Contains(n) && PropertyTable.TryGet(n, out _))
+    {
+        longhands.Add(n);
+        Console.WriteLine($"cascade-read property added: {n}");
+    }
+}
+
 // Prefixed names onerender maps onto a computed property when it reads a declaration (OneRender's user-select documentation): they are
 // valid wherever the standard name is, with the same values. OneHtml's table has no entry of its own for them.
 var aliases = new Dictionary<string, string> { ["-webkit-user-select"] = "user-select", ["-webkit-app-region"] = "app-region" };
@@ -119,7 +130,7 @@ foreach ((string name, string sample) in new[] { ("not", "a"), ("is", "a"), ("wh
     }
 }
 
-string[] stylable = ["before", "after", "first-line", "first-letter", "marker", "placeholder", "selection", "backdrop", "file-selector-button", "spelling-error", "grammar-error", "slider-thumb", "slider-track", "slider-fill"];
+string[] stylable = ["before", "after", "first-line", "first-letter", "marker", "placeholder", "selection", "backdrop", "file-selector-button", "spelling-error", "grammar-error", "slider-thumb", "slider-track", "slider-fill", "scroll-marker", "scroll-marker-group"];
 var parsedSet = new HashSet<string>(parsedElements, StringComparer.Ordinal);
 var pseudoElements = new SortedSet<string>(StringComparer.Ordinal);
 foreach (string n in stylable)
@@ -131,6 +142,26 @@ foreach (string n in stylable)
     }
 
     pseudoElements.Add(n);
+}
+
+// ::scroll-button() (CSS Overflow 5) is the one functional pseudo-element; its directions are OneHtml's, confirmed one by one.
+string[] scrollDirections = ["up", "down", "left", "right", "block-start", "block-end", "inline-start", "inline-end", "prev", "next", "*"];
+var scrollButtonDirections = new SortedSet<string>(StringComparer.Ordinal);
+foreach (string d in scrollDirections)
+{
+    if (!SelectorList.IsValid($"a::scroll-button({d})"))
+    {
+        Console.Error.WriteLine($"::scroll-button({d}) is no longer parsed by OneHtml; update the list in tools/css-table");
+        return 1;
+    }
+
+    scrollButtonDirections.Add(d);
+}
+
+if (SelectorList.IsValid("a::scroll-button(sideways)") || !SelectorList.IsValid("a::scroll-marker:target-current"))
+{
+    Console.Error.WriteLine("OneHtml's ::scroll-button() or ::scroll-marker:target-current rules changed; revisit tools/css-table");
+    return 1;
 }
 
 static void Emit(StringBuilder sb, string name, IEnumerable<string> items) =>
@@ -151,6 +182,7 @@ sb.Append("    ];\n\n");
 Emit(sb, "PseudoClasses", pseudoClasses);
 Emit(sb, "FunctionalPseudoClasses", functionalClasses);
 Emit(sb, "PseudoElements", pseudoElements);
+Emit(sb, "ScrollButtonDirections", scrollButtonDirections);
 sb.Append("    public static readonly string[] Shorthands =\n    [\n");
 foreach (string n in shorthands)
 {

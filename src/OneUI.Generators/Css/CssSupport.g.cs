@@ -284,6 +284,7 @@ internal static partial class CssSupport
         "scroll-snap-align",
         "scroll-snap-stop",
         "scroll-snap-type",
+        "scroll-target-group",
         "scrollbar-color",
         "scrollbar-gutter",
         "scrollbar-width",
@@ -371,7 +372,12 @@ internal static partial class CssSupport
 
     public static readonly string[] PseudoElements =
     [
-        "after", "backdrop", "before", "file-selector-button", "first-letter", "first-line", "grammar-error", "marker", "placeholder", "selection", "slider-fill", "slider-thumb", "slider-track", "spelling-error",
+        "after", "backdrop", "before", "file-selector-button", "first-letter", "first-line", "grammar-error", "marker", "placeholder", "scroll-marker", "scroll-marker-group", "selection", "slider-fill", "slider-thumb", "slider-track", "spelling-error",
+    ];
+
+    public static readonly string[] ScrollButtonDirections =
+    [
+        "*", "block-end", "block-start", "down", "inline-end", "inline-start", "left", "next", "prev", "right", "up",
     ];
 
     public static readonly string[] Shorthands =
@@ -619,6 +625,7 @@ internal static partial class CssSupport
         ("scroll-snap-align", "none start end center"),
         ("scroll-snap-stop", "normal always"),
         ("scroll-snap-type", "none x y block inline both pair mandatory proximity"),
+        ("scroll-target-group", "none auto"),
         ("scrollbar-gutter", "auto stable both-edges"),
         ("scrollbar-width", "auto thin none"),
         ("stroke-dasharray", "none"),

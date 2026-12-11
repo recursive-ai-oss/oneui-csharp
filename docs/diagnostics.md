@@ -43,6 +43,6 @@ The markup compiler reports every problem with a stable id, at the line and colu
 | OUI0100 | CSS syntax error. | Fix the declaration or rule. |
 | OUI0101 | The CSS property is not supported by the renderer. | See `docs/css-support.md`; the message suggests the closest name. |
 | OUI0102 | The value is not valid for the property. | The message lists the keywords. |
-| OUI0103 | A CSS construct is not supported in a component stylesheet (`@import`, nested rules, unknown pseudo-classes and pseudo-elements, a pseudo-element inside `:is()`/`:not()`, a pseudo-element chain the specification does not allow). | Move it to the app's global styles, or use a name from `docs/css-support.md`. |
+| OUI0103 | A CSS construct is not supported in a component stylesheet (`@import`, nested rules, unknown pseudo-classes and pseudo-elements, a pseudo-element inside `:is()`/`:not()`, a pseudo-element chain the specification does not allow, a `::scroll-button()` direction that is not one of the ten keywords or `*`, `:target-current` anywhere but after `::scroll-marker`). | Move it to the app's global styles, or use a name from `docs/css-support.md`. |
 | OUI0104 | A property that does not apply to the pseudo-element the rule styles (for example `padding` in `::selection`). | The message lists what the pseudo-element takes; move the declaration to the element's own rule. |
 | OUI0110 | The compiler produced code that does not compile. This is a bug in the compiler. | Report it with the template. |
