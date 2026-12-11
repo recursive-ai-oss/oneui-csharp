@@ -317,6 +317,99 @@ public sealed partial class Scope
         });
     }
 
+    /// <summary>Adds the classes in a fixed, space-separated list; classes the element already has stay.</summary>
+    /// <param name="node">The element id.</param>
+    /// <param name="classes">The class names.</param>
+    public void ClassTokens(int node, string classes)
+    {
+        foreach (string t in SplitClasses(classes))
+        {
+            Context.SetClass(node, t, true);
+        }
+    }
+
+    /// <summary>
+    /// Keeps a space-separated list of classes that follows a value, adding and removing only the classes that changed, so classes
+    /// that other bindings or a parent component added to the same element stay.
+    /// </summary>
+    /// <param name="node">The element id.</param>
+    /// <param name="deps">The state the value reads.</param>
+    /// <param name="value">Computes the list, or <see langword="null"/> for none.</param>
+    public void ClassList(int node, ulong deps, Func<string?> value)
+    {
+        string[] last = SplitClasses(value());
+        foreach (string t in last)
+        {
+            Context.SetClass(node, t, true);
+        }
+
+        Subscribe(deps, () =>
+        {
+            string[] next = SplitClasses(value());
+            foreach (string t in last)
+            {
+                if (Array.IndexOf(next, t) < 0)
+                {
+                    Context.SetClass(node, t, false);
+                }
+            }
+
+            foreach (string t in next)
+            {
+                if (Array.IndexOf(last, t) < 0)
+                {
+                    Context.SetClass(node, t, true);
+                }
+            }
+
+            last = next;
+        });
+    }
+
+    private static string[] SplitClasses(string? list) =>
+        string.IsNullOrWhiteSpace(list) ? [] : list.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>Sets a fixed inline style declaration a parent component passes to a child's element; the declaration then wins over the child's own binding of the same property.</summary>
+    /// <param name="node">The element id.</param>
+    /// <param name="property">The CSS property.</param>
+    /// <param name="value">The value.</param>
+    public void StyleFixed(int node, string property, string value)
+    {
+        Context.SetStyle(node, property, value);
+        MarkForwardedStyle(node, property);
+    }
+
+    private void MarkForwardedStyle(int node, string property)
+    {
+        if (_forwarding)
+        {
+            Context.MarkForwardedStyle(node, property);
+            _cleanups.Add(() => Context.UnmarkForwardedStyle(node, property));
+        }
+    }
+
+    /// <summary>
+    /// Applies what the parent component passed with <c>SetForward</c> to the element a template marked with <c>forward-attrs</c>.
+    /// Does nothing when the parent passed nothing. Call it after the element's own attributes are set.
+    /// </summary>
+    /// <param name="node">The element id.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void Forward(int node)
+    {
+        SlotContent? content = Owner.Forwarded;
+        if (content is null)
+        {
+            return;
+        }
+
+        // The element is not a top-level node of this scope, so the new scope owns no nodes: it only carries the parent's bindings and listeners.
+        Scope s = AddChild(node, 0, content.Owner);
+        s._forwarding = true;
+        content.Build(s, node, 0);
+    }
+
+    private bool _forwarding;
+
     /// <summary>Sets an inline style declaration that follows a value; <see langword="null"/> removes it.</summary>
     /// <param name="node">The element id.</param>
     /// <param name="property">The CSS property.</param>
@@ -330,13 +423,18 @@ public sealed partial class Scope
             Context.SetStyle(node, property, last);
         }
 
+        MarkForwardedStyle(node, property);
+
         Subscribe(deps, () =>
         {
             string? v = value();
             if (!string.Equals(v, last, StringComparison.Ordinal))
             {
                 last = v;
-                Context.SetStyle(node, property, v);
+                if (_forwarding || !Context.IsForwardedStyle(node, property))
+                {
+                    Context.SetStyle(node, property, v);
+                }
             }
         });
     }

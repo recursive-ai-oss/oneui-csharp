@@ -182,4 +182,14 @@ dom8.Context = ctx8;
 ctx8.Mount(new SmokeStates());
 bool statesOk = dom8.Text("#states .link") == "link" && dom8.StyleSheets.Any(s => s.Css.Contains("::spelling-error", StringComparison.Ordinal) && s.Css.Contains(":visited", StringComparison.Ordinal));
 Console.WriteLine($"states={statesOk}");
-return statesOk && dialogsOk && treeOk && mediaOk && pageOk && canvasOk && elementsOk && markupOk && libraryOk && svgOk && focusOk && queriesOk && reloadOk ? 0 : 1;
+var dom9 = new ReferenceDocument();
+var ctx9 = new UiContext(dom9);
+dom9.Context = ctx9;
+SmokeForward forward = ctx9.Mount(new SmokeForward());
+dom9.Click("#fwd");
+forward.Mood = "sad";
+var fwdNode = dom9.Require("#fwd");
+bool forwardOk = forward.Clicks == 1 && fwdNode.GetAttribute("data-k") == "1" && fwdNode.Style["margin-left"] == "4px"
+    && fwdNode.Classes.Contains("inner") && fwdNode.Classes.Contains("outer") && fwdNode.Classes.Contains("sad") && !fwdNode.Classes.Contains("glad");
+Console.WriteLine($"forward={forwardOk}");
+return forwardOk && statesOk && dialogsOk && treeOk && mediaOk && pageOk && canvasOk && elementsOk && markupOk && libraryOk && svgOk && focusOk && queriesOk && reloadOk ? 0 : 1;

@@ -50,6 +50,11 @@ internal sealed partial class ComponentCompiler
             return;
         }
 
+        if (el.Get("forward-attrs") is { } fa)
+        {
+            Report(Diag.ForwardTarget, fa.NameStart, fa.NameStart + fa.Name.Length, "'forward-attrs' goes on a standard HTML element, not on the custom element <" + tag + ">");
+        }
+
         _proxies.TryGetValue(tag, out ProxyRef? proxy);
         string node = Next("e");
         Line(ind, "int " + node + " = " + s + ".Element(" + Lit(tag) + (_scopeAttr is null ? "" : ", " + Lit(_scopeAttr)) + ");");

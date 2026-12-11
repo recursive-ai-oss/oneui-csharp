@@ -71,6 +71,10 @@ internal sealed class TemplateInterpreter
     private readonly string _file;
     private int _svgDepth;
     private bool _svgAttrs;
+    private bool _forwardTarget;
+    private bool _forwardSeen;
+    private string? _forwardTag;
+    private string? _forwardComponent;
 
     public TemplateInterpreter(HotTable table, Component owner, HotChildren children, string template, string file)
     {
@@ -277,6 +281,18 @@ internal sealed class TemplateInterpreter
 
         var attrs = new List<HotAttr>();
         _svgAttrs = svg;
+        bool forwardTarget = !svg && el.Get("forward-attrs") is { HasValue: false };
+        if (forwardTarget && !_forwardSeen)
+        {
+            _forwardSeen = true;
+        }
+        else if (el.Get("forward-attrs") is { } fa)
+        {
+            Need("'forward-attrs' on '<" + tag + ">' (a marker is checked and applied by a rebuild)", fa.NameStart, fa.NameStart + fa.Name.Length);
+            forwardTarget = false;
+        }
+
+        _forwardTarget = forwardTarget;
         foreach (Attr a in el.Attrs)
         {
             HotAttr? step = Attribute(el, a, ctx);
@@ -286,6 +302,7 @@ internal sealed class TemplateInterpreter
             }
         }
 
+        _forwardTarget = false;
         _svgAttrs = false;
         if (svg)
         {
@@ -310,6 +327,11 @@ internal sealed class TemplateInterpreter
                 a(s, n, rows);
             }
 
+            if (forwardTarget)
+            {
+                s.Forward(n);
+            }
+
             kids(s, n, 0, rows);
             s.Insert(p, n, b);
         };
@@ -317,6 +339,11 @@ internal sealed class TemplateInterpreter
 
     private HotAttr? Attribute(TElement el, Attr a, Ctx ctx)
     {
+        if (a.Prefix is null && a.Name == "forward-attrs")
+        {
+            return null;
+        }
+
         if (a.Prefix is null && a.Name == "ref")
         {
             return Ref(a, ctx);
@@ -366,8 +393,19 @@ internal sealed class TemplateInterpreter
 
         if (!(_svgAttrs ? SvgSupport.IsKnownAttribute(el.Tag, name) : HtmlSupport.IsKnownAttribute(el.Tag, name)))
         {
+            if (_forwardTag is not null)
+            {
+                Report(Diag.ForwardedAttribute, a.NameStart, nameEnd, _forwardComponent!, a.Name, _forwardTag, "has no attribute of that name; check the spelling, or use a data-* or aria-* attribute");
+                return null;
+            }
+
             Report(Diag.UnknownAttribute, a.NameStart, nameEnd, el.Tag, a.Name);
             return null;
+        }
+
+        if (name == "class" && !_svgAttrs && (_forwardTarget || _forwardTag is not null))
+        {
+            return ClassList(a, ctx);
         }
 
         if (name == "style")
@@ -385,11 +423,19 @@ internal sealed class TemplateInterpreter
                 Report(ci.Descriptor, ci.Start, ci.End, ci.Args);
             }
 
+            bool fixedStyle = _forwardTag is not null;
             return (s, n, rows) =>
             {
                 foreach (KeyValuePair<string, string> d in declarations)
                 {
-                    s.Context.SetStyle(n, d.Key, d.Value);
+                    if (fixedStyle)
+                    {
+                        s.StyleFixed(n, d.Key, d.Value);
+                    }
+                    else
+                    {
+                        s.Context.SetStyle(n, d.Key, d.Value);
+                    }
                 }
             };
         }
@@ -468,11 +514,35 @@ internal sealed class TemplateInterpreter
         return (s, n, rows) => s.Ref((ElementRef)get(rows)!, n);
     }
 
+    /// <summary>The <c>class</c> attribute of an element that takes classes from a parent or passes them on, kept as a list of classes (see <c>Scope.ClassList</c>).</summary>
+    private HotAttr? ClassList(Attr a, Ctx ctx)
+    {
+        if (!a.HasValue)
+        {
+            return null;
+        }
+
+        if (!a.HasExpr)
+        {
+            string literal = a.Literal;
+            return (s, n, rows) => s.ClassTokens(n, literal);
+        }
+
+        (Func<object?[], string> Get, ulong Deps)? text = Interpolated(a.Parts, ctx);
+        if (text is null)
+        {
+            return null;
+        }
+
+        (Func<object?[], string> tget, ulong tdeps) = text.Value;
+        return (s, n, rows) => s.ClassList(n, tdeps, () => tget(rows));
+    }
+
     private HotAttr? StyleDirective(Attr a, Ctx ctx)
     {
         string prop = a.Local.ToLowerInvariant();
         var issues = new List<CssIssue>();
-        CssSupport.CheckDeclaration(prop, a.HasExpr ? "x" : a.Literal, a.NameStart + a.Colon + 1, a.ValueStart, issues);
+        CssSupport.CheckDeclaration(prop, a.HasExpr ? "var(--bound)" : a.Literal, a.NameStart + a.Colon + 1, a.ValueStart, issues);
         foreach (CssIssue ci in issues)
         {
             Report(ci.Descriptor, ci.Start, ci.End, ci.Args);
@@ -492,6 +562,11 @@ internal sealed class TemplateInterpreter
         if (!a.HasExpr)
         {
             string literal = a.Literal;
+            if (_forwardTag is not null)
+            {
+                return (s, n, rows) => s.StyleFixed(n, prop, literal);
+            }
+
             return (s, n, rows) => s.Context.SetStyle(n, prop, literal);
         }
 
@@ -584,7 +659,7 @@ internal sealed class TemplateInterpreter
         if (prop == "checked")
         {
             string? type = el.Get("type")?.Literal;
-            if (el.Tag != "input" || (type != "checkbox" && type != "radio"))
+            if (el.Tag != "input" || (type is null && _forwardTag is null) || (type is not null && type != "checkbox" && type != "radio"))
             {
                 Report(Diag.BindUnsupported, a.NameStart, nameEnd, prop, el.Tag, "use it on <input type=\"checkbox\"> or <input type=\"radio\">");
                 return null;
@@ -867,8 +942,21 @@ internal sealed class TemplateInterpreter
 
         var setters = new List<Action<Scope, Component, object?[]>>();
         var given = new HashSet<string>();
+        var forwarded = new List<Attr>();
         foreach (Attr a in el.Attrs)
         {
+            if (comp.ForwardTag is not null && a.Name != "forward-attrs" && (a.Prefix is not null || !comp.Parameters.Contains(a.Name)))
+            {
+                forwarded.Add(a);
+                continue;
+            }
+
+            if (a.Prefix is null && a.Name == "forward-attrs")
+            {
+                Report(Diag.ForwardTarget, a.NameStart, a.NameStart + a.Name.Length, "'forward-attrs' marks an element in a component's own template; it does nothing on a component tag");
+                continue;
+            }
+
             if (a.Prefix is not null || !comp.Parameters.Contains(a.Name))
             {
                 Report(Diag.UnknownParameter, a.NameStart, a.NameStart + a.Name.Length, el.Tag, a.Name,
@@ -925,6 +1013,26 @@ internal sealed class TemplateInterpreter
             });
         }
 
+        HotAttr[]? forwardSteps = null;
+        if (forwarded.Count > 0)
+        {
+            var target = new TElement { Tag = comp.ForwardTag!, Start = el.Start, End = el.End };
+            target.Attrs.AddRange(forwarded);
+            (string? prevTag, string? prevComponent) = (_forwardTag, _forwardComponent);
+            (_forwardTag, _forwardComponent) = (comp.ForwardTag, el.Tag);
+            var steps = new List<HotAttr>();
+            foreach (Attr a in forwarded)
+            {
+                if (Attribute(target, a, ctx) is { } step)
+                {
+                    steps.Add(step);
+                }
+            }
+
+            (_forwardTag, _forwardComponent) = (prevTag, prevComponent);
+            forwardSteps = [.. steps];
+        }
+
         foreach (string required in comp.Required)
         {
             if (!given.Contains(required))
@@ -970,6 +1078,17 @@ internal sealed class TemplateInterpreter
             foreach ((string slotName, HotBlock block) in slots)
             {
                 c.SetSlot(slotName, new SlotContent(owner, (ss, sp, sb) => block(ss, sp, sb, rows)));
+            }
+
+            if (forwardSteps is not null)
+            {
+                c.SetForward(new SlotContent(owner, (fs, fn, fb) =>
+                {
+                    foreach (HotAttr step in forwardSteps)
+                    {
+                        step(fs, fn, rows);
+                    }
+                }));
             }
 
             s.Child(c, p, b);

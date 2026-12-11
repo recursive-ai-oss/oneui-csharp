@@ -120,7 +120,7 @@ internal sealed partial class ComponentCompiler
             && x.NamedArguments.Any(n => n.Key == "Required" && n.Value.Value is true))).Select(kv => Lit(kv.Key));
         string slots = comp.Slots is null ? "null" : "new string[] { " + string.Join(", ", comp.Slots.OrderBy(s => s, StringComparer.Ordinal).Select(Lit)) + " }";
         Entry("__t.ChildComponent(" + Lit(tag) + ", typeof(" + type + "), () => new " + type + "(), new string[] { " + string.Join(", ", parameters.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(Lit))
-            + " }, new string[] { " + string.Join(", ", required) + " }, " + slots + ");");
+            + " }, new string[] { " + string.Join(", ", required) + " }, " + slots + (comp.ForwardTag is null ? "" : ", " + Lit(comp.ForwardTag)) + ");");
         foreach (KeyValuePair<string, IPropertySymbol> kv in parameters)
         {
             ITypeSymbol t = kv.Value.Type;

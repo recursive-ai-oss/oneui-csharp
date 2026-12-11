@@ -108,7 +108,18 @@ public sealed class HotTable
     /// <param name="required">The parameters a parent must set.</param>
     /// <param name="slots">The slot names its template declares, or <see langword="null"/> for a hand-written component.</param>
     public void ChildComponent(string tag, Type type, Func<Component> create, string[] parameters, string[] required, string[]? slots) =>
-        _components.TryAdd(tag, new HotComponent(type, create, parameters, required, slots));
+        _components.TryAdd(tag, new HotComponent(type, create, parameters, required, slots, null));
+
+    /// <summary>Adds a child component the template uses, with the element its template marks with <c>forward-attrs</c>.</summary>
+    /// <param name="tag">The tag.</param>
+    /// <param name="type">The component class.</param>
+    /// <param name="create">Creates an instance.</param>
+    /// <param name="parameters">The parameter names.</param>
+    /// <param name="required">The parameters a parent must set.</param>
+    /// <param name="slots">The slot names its template declares, or <see langword="null"/> for a hand-written component.</param>
+    /// <param name="forwardTag">The tag of the element that receives the attributes the tag carries beyond its parameters, or <see langword="null"/> when there is none.</param>
+    public void ChildComponent(string tag, Type type, Func<Component> create, string[] parameters, string[] required, string[]? slots, string? forwardTag) =>
+        _components.TryAdd(tag, new HotComponent(type, create, parameters, required, slots, forwardTag));
 
     internal bool TryValue(string context, string text, out Slotted<Func<object?[], object?>> e) => _values.TryGetValue(context + "\u0001" + text, out e);
 
@@ -132,7 +143,7 @@ public sealed class HotTable
     internal bool TryComponent(string tag, out HotComponent? e) => _components.TryGetValue(tag, out e);
 }
 
-internal sealed record HotComponent(Type Type, Func<Component> Create, string[] Parameters, string[] Required, string[]? Slots);
+internal sealed record HotComponent(Type Type, Func<Component> Create, string[] Parameters, string[] Required, string[]? Slots, string? ForwardTag);
 
 /// <summary>Builds one keyed list for a sequence whose item type the markup compiler knew. For generated code.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]

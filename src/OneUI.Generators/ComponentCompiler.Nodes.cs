@@ -147,19 +147,60 @@ internal sealed partial class ComponentCompiler
         string node = Next("e");
         Line(ind, "int " + node + " = " + s + ".Element(" + Lit(tag) + (_scopeAttr is null ? "" : ", " + Lit(_scopeAttr)) + ");");
         HotSource(s, node, el.Start, ind);
+        bool target = CheckForwardTarget(el);
+        _forwardTarget = target;
         foreach (Attr a in el.Attrs)
         {
             EmitAttr(el, a, node, s, vars, ind);
+        }
+
+        _forwardTarget = false;
+        if (target)
+        {
+            // After the element's own attributes, so what the parent passes is applied on top of them.
+            Line(ind, s + ".Forward(" + node + ");");
         }
 
         EmitChildren(el.Kids, s, node, "0", nested: true, vars, ind);
         Line(ind, s + ".Insert(" + parent + ", " + node + ", " + before + ");");
     }
 
+    /// <summary>
+    /// Checks the <c>forward-attrs</c> marker on a plain HTML element: one per template, without a value. Returns whether this element is the
+    /// target. The marker itself is never written to the page.
+    /// </summary>
+    private bool CheckForwardTarget(TElement el)
+    {
+        if (el.Get("forward-attrs") is not { } fa)
+        {
+            return false;
+        }
+
+        if (fa.HasValue)
+        {
+            Report(Diag.ForwardTarget, fa.NameStart, fa.End, "'forward-attrs' takes no value; write it as a bare attribute: <" + el.Tag + " forward-attrs>");
+            return false;
+        }
+
+        if (_forwardSeen)
+        {
+            Report(Diag.ForwardTarget, fa.NameStart, fa.NameStart + fa.Name.Length, "A template marks one element with 'forward-attrs'; the parent's attributes go to a single element");
+            return false;
+        }
+
+        _forwardSeen = true;
+        return true;
+    }
+
     /// <summary>An element in the SVG namespace: <c>svg</c> itself or anything inside it. Names keep their case, and only SVG elements may appear inside.</summary>
     private void EmitSvgElement(TElement el, string s, string parent, string before, Dictionary<string, string> vars, int ind)
     {
         string tag = el.Tag;
+        if (el.Get("forward-attrs") is { } svgFa)
+        {
+            Report(Diag.ForwardTarget, svgFa.NameStart, svgFa.NameStart + svgFa.Name.Length, "'forward-attrs' goes on an HTML element, not inside <svg>");
+        }
+
         if (SvgSupport.TryUnsupported(tag, out string reason))
         {
             Report(Diag.UnsupportedElement, el.Start, el.Start + 1 + tag.Length, tag, reason);
@@ -210,6 +251,11 @@ internal sealed partial class ComponentCompiler
 
     private void EmitAttr(TElement el, Attr a, string node, string s, Dictionary<string, string> vars, int ind)
     {
+        if (a.Prefix is null && a.Name == "forward-attrs")
+        {
+            return; // a marker for the compiler (CheckForwardTarget), not an attribute of the page
+        }
+
         if (a.Prefix is null && a.Name == "ref")
         {
             EmitRef(a, node, s, vars, ind);
@@ -261,6 +307,12 @@ internal sealed partial class ComponentCompiler
 
         if (!_anyAttr && !(_svgAttrs ? SvgSupport.IsKnownAttribute(el.Tag, name) : HtmlSupport.IsKnownAttribute(el.Tag, name)))
         {
+            if (_forwardTag is not null)
+            {
+                Report(Diag.ForwardedAttribute, a.NameStart, nameEndOffset, _forwardComponent!, a.Name, _forwardTag, "has no attribute of that name; check the spelling, or use a data-* or aria-* attribute");
+                return;
+            }
+
             Report(Diag.UnknownAttribute, a.NameStart, nameEndOffset, el.Tag, a.Name);
             return;
         }
@@ -282,7 +334,7 @@ internal sealed partial class ComponentCompiler
             var issues = new List<CssIssue>();
             foreach (KeyValuePair<string, string> d in CssProcessor.ParseInline(a.Literal, a.ValueStart, issues))
             {
-                Line(ind, s + ".Context.SetStyle(" + node + ", " + Lit(d.Key) + ", " + Lit(d.Value) + ");");
+                Line(ind, _forwardTag is null ? s + ".Context.SetStyle(" + node + ", " + Lit(d.Key) + ", " + Lit(d.Value) + ");" : s + ".StyleFixed(" + node + ", " + Lit(d.Key) + ", " + Lit(d.Value) + ");");
             }
 
             foreach (CssIssue ci in issues)
@@ -296,6 +348,12 @@ internal sealed partial class ComponentCompiler
         if (_svgAttrs && name == "xmlns")
         {
             // The namespace is carried by the element itself; the attribute is accepted so pasted icon markup builds.
+            return;
+        }
+
+        if (name == "class" && !_svgAttrs && (_forwardTarget || _forwardTag is not null))
+        {
+            EmitClassList(a, node, s, vars, ind);
             return;
         }
 
@@ -343,6 +401,29 @@ internal sealed partial class ComponentCompiler
         _out.Append(");\n");
     }
 
+    /// <summary>
+    /// The <c>class</c> attribute of an element that takes classes from a parent, or that a parent passes them to: kept as a list of classes,
+    /// so a change in one place leaves the classes the other place added.
+    /// </summary>
+    private void EmitClassList(Attr a, string node, string s, Dictionary<string, string> vars, int ind)
+    {
+        if (!a.HasValue)
+        {
+            return;
+        }
+
+        if (!a.HasExpr)
+        {
+            Line(ind, s + ".ClassTokens(" + node + ", " + Lit(a.Literal) + ");");
+            return;
+        }
+
+        Captured c = Capture(() => WriteInterpolated(a.Parts, vars));
+        _out.Append(' ', ind * 4).Append(s).Append(".ClassList(").Append(node).Append(", ").Append(DepsLit(c.Deps)).Append(", () => (string?)");
+        Append(c);
+        _out.Append(");\n");
+    }
+
     private void EmitStyleDirective(Attr a, string node, string s, Dictionary<string, string> vars, int ind)
     {
         string prop = a.Local.ToLowerInvariant();
@@ -367,7 +448,7 @@ internal sealed partial class ComponentCompiler
 
         if (!a.HasExpr)
         {
-            Line(ind, s + ".Context.SetStyle(" + node + ", " + Lit(prop) + ", " + Lit(a.Literal) + ");");
+            Line(ind, _forwardTag is null ? s + ".Context.SetStyle(" + node + ", " + Lit(prop) + ", " + Lit(a.Literal) + ");" : s + ".StyleFixed(" + node + ", " + Lit(prop) + ", " + Lit(a.Literal) + ");");
             return;
         }
 
@@ -510,7 +591,7 @@ internal sealed partial class ComponentCompiler
         if (prop == "checked")
         {
             string? type = el.Get("type")?.Literal;
-            if (el.Tag != "input" || (type != "checkbox" && type != "radio"))
+            if (el.Tag != "input" || (type is null && _forwardTag is null) || (type is not null && type != "checkbox" && type != "radio"))
             {
                 Report(Diag.BindUnsupported, a.NameStart, a.NameStart + a.Name.Length, prop, el.Tag, "use it on <input type=\"checkbox\"> or <input type=\"radio\">");
                 return;
@@ -806,11 +887,24 @@ internal sealed partial class ComponentCompiler
         string c = Next("c");
         Line(ind, "var " + c + " = new " + comp.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "();");
         var given = new HashSet<string>();
+        var forwarded = new List<Attr>();
         foreach (Attr a in el.Attrs)
         {
             if (a.Prefix is null && a.Name == "ref")
             {
                 continue; // already reported as OUI0070 above
+            }
+
+            if (a.Prefix is null && a.Name == "forward-attrs")
+            {
+                Report(Diag.ForwardTarget, a.NameStart, a.NameStart + a.Name.Length, "'forward-attrs' marks an element in a component's own template; it does nothing on a component tag");
+                continue;
+            }
+
+            if (comp.ForwardTag is not null && (a.Prefix is not null || !parameters.ContainsKey(a.Name)))
+            {
+                forwarded.Add(a);
+                continue;
             }
 
             if (a.Prefix is not null)
@@ -867,6 +961,11 @@ internal sealed partial class ComponentCompiler
             Line(ind, c + "." + a.Name + " = " + lit + ";");
         }
 
+        if (forwarded.Count > 0)
+        {
+            EmitForwarded(el, comp.ForwardTag!, forwarded, c, vars, ind);
+        }
+
         foreach (KeyValuePair<string, IPropertySymbol> kv in parameters)
         {
             bool required = kv.Value.GetAttributes().Any(x => x.AttributeClass?.ToDisplayString() == "OneUI.Components.ParamAttribute"
@@ -900,6 +999,32 @@ internal sealed partial class ComponentCompiler
         }
 
         Line(ind, s + ".Child(" + c + ", " + parent + ", " + before + ");");
+    }
+
+    /// <summary>
+    /// The attributes, class, style and listeners of a component tag that the component does not declare as parameters: written as a block built
+    /// in this component's scope (so its bindings follow this component's state) and run by the child on the element it marked with
+    /// <c>forward-attrs</c>. They are checked against that element as if they were written on it.
+    /// </summary>
+    private void EmitForwarded(TElement el, string targetTag, List<Attr> attrs, string c, Dictionary<string, string> vars, int ind)
+    {
+        var target = new TElement { Tag = targetTag, Start = el.Start, End = el.End };
+        target.Attrs.AddRange(attrs);
+        string fs = Next("s");
+        string fn = Next("n");
+        string fb = Next("b");
+        Line(ind, c + ".SetForward(new global::OneUI.GeneratorSupport.SlotContent(this, (" + Ns + ".Scope " + fs + ", int " + fn + ", int " + fb + ") =>");
+        Line(ind, "{");
+        (string? prevTag, string? prevComponent) = (_forwardTag, _forwardComponent);
+        _forwardTag = targetTag;
+        _forwardComponent = el.Tag;
+        foreach (Attr a in attrs)
+        {
+            EmitAttr(target, a, fn, fs, vars, ind + 1);
+        }
+
+        (_forwardTag, _forwardComponent) = (prevTag, prevComponent);
+        Line(ind, "}));");
     }
 
     private void CheckSlot(ComponentRef comp, TElement el, string slot, int start, int end)

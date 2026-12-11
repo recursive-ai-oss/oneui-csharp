@@ -51,6 +51,40 @@ constructor count. Nothing is looked up at run time, so it is trim- and NativeAO
 
 A library that turns on `GenerateDocumentationFile` needs no `NoWarn`: generated members carry `<inheritdoc />`.
 
+## Passing attributes through a component
+
+A component that wraps one element can hand the attributes its tag carries to that element, so callers size, place and hook it without a
+wrapper. Mark the element in the component's template with the bare attribute `forward-attrs`:
+
+```html
+<button class="btn {Variant}" forward-attrs on:click="Pressed"><slot /></button>
+```
+
+A caller then writes, on the component tag, anything the component does not declare as a `[Param]`, and it goes to that element:
+
+```html
+<Button Variant="primary" id="save" class="wide {Tone}" class:busy="{Saving}" style="margin-left: 4px" style:opacity="{Fade}"
+        data-k="{Id}" aria-label="Save" disabled="{Saving}" on:click="Save" on:keydown="{keys++}" />
+```
+
+- **`class`** adds to the target's classes (its own, its `class:` toggles, and a bound `class="btn {Variant}"`); a change on either side adds
+  and removes only its own classes. **`style`** and `style:prop` set inline declarations on top of the target's; where both set the same
+  property, the caller's value wins and the component's own binding of that property stops writing it while the parent passes it.
+- **`id`, `data-*`, `aria-*` and every attribute valid on the target's element** are set, bound (`{expr}`, null removes it) or fixed. The target's
+  element decides what is valid: `href` on a `<button>` is `OUI0089`, and the message names the component and the element. Where the caller
+  and the target set the same attribute, the caller's value replaces the target's when the component is created; do not bind the same
+  attribute on both sides.
+- **`on:event`** adds a listener on the target for any event the markup accepts, beside the component's own handlers on that element. The handler is a
+  method or expression of the *caller*.
+- **`bind:value` / `bind:checked`** work when the target is a form control (`<input forward-attrs>`); `bind:checked` needs the target to be an input.
+- A name that is a `[Param]` of the component is that parameter and is not forwarded. Without a `forward-attrs` element a component takes
+  only its parameters (`OUI0060`).
+
+The marker goes on one plain HTML element per template, with no value, never inside `<svg>`, on a custom element or on a component tag
+(`OUI0088`). Components from other assemblies forward too: the compiler writes the target's tag into the library with the slot names, so a
+consumer's attributes are checked against it. A caller that passes nothing extra costs the component nothing: no scope or closure is
+created. Template reload re-applies forwarded attributes like any other part of the template.
+
 ## Custom elements
 
 A tag that is a valid custom element name (HTML Standard 4.13.2: a lower-case ASCII letter, a hyphen somewhere, lower case throughout, not

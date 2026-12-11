@@ -46,6 +46,8 @@ public sealed class MarkupGenerator : IIncrementalGenerator
         public SourceText? CssText { get; set; }
 
         public HashSet<string> Slots { get; } = new HashSet<string>();
+
+        public string? ForwardTag { get; set; }
     }
 
     private static void Run(SourceProductionContext spc, Compilation compilation, ImmutableArray<AdditionalText> files, bool hot)
@@ -74,7 +76,9 @@ public sealed class MarkupGenerator : IIncrementalGenerator
                 t.CssText = ct;
             }
 
-            CollectSlots(TemplateParser.Parse(text.ToString()).Roots, t.Slots);
+            TemplateParser parsed = TemplateParser.Parse(text.ToString());
+            CollectSlots(parsed.Roots, t.Slots);
+            t.ForwardTag = FindForwardTag(parsed.Roots);
             templates.Add(t);
         }
 
@@ -97,7 +101,7 @@ public sealed class MarkupGenerator : IIncrementalGenerator
             bool templated = byTemplateName.ContainsKey(c.Name);
             if (templated || ComponentCompiler.DerivesFromComponent(c))
             {
-                components[c.Name] = new ComponentRef(c, templated ? byTemplateName[c.Name].Slots : null);
+                components[c.Name] = new ComponentRef(c, templated ? byTemplateName[c.Name].Slots : null, templated ? byTemplateName[c.Name].ForwardTag : null);
             }
         }
 
@@ -174,6 +178,7 @@ public sealed class MarkupGenerator : IIncrementalGenerator
         return found;
     }
 
+    private const string ForwardAttr = "OneUI.GeneratorSupport.ComponentForwardAttribute";
     private const string SlotsAttr = "OneUI.GeneratorSupport.ComponentSlotsAttribute";
 
     /// <summary>
@@ -192,8 +197,15 @@ public sealed class MarkupGenerator : IIncrementalGenerator
             }
 
             var slots = new Dictionary<string, HashSet<string>>();
+            var forwards = new Dictionary<string, string>();
             foreach (AttributeData a in asm.GetAttributes())
             {
+                if (a.AttributeClass?.ToDisplayString() == ForwardAttr && a.ConstructorArguments.Length == 2
+                    && a.ConstructorArguments[0].Value is string ft && a.ConstructorArguments[1].Value is string tag)
+                {
+                    forwards[ft] = tag;
+                }
+
                 if (a.AttributeClass?.ToDisplayString() == SlotsAttr && a.ConstructorArguments.Length == 2 && a.ConstructorArguments[0].Value is string type)
                 {
                     var set = new HashSet<string>();
@@ -218,7 +230,8 @@ public sealed class MarkupGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                var reference = new ComponentRef(c, slots.TryGetValue(c.ToDisplayString(), out HashSet<string>? s) ? s : null);
+                var reference = new ComponentRef(c, slots.TryGetValue(c.ToDisplayString(), out HashSet<string>? s) ? s : null,
+                    forwards.TryGetValue(c.ToDisplayString(), out string? fwd) ? fwd : null);
                 if (fromReferences.TryGetValue(c.Name, out ComponentRef? first))
                 {
                     first.AmbiguousIn ??= [first.Type.ContainingAssembly.Name];
@@ -272,10 +285,39 @@ public sealed class MarkupGenerator : IIncrementalGenerator
             sb.Append(")]\n");
         }
 
+        foreach (ComponentRef c in components.Values.Where(c => c.InSource && c.ForwardTag is not null).OrderBy(c => c.Type.ToDisplayString(), StringComparer.Ordinal))
+        {
+            any = true;
+            sb.Append("[assembly: global::OneUI.GeneratorSupport.ComponentForward(").Append(ComponentCompiler.Lit(c.Type.ToDisplayString())).Append(", ")
+                .Append(ComponentCompiler.Lit(c.ForwardTag!)).Append(")]\n");
+        }
+
         if (any)
         {
             spc.AddSource("OneUI.ComponentSlots.g.cs", SourceText.From(sb.ToString(), System.Text.Encoding.UTF8));
         }
+    }
+
+    /// <summary>The tag of the first element marked <c>forward-attrs</c>; whether it is a valid target is checked when the template is compiled.</summary>
+    private static string? FindForwardTag(IEnumerable<TNode> nodes)
+    {
+        foreach (TNode n in nodes)
+        {
+            if (n is TElement el)
+            {
+                if (!el.IsComponent && el.Get("forward-attrs") is not null)
+                {
+                    return el.Tag;
+                }
+
+                if (FindForwardTag(el.Kids) is { } inner)
+                {
+                    return inner;
+                }
+            }
+        }
+
+        return null;
     }
 
     private static void CollectSlots(IEnumerable<TNode> nodes, HashSet<string> slots)
