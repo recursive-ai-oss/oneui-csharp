@@ -45,6 +45,11 @@ internal static partial class CssSupport
 
     private static readonly HashSet<string> WideKeywords = new HashSet<string> { "inherit", "initial", "unset", "revert", "revert-layer" };
 
+    /// <summary>Where the CSS support pages live; diagnostics name a page there so a developer can reach it from the build output.</summary>
+    public const string DocsUrl = Diag.Docs;
+
+    public static bool IsWideKeyword(string word) => WideKeywords.Contains(word.ToLowerInvariant());
+
     public static bool IsSupported(string property) => property.StartsWith("--", StringComparison.Ordinal) || LonghandSet.Contains(property) || ShorthandSet.Contains(property);
 
     private static Dictionary<string, HashSet<string>> BuildKeywordSets()
@@ -118,7 +123,7 @@ internal static partial class CssSupport
         if (!IsSupported(name))
         {
             string? s = Suggest(name);
-            issues.Add(new CssIssue(Diag.CssProperty, propStart, propStart + property.Length, property, s is null ? "; see docs/css-support.md for the list" : "; did you mean '" + s + "'?"));
+            issues.Add(new CssIssue(Diag.CssProperty, propStart, propStart + property.Length, property, s is null ? "; the properties it draws are listed in " + CssSupport.DocsUrl + "css-properties.md" : "; did you mean '" + s + "'?"));
             return;
         }
 
@@ -151,21 +156,88 @@ internal static partial class CssSupport
             return;
         }
 
-        if (WideKeywords.Contains(v.ToLowerInvariant()) || !KeywordSets.TryGetValue(name, out HashSet<string>? allowed))
+        if (WideKeywords.Contains(v.ToLowerInvariant()))
         {
             return;
         }
 
-        foreach (string ident in TopLevelIdents(v))
+        if (KeywordSets.TryGetValue(name, out HashSet<string>? allowed))
         {
-            string lower = ident.ToLowerInvariant();
-            if (!allowed.Contains(lower) && !WideKeywords.Contains(lower))
+            foreach (string ident in TopLevelIdents(v))
             {
-                int at = v.IndexOf(ident, StringComparison.Ordinal);
-                issues.Add(new CssIssue(Diag.CssValue, vs + at, vs + at + ident.Length, ident, property, "one of: " + string.Join(", ", allowed.OrderBy(k => k, StringComparer.Ordinal))));
-                return;
+                string lower = ident.ToLowerInvariant();
+                if (!allowed.Contains(lower) && !WideKeywords.Contains(lower))
+                {
+                    int at = v.IndexOf(ident, StringComparison.Ordinal);
+                    string expected = "one of: " + string.Join(", ", allowed.OrderBy(k => k, StringComparer.Ordinal));
+                    string? near = Nearest(lower, allowed);
+                    issues.Add(new CssIssue(Diag.CssValue, vs + at, vs + at + ident.Length, ident, property, near is null ? expected : expected + "; did you mean '" + near + "'?"));
+                    return;
+                }
             }
         }
+
+        // The property's whole value definition, from the engine's table: lengths, numbers, colours, functions and the rest.
+        if (CssValueSyntax.CheckProperty(name, v) == CssOutcome.NoMatch)
+        {
+            string syntax = CssValueSyntax.DefinitionOf(name) ?? "";
+            var words = CssValueSyntax.KeywordsOf(name).Where(k => !k.StartsWith("-", StringComparison.Ordinal)).OrderBy(k => k, StringComparer.Ordinal).ToList();
+            string keywords = words.Count == 0 ? "" : "; keywords: " + string.Join(", ", words.Take(14)) + (words.Count > 14 ? ", ..." : "");
+            string expected = "a value matching '" + (syntax.Length > 200 ? syntax.Substring(0, 200) + "..." : syntax) + "' (CSS value syntax" + keywords + ")";
+            string? hint = ValueHint(name, v);
+            issues.Add(new CssIssue(Diag.CssValue, vs, vs + v.Length, v, property, hint is null ? expected : expected + "; " + hint));
+        }
+    }
+
+    // The nearest keyword within two edits, so a typo reads as "did you mean 'sticky'?".
+    private static string? Nearest(string word, IEnumerable<string> candidates)
+    {
+        string? best = null;
+        int bestDistance = Math.Min(3, word.Length / 2 + 1);
+        foreach (string c in candidates)
+        {
+            int d = Distance(word, c);
+            if (d < bestDistance)
+            {
+                bestDistance = d;
+                best = c;
+            }
+        }
+
+        return best;
+    }
+
+    // What most likely went wrong in a value the grammar rejected: a misspelled keyword, a bad hex colour, an unknown unit.
+    private static string? ValueHint(string property, string value)
+    {
+        List<Cv>? tokens = CssValueTokens.Parse(value);
+        if (tokens is null)
+        {
+            return null;
+        }
+
+        HashSet<string>? keywords = null;
+        foreach (Cv t in tokens)
+        {
+            switch (t.Kind)
+            {
+                case CvKind.Ident:
+                    keywords ??= CssValueSyntax.KeywordsOf(property);
+                    string lower = t.Text.ToLowerInvariant();
+                    if (keywords.Count > 0 && !keywords.Contains(lower) && Nearest(lower, keywords) is { } near)
+                    {
+                        return "did you mean '" + near + "'?";
+                    }
+
+                    break;
+                case CvKind.Hash when !CssValueSyntax.IsHexColor(t.Text):
+                    return "'#" + t.Text + "' is not a hex colour; write #rgb, #rgba, #rrggbb or #rrggbbaa";
+                case CvKind.Dimension when !CssValueSyntax.IsUnit(t.Unit):
+                    return "'" + t.Unit + "' is not a CSS unit";
+            }
+        }
+
+        return null;
     }
 
     internal static bool Balanced(string v)
@@ -287,7 +359,6 @@ internal sealed class CssProcessor
     private readonly List<CssIssue> _issues;
     private readonly StringBuilder _out = new StringBuilder();
     private int _i;
-    private List<string>? _subjectPseudos;
 
     private CssProcessor(string css, string scopeAttr, List<CssIssue> issues)
     {
@@ -386,9 +457,18 @@ internal sealed class CssProcessor
             {
                 int end = brace < 0 ? _css.Length : brace;
                 string stmt = _css.Substring(preStart, end - preStart).Trim();
-                _issues.Add(new CssIssue(Diag.CssUnsupported, preStart, end, stmt.StartsWith("@", StringComparison.Ordinal)
-                    ? "'" + AtName(stmt) + "' is not supported in a component stylesheet; put it in the app's global styles"
-                    : "Expected a rule block '{ ... }' after '" + stmt + "'"));
+                if (stmt.StartsWith("@", StringComparison.Ordinal) && AtName(stmt).Equals("@layer", StringComparison.OrdinalIgnoreCase) && stmt.Length > "@layer".Length)
+                {
+                    // "@layer a, b;" orders the layers (CSS Cascade 5 section 6.4.2).
+                    _out.Append(stmt).Append(';');
+                }
+                else
+                {
+                    _issues.Add(new CssIssue(Diag.CssUnsupported, preStart, end, stmt.StartsWith("@", StringComparison.Ordinal)
+                        ? "'" + AtName(stmt) + "' is not supported in a component stylesheet; put it in the app's global styles"
+                        : "Expected a rule block '{ ... }' after '" + stmt + "'"));
+                }
+
                 _i = brace < 0 ? _css.Length : brace + 1;
                 continue;
             }
@@ -409,11 +489,7 @@ internal sealed class CssProcessor
                 continue;
             }
 
-            _subjectPseudos = null;
-            string selector = scopeSelectors ? Scope(prelude, preStart) : prelude.Trim();
-            _out.Append(selector).Append('{');
-            Block(brace, pseudos: _subjectPseudos);
-            _out.Append('}');
+            StyleRule(prelude, preStart, null);
         }
     }
 
@@ -432,11 +508,20 @@ internal sealed class CssProcessor
     {
         string trimmed = prelude.Trim();
         string name = AtName(trimmed).ToLowerInvariant();
+        int at = preStart + (prelude.Length - prelude.TrimStart().Length);
+        int endAt = preStart + prelude.TrimEnd().Length;
         switch (name)
         {
             case "@media":
             case "@supports":
             case "@layer":
+                _out.Append(trimmed).Append('{');
+                Rules(topLevel: false, keyframes: false, scopeSelectors: true);
+                Close();
+                _out.Append('}');
+                break;
+            case "@container":
+                CheckContainer(trimmed, at, endAt);
                 _out.Append(trimmed).Append('{');
                 Rules(topLevel: false, keyframes: false, scopeSelectors: true);
                 Close();
@@ -450,14 +535,132 @@ internal sealed class CssProcessor
                 break;
             case "@font-face":
                 _out.Append(trimmed).Append('{');
-                Block(preStart, descriptors: true);
+                Block(preStart, descriptors: FontFaceDescriptors);
                 _out.Append('}');
                 break;
-            default:
-                _issues.Add(new CssIssue(Diag.CssUnsupported, preStart + (prelude.Length - prelude.TrimStart().Length), preStart + prelude.TrimEnd().Length,
-                    "'" + name + "' is not supported in a component stylesheet; use @media, @supports, @keyframes, @font-face or @layer"));
+            case "@property":
+                PropertyRule(trimmed, at, endAt, preStart);
+                break;
+            case "@counter-style":
+                if (!IsRuleName(trimmed.Substring(name.Length)))
+                {
+                    _issues.Add(new CssIssue(Diag.CssRule, at, endAt, "'@counter-style' takes one name, for example '@counter-style thumbs { ... }'"));
+                }
+
+                _out.Append(trimmed).Append('{');
+                Block(preStart, descriptors: CounterStyleDescriptors);
+                _out.Append('}');
+                break;
+            case "@scope":
+                _issues.Add(new CssIssue(Diag.CssUnsupported, at, endAt, "'@scope' is not supported: the renderer parses it but never applies its rules. Component styles are already scoped to the component, so write the selector as a descendant selector instead"));
                 SkipBlock();
                 break;
+            case "@starting-style":
+                _issues.Add(new CssIssue(Diag.CssUnsupported, at, endAt, "'@starting-style' is not supported: the renderer does not start transitions from it, so its rules would never apply. Set the starting values with a class the component adds on the next frame"));
+                SkipBlock();
+                break;
+            default:
+                _issues.Add(new CssIssue(Diag.CssUnsupported, at, endAt,
+                    "'" + name + "' is not supported in a component stylesheet; use @media, @supports, @container, @layer, @keyframes, @font-face, @property or @counter-style"));
+                SkipBlock();
+                break;
+        }
+    }
+
+    private void CheckContainer(string trimmed, int at, int endAt)
+    {
+        string? problem = CssContainerQuery.Check(trimmed.Substring("@container".Length));
+        if (problem is not null)
+        {
+            _issues.Add(new CssIssue(Diag.CssContainer, at, endAt, problem));
+        }
+    }
+
+    private static bool IsRuleName(string text)
+    {
+        string t = text.Trim();
+        if (t.Length == 0)
+        {
+            return false;
+        }
+
+        foreach (char c in t)
+        {
+            if (!(char.IsLetterOrDigit(c) || c == '-' || c == '_'))
+            {
+                return false;
+            }
+        }
+
+        return !CssSupport.IsWideKeyword(t) && !t.Equals("none", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static readonly HashSet<string> CounterStyleDescriptors = new(StringComparer.Ordinal)
+    {
+        "system", "symbols", "additive-symbols", "negative", "prefix", "suffix", "range", "pad", "speak-as", "fallback",
+    };
+
+    private static readonly HashSet<string> PropertyDescriptors = new(StringComparer.Ordinal) { "syntax", "inherits", "initial-value" };
+
+    // @property --name { syntax: "<length>"; inherits: false; initial-value: 0px } (CSS Properties and Values 1 section 2.1). The renderer
+    // drops a rule with a bad name or descriptor without a word, so each mistake is reported here instead.
+    private void PropertyRule(string trimmed, int at, int endAt, int preStart)
+    {
+        string name = trimmed.Substring("@property".Length).Trim();
+        if (!name.StartsWith("--", StringComparison.Ordinal) || name.Length < 3 || name.Any(c => !(char.IsLetterOrDigit(c) || c == '-' || c == '_')))
+        {
+            _issues.Add(new CssIssue(Diag.CssRule, at, endAt, "'@property' takes a custom property name starting with '--', for example '@property --accent { ... }'"));
+        }
+
+        _out.Append(trimmed).Append('{');
+        int before = _issues.Count;
+        string? syntax = null;
+        string? inherits = null;
+        bool hasInitial = false;
+        int start = _i;
+        Block(preStart, descriptors: PropertyDescriptors, onDeclaration: (prop, value, ps) =>
+        {
+            string v = value.Trim();
+            switch (prop.Trim().ToLowerInvariant())
+            {
+                case "syntax":
+                    syntax = v;
+                    if (v.Length < 2 || (v[0] != '"' && v[0] != '\'') || v[v.Length - 1] != v[0])
+                    {
+                        _issues.Add(new CssIssue(Diag.CssRule, ps, ps + prop.Length, "'syntax' takes a quoted string such as \"<length>\" or \"*\""));
+                    }
+
+                    break;
+                case "inherits":
+                    inherits = v;
+                    if (v != "true" && v != "false")
+                    {
+                        _issues.Add(new CssIssue(Diag.CssRule, ps, ps + prop.Length, "'inherits' is 'true' or 'false', not '" + v + "'"));
+                    }
+
+                    break;
+                case "initial-value":
+                    hasInitial = true;
+                    break;
+            }
+        });
+        _out.Append('}');
+        if (_issues.Count == before)
+        {
+            if (syntax is null)
+            {
+                _issues.Add(new CssIssue(Diag.CssRule, at, endAt, "'@property' needs a 'syntax' descriptor, for example syntax: \"<length>\""));
+            }
+
+            if (inherits is null)
+            {
+                _issues.Add(new CssIssue(Diag.CssRule, at, endAt, "'@property' needs an 'inherits' descriptor: 'inherits: true' or 'inherits: false'"));
+            }
+
+            if (!hasInitial && syntax is not null && syntax.Trim('"', '\'') != "*")
+            {
+                _issues.Add(new CssIssue(Diag.CssRule, at, endAt, "'@property' needs an 'initial-value' descriptor unless its syntax is \"*\""));
+            }
         }
     }
 
@@ -495,8 +698,9 @@ internal sealed class CssProcessor
         "line-gap-override", "size-adjust",
     };
 
-    // Reads declarations up to the matching '}' and writes the valid ones.
-    private void Block(int errorAt, bool descriptors = false, List<string>? pseudos = null)
+    // Reads declarations up to the matching '}' and writes the valid ones. Used for keyframe blocks and for rules that hold descriptors
+    // (@font-face, @property, @counter-style); style rules go through BlockContent, which also takes nested rules.
+    private void Block(int errorAt, HashSet<string>? descriptors = null, Action<string, string, int>? onDeclaration = null)
     {
         int start = _i;
         int depth = 1;
@@ -536,39 +740,29 @@ internal sealed class CssProcessor
         {
             if (value.IndexOf('{') >= 0)
             {
-                _issues.Add(new CssIssue(Diag.CssUnsupported, ps, ps + prop.Length, "Nested rules are not supported yet; write the nested selector as its own rule"));
+                _issues.Add(new CssIssue(Diag.CssUnsupported, ps, ps + prop.Length, "Nested rules can only be written inside a style rule"));
+                continue;
+            }
+
+            if (descriptors is not null)
+            {
+                // Descriptors (CSS Fonts 4 section 4 for @font-face, CSS Properties and Values 1 for @property, CSS Counter Styles 3 for
+                // @counter-style) are not element properties and have their own lists.
+                if (descriptors.Contains(prop.Trim().ToLowerInvariant()) && value.Trim().Length > 0 && CssSupport.Balanced(value.Trim()))
+                {
+                    _out.Append(prop.Trim()).Append(':').Append(value.Trim()).Append(';');
+                    onDeclaration?.Invoke(prop, value, ps);
+                }
+                else
+                {
+                    _issues.Add(new CssIssue(Diag.CssProperty, ps, ps + prop.Length, prop, "; this rule takes " + string.Join(", ", descriptors.OrderBy(x => x, StringComparer.Ordinal))));
+                }
+
                 continue;
             }
 
             int before = _issues.Count;
-            if (descriptors)
-            {
-                // @font-face holds descriptors (CSS Fonts Level 4 section 4), which are not element properties and have their own list.
-                if (FontFaceDescriptors.Contains(prop.Trim().ToLowerInvariant()) && value.Trim().Length > 0 && CssSupport.Balanced(value.Trim()))
-                {
-                    _out.Append(prop.Trim()).Append(':').Append(value.Trim()).Append(';');
-                }
-                else
-                {
-                    _issues.Add(new CssIssue(Diag.CssProperty, ps, ps + prop.Length, prop, "; @font-face takes " + string.Join(", ", FontFaceDescriptors.OrderBy(x => x, StringComparer.Ordinal))));
-                }
-
-                continue;
-            }
-
             CssSupport.CheckDeclaration(prop, value, ps, vs, _issues);
-            if (_issues.Count == before && pseudos is not null)
-            {
-                foreach (string pe in pseudos)
-                {
-                    if (!PseudoElementProperties.Allows(pe, prop))
-                    {
-                        _issues.Add(new CssIssue(Diag.CssPseudoProperty, ps, ps + prop.Length, prop.Trim(), "::" + pe, PseudoElementProperties.Describe(pe)));
-                        break;
-                    }
-                }
-            }
-
             if (_issues.Count == before)
             {
                 _out.Append(prop.Trim()).Append(':').Append(value.Trim()).Append(';');
@@ -576,6 +770,464 @@ internal sealed class CssProcessor
         }
 
         _i = Math.Min(j + 1, _css.Length);
+    }
+
+    /// <summary>The selectors a style rule resolves to, once its parent rules are substituted for <c>&amp;</c>, and what its subject is.</summary>
+    private sealed class StyleScope
+    {
+        public List<string> Resolved = new();
+        public string Scoped = string.Empty;
+        public List<string>? Pseudos;
+        public bool Emitted;
+    }
+
+    // A style rule, top level or nested (CSS Nesting 1). Nesting is flattened here: each nested selector is resolved against its parent's
+    // and then scoped like any other, so the scope attribute lands on the element the resolved selector styles (the last compound), not on
+    // the parents. Declarations that follow a nested rule become their own rule after it, which keeps the cascade order the nesting
+    // specification gives them. Flat output also means the page needs no nesting support from the engine.
+    private void StyleRule(string prelude, int preStart, StyleScope? parent)
+    {
+        var scope = new StyleScope();
+        var subjects = new List<string>();
+        foreach (string part in SplitTop(prelude, ','))
+        {
+            string sel = part.Trim();
+            if (sel.Length == 0)
+            {
+                _issues.Add(new CssIssue(Diag.CssSyntax, preStart, preStart + prelude.Length, "Empty selector in a selector list"));
+                continue;
+            }
+
+            int offset = preStart + prelude.IndexOf(sel, StringComparison.Ordinal);
+            string? subject = CheckSelector(sel, offset, nested: false);
+            if (subject is not null && !subjects.Contains(subject))
+            {
+                subjects.Add(subject);
+            }
+
+            scope.Resolved.Add(Resolve(sel, offset, parent));
+        }
+
+        if (subjects.Count == 0 && parent?.Pseudos is not null)
+        {
+            subjects.AddRange(parent.Pseudos);
+        }
+
+        scope.Pseudos = subjects.Count > 0 ? subjects : null;
+        scope.Scoped = string.Join(",", scope.Resolved.Select(ScopeOne));
+        if (parent is not null)
+        {
+            parent.Emitted = true;
+        }
+
+        BlockContent(scope, preStart);
+    }
+
+    // Reads the body of a style rule (or of a group at-rule inside one) up to its closing brace: declarations, nested style rules and nested
+    // group at-rules, in order.
+    private void BlockContent(StyleScope scope, int errorAt)
+    {
+        var decls = new StringBuilder();
+        while (true)
+        {
+            Skip();
+            while (_i < _css.Length && _css[_i] == ';')
+            {
+                _i++;
+                Skip();
+            }
+
+            if (_i >= _css.Length)
+            {
+                _issues.Add(new CssIssue(Diag.CssSyntax, errorAt, Math.Min(errorAt + 1, _css.Length), "Missing '}' for this rule"));
+                Flush(scope, decls, final: true);
+                return;
+            }
+
+            if (_css[_i] == '}')
+            {
+                _i++;
+                Flush(scope, decls, final: true);
+                return;
+            }
+
+            int s = _i;
+            int stop = FindItemEnd(s);
+            char at = stop < _css.Length ? _css[stop] : '\0';
+            string head = _css.Substring(s, stop - s);
+            string trimmed = head.TrimStart();
+            if (at == '{' && !IsCustomPropertyStart(trimmed))
+            {
+                Flush(scope, decls);
+                _i = stop + 1;
+                if (trimmed.StartsWith("@", StringComparison.Ordinal))
+                {
+                    NestedAtRule(head, s, scope);
+                }
+                else
+                {
+                    StyleRule(head, s, scope);
+                }
+
+                continue;
+            }
+
+            if (trimmed.StartsWith("@", StringComparison.Ordinal))
+            {
+                _issues.Add(new CssIssue(Diag.CssUnsupported, s, stop, "'" + AtName(trimmed.TrimEnd()) + "' needs a block here, or belongs outside the rule"));
+                _i = at == '\0' ? _css.Length : stop + 1;
+                continue;
+            }
+
+            // A declaration: it ends at ';' or at the rule's closing brace, and may hold balanced braces (a custom property's value).
+            int end = FindDeclarationEnd(s);
+            int colon = FindColon(s, end);
+            string text = _css.Substring(s, end - s);
+            _i = end < _css.Length && _css[end] == ';' ? end + 1 : end;
+            if (colon < 0)
+            {
+                _issues.Add(new CssIssue(Diag.CssSyntax, s, end, "Expected 'property: value' but found '" + text.Trim() + "'"));
+                continue;
+            }
+
+            string prop = _css.Substring(s, colon - s).Trim();
+            string value = _css.Substring(colon + 1, end - colon - 1);
+            int before = _issues.Count;
+            CssSupport.CheckDeclaration(prop, value, s, colon + 1, _issues);
+            if (_issues.Count == before && scope.Pseudos is not null)
+            {
+                foreach (string pe in scope.Pseudos)
+                {
+                    if (!PseudoElementProperties.Allows(pe, prop))
+                    {
+                        _issues.Add(new CssIssue(Diag.CssPseudoProperty, s, s + prop.Length, prop.Trim(), "::" + pe, PseudoElementProperties.Describe(pe)));
+                        break;
+                    }
+                }
+            }
+
+            if (_issues.Count == before)
+            {
+                decls.Append(prop).Append(':').Append(value.Trim()).Append(';');
+            }
+        }
+    }
+
+    // Writes the declarations gathered so far as one rule. A rule with nothing in it at all is still written once (as it was before
+    // nesting), but one whose content was all nested rules is not: it would be an empty rule in front of them.
+    private void Flush(StyleScope scope, StringBuilder decls, bool final = false)
+    {
+        if (decls.Length == 0 && (!final || scope.Emitted))
+        {
+            return;
+        }
+
+        _out.Append(scope.Scoped).Append('{').Append(decls).Append('}');
+        decls.Clear();
+        scope.Emitted = true;
+    }
+
+    // A group at-rule inside a style rule (CSS Nesting 1 section 3.2): its declarations apply to the parent's selector, and the rules
+    // nested in it nest under the parent as well.
+    private void NestedAtRule(string head, int s, StyleScope parent)
+    {
+        string trimmed = head.Trim();
+        string name = AtName(trimmed).ToLowerInvariant();
+        int at = s + (head.Length - head.TrimStart().Length);
+        int endAt = s + head.TrimEnd().Length;
+        if (name is "@media" or "@supports" or "@layer" or "@container")
+        {
+            if (name == "@container")
+            {
+                CheckContainer(trimmed, at, endAt);
+            }
+
+            parent.Emitted = true;
+            _out.Append(trimmed).Append('{');
+            var inner = new StyleScope { Resolved = parent.Resolved, Scoped = parent.Scoped, Pseudos = parent.Pseudos };
+            BlockContent(inner, s);
+            _out.Append('}');
+            return;
+        }
+
+        string why = name switch
+        {
+            "@scope" => "'@scope' is not supported: the renderer parses it but never applies its rules",
+            "@starting-style" => "'@starting-style' is not supported: the renderer does not start transitions from it",
+            _ => "'" + name + "' cannot be nested inside a style rule; nest @media, @supports, @container or @layer, or move it out of the rule",
+        };
+        _issues.Add(new CssIssue(Diag.CssUnsupported, at, endAt, why));
+        SkipBlock();
+    }
+
+    // ---- nesting: resolving a selector against its parent rule ----
+
+    private string Resolve(string sel, int offset, StyleScope? parent)
+    {
+        List<int> amps = Ampersands(sel);
+        if (parent is null)
+        {
+            if (amps.Count > 0)
+            {
+                _issues.Add(new CssIssue(Diag.CssUnsupported, offset + amps[0], offset + amps[0] + 1, "'&' stands for the parent rule's selector and there is no parent rule here; write the selector without it, or nest this rule inside another"));
+            }
+
+            return sel;
+        }
+
+        if (amps.Count == 0)
+        {
+            if (parent.Pseudos is not null)
+            {
+                _issues.Add(new CssIssue(Diag.CssUnsupported, offset, offset + sel.Length, "A rule nested under a pseudo-element has to start from '&', for example '&:hover'"));
+                return sel;
+            }
+
+            // Relative selector: the parent comes first, joined with the combinator the selector starts with, or a descendant combinator.
+            return ParentSelector(parent) + " " + sel;
+        }
+
+        string wrapped = AmpersandText(parent);
+        var sb = new StringBuilder();
+        int from = 0;
+        foreach (int a in amps)
+        {
+            // At the start of the selector '&' can be the parent as written: whatever follows attaches to the parent's last compound, which
+            // is what :is(parent) followed by the same text would match. Anywhere else the wrapper keeps the parent one compound.
+            string amp = a == 0 && parent.Resolved.Count == 1 ? parent.Resolved[0] : wrapped;
+            sb.Append(sel, from, a - from).Append(amp);
+            from = a + 1;
+        }
+
+        return sb.Append(sel, from, sel.Length - from).ToString();
+    }
+
+    private static string ParentSelector(StyleScope parent) =>
+        parent.Resolved.Count == 1 ? parent.Resolved[0] : ":is(" + string.Join(", ", parent.Resolved) + ")";
+
+    // '&' is the parent's selector as one compound (CSS Nesting 1 section 3.1: it behaves as :is(parent)). A parent that is a single class,
+    // id, attribute or pseudo-class compound is substituted as written, which is the same thing without the wrapper; any other parent is
+    // wrapped, so '.x &' and '& > b' still mean what they say when the parent is "div" or "a b".
+    private static string AmpersandText(StyleScope parent)
+    {
+        if (parent.Resolved.Count == 1 && IsSingleCompound(parent.Resolved[0]))
+        {
+            return parent.Resolved[0];
+        }
+
+        return parent.Pseudos is not null && parent.Resolved.Count == 1 ? parent.Resolved[0] : ":is(" + string.Join(", ", parent.Resolved) + ")";
+    }
+
+    private static bool IsSingleCompound(string sel)
+    {
+        if (sel.Length == 0 || !(sel[0] == '.' || sel[0] == '#' || sel[0] == '[' || sel[0] == ':'))
+        {
+            return false;
+        }
+
+        int depth = 0;
+        foreach (char c in sel)
+        {
+            if (c == '(' || c == '[')
+            {
+                depth++;
+            }
+            else if (c == ')' || c == ']')
+            {
+                depth--;
+            }
+            else if (depth == 0 && (char.IsWhiteSpace(c) || c == '>' || c == '+' || c == '~' || c == ','))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Offsets of every '&' that is a nesting selector: not inside a string or an attribute selector.
+    private static List<int> Ampersands(string sel)
+    {
+        var list = new List<int>();
+        char quote = '\0';
+        int bracket = 0;
+        for (int i = 0; i < sel.Length; i++)
+        {
+            char c = sel[i];
+            if (quote != '\0')
+            {
+                if (c == '\\')
+                {
+                    i++;
+                }
+                else if (c == quote)
+                {
+                    quote = '\0';
+                }
+            }
+            else if (c == '"' || c == '\'')
+            {
+                quote = c;
+            }
+            else if (c == '[')
+            {
+                bracket++;
+            }
+            else if (c == ']')
+            {
+                bracket--;
+            }
+            else if (c == '&' && bracket == 0)
+            {
+                list.Add(i);
+            }
+        }
+
+        return list;
+    }
+
+    private static readonly char[] Blanks = { ' ', '\t', '\r', '\n' };
+
+    // "--name: { ... }": a custom property whose value holds braces, not a nested rule.
+    private static bool IsCustomPropertyStart(string trimmed)
+    {
+        int colon = trimmed.IndexOf(':');
+        if (!trimmed.StartsWith("--", StringComparison.Ordinal) || colon < 0)
+        {
+            return false;
+        }
+
+        string name = trimmed.Substring(0, colon).Trim();
+        return name.Length > 2 && name.IndexOfAny(Blanks) < 0;
+    }
+
+    // The first ';', '{' or '}' outside parentheses, brackets and strings, or the end of the text.
+    private int FindItemEnd(int from)
+    {
+        int depth = 0;
+        char quote = '\0';
+        for (int i = from; i < _css.Length; i++)
+        {
+            char c = _css[i];
+            if (quote != '\0')
+            {
+                if (c == '\\')
+                {
+                    i++;
+                }
+                else if (c == quote)
+                {
+                    quote = '\0';
+                }
+            }
+            else if (c == '"' || c == '\'')
+            {
+                quote = c;
+            }
+            else if (c == '(' || c == '[')
+            {
+                depth++;
+            }
+            else if (c == ')' || c == ']')
+            {
+                depth--;
+            }
+            else if (depth <= 0 && (c == ';' || c == '{' || c == '}'))
+            {
+                return i;
+            }
+        }
+
+        return _css.Length;
+    }
+
+    // The ';' that ends a declaration, or the '}' that closes its rule; braces inside the value (a custom property) are balanced first.
+    private int FindDeclarationEnd(int from)
+    {
+        int depth = 0;
+        int braces = 0;
+        char quote = '\0';
+        for (int i = from; i < _css.Length; i++)
+        {
+            char c = _css[i];
+            if (quote != '\0')
+            {
+                if (c == '\\')
+                {
+                    i++;
+                }
+                else if (c == quote)
+                {
+                    quote = '\0';
+                }
+            }
+            else if (c == '"' || c == '\'')
+            {
+                quote = c;
+            }
+            else if (c == '(' || c == '[')
+            {
+                depth++;
+            }
+            else if (c == ')' || c == ']')
+            {
+                depth--;
+            }
+            else if (c == '{')
+            {
+                braces++;
+            }
+            else if (c == '}')
+            {
+                if (braces == 0 && depth <= 0)
+                {
+                    return i;
+                }
+
+                braces--;
+            }
+            else if (c == ';' && depth <= 0 && braces == 0)
+            {
+                return i;
+            }
+        }
+
+        return _css.Length;
+    }
+
+    private int FindColon(int from, int to)
+    {
+        int depth = 0;
+        char quote = '\0';
+        for (int i = from; i < to; i++)
+        {
+            char c = _css[i];
+            if (quote != '\0')
+            {
+                if (c == quote)
+                {
+                    quote = '\0';
+                }
+            }
+            else if (c == '"' || c == '\'')
+            {
+                quote = c;
+            }
+            else if (c == '(' || c == '[')
+            {
+                depth++;
+            }
+            else if (c == ')' || c == ']')
+            {
+                depth--;
+            }
+            else if (c == ':' && depth <= 0)
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     private IEnumerable<(string Prop, string Value, int PropStart, int ValueStart)> Declarations(int start, int end)
@@ -642,7 +1294,7 @@ internal sealed class CssProcessor
             if (colon < 0 && _css.IndexOf('{', s, i - s) >= 0)
             {
                 // "selector { ... }" inside a rule block: a nested rule, not a malformed declaration.
-                _issues.Add(new CssIssue(Diag.CssUnsupported, s, i, "Nested rules are not supported yet; write the nested selector as its own rule"));
+                _issues.Add(new CssIssue(Diag.CssUnsupported, s, i, "Nested rules can only be written inside a style rule"));
                 continue;
             }
 
@@ -691,15 +1343,15 @@ internal sealed class CssProcessor
         return -1;
     }
 
-    // Splits a selector list on top-level commas, checks the pseudo-classes and appends the scope attribute to each last compound.
-    private string Scope(string prelude, int offset)
+    // Splits text on top-level occurrences of a separator (not inside parentheses or brackets).
+    private static List<string> SplitTop(string text, char separator)
     {
         var parts = new List<string>();
         int depth = 0;
         int s = 0;
-        for (int i = 0; i < prelude.Length; i++)
+        for (int i = 0; i < text.Length; i++)
         {
-            char c = prelude[i];
+            char c = text[i];
             if (c == '(' || c == '[')
             {
                 depth++;
@@ -708,36 +1360,15 @@ internal sealed class CssProcessor
             {
                 depth--;
             }
-            else if (c == ',' && depth == 0)
+            else if (c == separator && depth == 0)
             {
-                parts.Add(prelude.Substring(s, i - s));
+                parts.Add(text.Substring(s, i - s));
                 s = i + 1;
             }
         }
 
-        parts.Add(prelude.Substring(s));
-        var scoped = new List<string>();
-        var subjects = new List<string>();
-        foreach (string part in parts)
-        {
-            string sel = part.Trim();
-            if (sel.Length == 0)
-            {
-                _issues.Add(new CssIssue(Diag.CssSyntax, offset, offset + prelude.Length, "Empty selector in a selector list"));
-                continue;
-            }
-
-            string? subject = CheckSelector(sel, offset + prelude.IndexOf(sel, StringComparison.Ordinal), nested: false);
-            if (subject is not null && !subjects.Contains(subject))
-            {
-                subjects.Add(subject);
-            }
-
-            scoped.Add(ScopeOne(sel));
-        }
-
-        _subjectPseudos = subjects.Count > 0 ? subjects : null;
-        return string.Join(",", scoped);
+        parts.Add(text.Substring(s));
+        return parts;
     }
 
     // Checks every pseudo-class and pseudo-element of one complex selector, and those inside :not(), :is(), :where(), :has() and

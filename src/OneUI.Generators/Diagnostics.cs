@@ -7,8 +7,12 @@ internal static class Diag
 {
     private const string Category = "OneUI.Markup";
 
+    internal const string Docs = "https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/";
+
+    // Each diagnostic links to its row in docs/diagnostics.md; the CSS ones to the CSS support page, which lists what is accepted.
     private static DiagnosticDescriptor E(string id, string title, string message, DiagnosticSeverity sev = DiagnosticSeverity.Error) =>
-        new(id, title, message, Category, sev, isEnabledByDefault: true, helpLinkUri: "https://recursiveai.org/oneui/docs/diagnostics/");
+        new(id, title, message, Category, sev, isEnabledByDefault: true,
+            helpLinkUri: string.CompareOrdinal(id, "OUI0100") >= 0 && string.CompareOrdinal(id, "OUI0109") <= 0 ? Docs + "css-support.md" : Docs + "diagnostics.md#" + id.ToLowerInvariant());
 
     public static readonly DiagnosticDescriptor NoClass = E("OUI0001", "Template has no component class",
         "Template '{0}' has no class named '{1}'; declare 'public partial class {1}' next to it");
@@ -93,6 +97,9 @@ internal static class Diag
 
     public static readonly DiagnosticDescriptor CssPseudoProperty = E("OUI0104", "CSS property not allowed in a pseudo-element",
         "'{0}' does not apply to '{1}': {2}");
+
+    public static readonly DiagnosticDescriptor CssContainer = E("OUI0105", "Invalid @container query", "{0}");
+    public static readonly DiagnosticDescriptor CssRule = E("OUI0106", "Invalid @property or @counter-style rule", "{0}");
 
     public static readonly DiagnosticDescriptor Internal = E("OUI0110", "Generated code error",
         "The markup compiler produced code that does not compile: {0}");

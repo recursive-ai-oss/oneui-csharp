@@ -274,7 +274,13 @@ public class DiagnosticTests
     public void Oui0103UnsupportedCssConstruct() => ExpectCss("OUI0103", "@import url(x.css);\n.a { color: red; }", "@import");
 
     [Fact]
-    public void Oui0103NestedRuleInsideARule() => ExpectCss("OUI0103", ".a { color: red; .b { color: blue; } }", ".b");
+    public void Oui0103NestedRuleIsCheckedLikeAnyOther() => ExpectCss("OUI0103", ".a { color: red; .b:bogus { color: blue; } }", ":bogus");
+
+    [Fact]
+    public void Oui0105InvalidContainerQuery() => ExpectCss("OUI0105", ".a { color: red; }\n@container (min-width: banana) { .a { color: red; } }", "@container");
+
+    [Fact]
+    public void Oui0106InvalidPropertyRule() => ExpectCss("OUI0106", "@property accent { syntax: \"<color>\"; inherits: false; initial-value: red; }", "@property");
 
     [Fact]
     public void FontFaceTakesItsDescriptors()

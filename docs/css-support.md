@@ -1,13 +1,23 @@
 # CSS support in component stylesheets
 
-A component stylesheet, a `style:prop` directive and a static `style="…"` attribute are checked at build time against a table of what
-the renderer draws: the properties onerender computes plus the SVG presentation properties its SVG renderer takes from the page cascade (349 longhands) and the shorthands onerender or OneHtml expand (136), plus custom
-properties (`--x`). An unknown property is `OUI0101` with the closest name suggested. For the 141 properties whose grammar is only
-keywords (for example `flex-direction`) the value is checked too (`OUI0102`); other values are checked for balance and emptiness only,
-until the renderer's typed parsers are reachable from a build-time tool. `var()` and `env()` values are not checked.
+A component stylesheet, a `style:prop` directive and a static `style="…"` attribute are checked at build time against what the renderer draws. [css-properties.md](css-properties.md) lists the properties: the ones onerender computes plus the SVG presentation properties its SVG renderer takes from the page cascade (`fill`, `stroke`, …), the shorthands onerender or OneHtml expand, and `container-name` and `scroll-target-group`, which the engine reads from the cascade by name. Custom properties (`--x`) take any value. An unknown property is `OUI0101` with the closest name suggested.
 
-Selectors: type, class, id, attribute, combinators, `:global(...)` and the pseudo-classes and pseudo-elements below. At-rules:
-`@media`, `@supports`, `@layer`, `@keyframes`, `@font-face`. Nested rules, `@import`, `@container`, `@scope`, `@page` and `@namespace` are errors.
+## Values
+
+Every declaration's value is matched against the property's value definition from the engine's specification-derived property table (CSS Values 4 syntax: keywords, `<length>`, `<percentage>`, `<number>`, `<integer>`, `<angle>`, `<time>`, `<color>`, `<image>`, `<string>`, `<url>`, juxtaposition, `|`, `||`, `&&`, brackets, `?`, `*`, `+`, `#`, `{A,B}`, functions and references to other properties' values). A value that does not match is `OUI0102`, reported on the value, with the grammar the property takes and, for a misspelt keyword, the nearest one (`position: stickyy` → `did you mean 'sticky'?`); a malformed hex colour (`#xyz`) and an unknown unit (`10pxx`) are named too. A range in the grammar (`<length [0,∞]>`, `<integer [1,∞]>`) rejects a literal outside it.
+
+What is not decided at build time passes: values with `var()`, `env()`, `attr()`, `if()`, `toggle()` or another substitution function anywhere in them, values bound with `{expr}`, and the arguments of math functions (`calc()`, `min()`, `max()`, `clamp()`, …: their type is only known once evaluated, so a math function matches any numeric type) and of colour functions (`rgb()`, `oklch()`, `color-mix()`: the name tells a colour from anything else; the components are not checked). A type the property table names but the matcher has no definition for matches one component value without being checked, so a gap in the matcher can never reject a valid declaration. The checker has the same scope as the engine's own value check, and a value the engine accepts leniently (a few rarely used shorthands it has no check for) is rejected here when the specification says so.
+
+`tools/css-table` regenerates the grammar data (`CssGrammar.g.cs`) and runs the checker against the engine over a corpus: `css-table --diff <css files or folders>` asks the engine's own `CSS.supports` condition and the checker about every declaration found, plus probe values for every property, and fails on any declaration the engine accepts and the checker rejects (the last run: 53,380 declarations from the kit, samples and the renderer's test pages plus probe values for every property, 99.5 % the same answer; the 16 it rejects are cases where the engine is lenient and the specification is not, such as `column-span: 0` and `container: none none`). Differences from Chrome are noted, not guessed: the engine's table follows the specification, and a value Chrome accepts that the specification does not (vendor-prefixed keywords) is accepted here only where the engine accepts it (`display: -webkit-box`, `cursor: hand`).
+
+## Rules, nesting and at-rules
+
+Selectors: type, class, id, attribute, combinators, `:global(...)` and the pseudo-classes and pseudo-elements below.
+
+- **Nesting** (CSS Nesting 1): a style rule may hold declarations, nested style rules (with `&`, or relative like `> .b` and `.b`), and nested `@media`, `@supports`, `@container` and `@layer` rules. The compiler flattens nesting and scopes each resolved selector, so the scope attribute lands on the element the nested rule styles, never on its parents: `.card { .title { &:hover { … } } }` becomes `.card .title[scope]:hover`. `&` is the parent as written where it starts a selector (`&:hover`, `&.on`) and `:is(parent)` elsewhere (`.x &`, `.z > &`) and whenever the parent is a selector list. A declaration after a nested rule becomes its own rule after it, which is the order the specification gives it. A rule nested under a pseudo-element has to start from `&`; `&` with no parent rule is `OUI0103`.
+- **`@container`** (CSS Conditional 5): `@container [name] (condition)`, with `width`, `height`, `inline-size`, `block-size`, `aspect-ratio` and `orientation` (plain, `min-`/`max-`, and range syntax such as `(400px <= width < 800px)`), `and`/`or`/`not`, nested parentheses, and `style(--custom: value)`. Declare the container with `container-type` (`normal`, `size`, `inline-size`) and `container-name`, or the `container` shorthand. A mistake in the query is `OUI0105`; `scroll-state()` is refused because the renderer never answers it. `cq*` units are lengths.
+- **`@media`, `@supports`, `@layer`** (blocks and the `@layer a, b;` statement), **`@keyframes`**, **`@font-face`** (descriptors checked), **`@property`** and **`@counter-style`** (descriptors checked, `OUI0106`).
+- **Refused with a reason (`OUI0103`):** `@scope` (the engine parses it and never applies it), `@starting-style` (the renderer does not start transitions from it), `@import`, `@namespace`, `@page`, `@position-try`, `@view-transition`, and any at-rule nested in a style rule other than the four above.
 
 ## Pseudo-classes and pseudo-elements
 
@@ -36,12 +46,14 @@ Each rule's subject pseudo-element limits its declarations to what CSS Pseudo-El
 
 ## The table
 
-`src/OneUI.Generators/Css/CssSupport.g.cs` is generated:
+`src/OneUI.Generators/Css/CssSupport.g.cs` and `CssGrammar.g.cs` are generated:
 
 ```
 dotnet build tools/css-table
-dotnet <artifacts>/bin/css-table/debug/css-table.dll src/OneUI.Generators/Css/CssSupport.g.cs
+dotnet <artifacts>/bin/css-table/debug/css-table.dll src/OneUI.Generators/Css/CssSupport.g.cs docs/css-properties.md
 ```
+
+It writes `CssSupport.g.cs` and, beside it, `CssGrammar.g.cs`, and rewrites `docs/css-properties.md`.
 
 The tool references the pinned `RecursiveAI.OneRender` and `RecursiveAI.OneHtml` packages (versions in `Directory.Packages.props`). It reads
 the property list onerender computes (an internal table, read by reflection), its shorthand expander's names, the shorthands OneHtml has a
