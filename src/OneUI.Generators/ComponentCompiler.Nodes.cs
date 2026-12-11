@@ -347,7 +347,8 @@ internal sealed partial class ComponentCompiler
     {
         string prop = a.Local.ToLowerInvariant();
         var issues = new List<CssIssue>();
-        CssSupport.CheckDeclaration(prop, a.HasExpr ? "x" : a.Literal, a.NameStart + a.Colon + 1, a.ValueStart, issues);
+        // A bound value is only known at run time: var() stands in for it, which passes the empty and keyword checks that would reject any fixed word.
+        CssSupport.CheckDeclaration(prop, a.HasExpr ? "var(--bound)" : a.Literal, a.NameStart + a.Colon + 1, a.ValueStart, issues);
         foreach (CssIssue ci in issues)
         {
             Report(ci.Descriptor, ci.Start, ci.End, ci.Args);

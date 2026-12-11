@@ -81,6 +81,24 @@ public class MarkupGapTests
     }
 
     [Fact]
+    public void AppRegionIsAcceptedInScopedStylesInlineStylesAndStyleDirectives()
+    {
+        // A title bar and the buttons cut out of it, written the way a component would: scoped rules, a pseudo-class rule, an inline style and a binding.
+        Good("<div class=\"bar\" style=\"app-region: drag\"><button class=\"b\" style:app-region='{On ? \"no-drag\" : \"drag\"}'>x</button>" +
+            "<button style:-webkit-app-region=\"no-drag\">y</button></div>",
+            ".bar { app-region: drag; } .bar .b { app-region: no-drag; } .bar > button:hover { app-region: no-drag; }");
+    }
+
+    [Fact]
+    public void AnInvalidInlineAppRegionIsAValueError()
+    {
+        Gen.Result r = Gen.Run(Body, "<div style=\"app-region: sideways\">x</div>");
+        Assert.Contains(r.Diagnostics, d => d.Id == "OUI0102");
+        Gen.Result u = Gen.Run(Body, "<div style=\"app-regions: drag\">x</div>");
+        Assert.Contains(u.Diagnostics, d => d.Id == "OUI0101");
+    }
+
+    [Fact]
     public void AppRegionChecksItsKeywords()
     {
         Gen.Result r = Gen.Run(Body, "<p class=\"a\">x</p>", ".a { app-region: sideways; }");
