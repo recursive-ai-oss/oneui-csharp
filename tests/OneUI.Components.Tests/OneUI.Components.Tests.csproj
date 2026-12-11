@@ -12,6 +12,8 @@
     <ProjectReference Include="../../src/OneUI.Generators/OneUI.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../samples/Todo/Todo.csproj" />
     <ProjectReference Include="../OneUI.TestLibrary/OneUI.TestLibrary.csproj" />
+    <!-- The README component lives in the global namespace like the document shows it; the alias keeps it from shadowing the Counter sample. -->
+    <ProjectReference Include="../OneUI.ReadmeExample/OneUI.ReadmeExample.csproj" Aliases="readme" />
   </ItemGroup>
 
   <Import Project="../../src/OneUI/build/RecursiveAI.OneUI.targets" />

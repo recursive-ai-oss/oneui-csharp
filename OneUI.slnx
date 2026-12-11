@@ -12,6 +12,7 @@
     <Project Path="tests/OneUI.Components.Tests/OneUI.Components.Tests.csproj" />
     <Project Path="tests/OneUI.Generators.Tests/OneUI.Generators.Tests.csproj" />
     <Project Path="tests/OneUI.TestLibrary/OneUI.TestLibrary.csproj" />
+    <Project Path="tests/OneUI.ReadmeExample/OneUI.ReadmeExample.csproj" />
     <Project Path="tests/OneUI.AotSmoke/OneUI.AotSmoke.csproj" />
   </Folder>
 </Solution>
