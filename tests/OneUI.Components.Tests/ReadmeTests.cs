@@ -1,3 +1,4 @@
+extern alias readme;
 using System.Runtime.CompilerServices;
 using OneUI.Components.Tests.Samples;
 
@@ -26,9 +27,54 @@ public class ReadmeTests
     public void TheExamplesAreTheSampleCode(string file)
     {
         string doc = Read(file);
-        Assert.Contains(Read("tests", "OneUI.Components.Tests", "Samples", "Counter.html").Trim(), doc, StringComparison.Ordinal);
-        Assert.Contains(Read("tests", "OneUI.Components.Tests", "Samples", "Counter.cs").Replace("namespace OneUI.Components.Tests.Samples;\n\n", "").Trim(), doc, StringComparison.Ordinal);
-        Assert.Contains(Between("BuilderExample.cs", "// snippet:begin", "// snippet:end"), doc, StringComparison.Ordinal);
+        foreach (string part in new[] { "Counter.html", "Counter.css", "Counter.cs" })
+            Assert.Contains(Read("tests", "OneUI.ReadmeExample", part).Trim(), doc, StringComparison.Ordinal);
+        Assert.Contains(HeadlessSnippet, doc, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheBuilderExampleIsInTheBuilderPage() =>
+        Assert.Contains(Between("BuilderExample.cs", "// snippet:begin", "// snippet:end"), Read("docs", "builder.md"), StringComparison.Ordinal);
+
+    // The test snippet both documents show, run for real in TheDocumentedCounterBehavesAsDescribed.
+    private const string HeadlessSnippet = """
+        using OneUI.Components;
+        using OneUI.Components.Reference;
+
+        var dom = new ReferenceDocument();
+        var ctx = new UiContext(dom);
+        dom.Context = ctx;
+        ctx.Mount(new Counter());
+
+        dom.Click("button");
+        dom.Click("button");
+        Console.WriteLine(dom.Text("button")); // Clicked 2 times
+        """;
+
+    [Fact]
+    public void TheDocumentedCounterBehavesAsDescribed()
+    {
+        var dom = new OneUI.Components.Reference.ReferenceDocument();
+        var ctx = new UiContext(dom);
+        dom.Context = ctx;
+        ctx.Mount(new readme::Counter());
+        dom.Click("button");
+        dom.Click("button");
+        Assert.Equal("Clicked 2 times", dom.Text("button")); // the snippet's claim
+
+        var h = new Harness();
+        h.Mount(new readme::Counter());
+        Assert.Equal("Clicked 0 times", h.Dom.Text("button"));
+        Assert.Equal("Keep going", h.Dom.Text("p"));
+        Assert.DoesNotContain("warn", h.Dom.Require("p").GetAttribute("class") ?? "");
+        for (int i = 0; i < 9; i++) h.Dom.Click("button");
+        Assert.Equal("Clicked 9 times", h.Dom.Text("button"));
+        Assert.Equal("Keep going", h.Dom.Text("p"));
+        Assert.Null(h.Dom.Query("p.warn"));
+        h.Dom.Click("button");
+        Assert.Equal("Clicked 10 times", h.Dom.Text("button"));
+        Assert.Equal("That's a lot", h.Dom.Text("p"));
+        Assert.NotNull(h.Dom.Query("p.warn"));
     }
 
     [Fact]
