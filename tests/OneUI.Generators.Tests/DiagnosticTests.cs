@@ -105,6 +105,36 @@ public class DiagnosticTests
     [Fact]
     public void Oui0011UnknownAttribute() => ExpectTemplate("OUI0011", "<div foo=\"1\"></div>", "foo=");
 
+    [Theory]
+    [InlineData("<input type=\"file\" webkitdirectory />")]
+    [InlineData("<input type=\"file\" capture=\"environment\" accept=\"image/*\" />")]
+    [InlineData("<input type=\"color\" colorspace=\"display-p3\" alpha />")]
+    [InlineData("<input type=\"text\" enterkeyhint=\"send\" autocapitalize=\"words\" autocorrect=\"off\" />")]
+    [InlineData("<button popovertarget=\"p\" popovertargetaction=\"toggle\">x</button><div id=\"p\" popover>y</div>")]
+    [InlineData("<button commandfor=\"d\" command=\"show-modal\">x</button><dialog id=\"d\" closedby=\"any\">y</dialog>")]
+    [InlineData("<input type=\"button\" commandfor=\"d\" command=\"close\" />")]
+    [InlineData("<img src=\"a.png\" alt=\"\" fetchpriority=\"high\" />")]
+    [InlineData("<div inert itemscope itemtype=\"https://schema.org/Thing\" itemprop=\"x\" writingsuggestions=\"false\">y</div>")]
+    [InlineData("<video src=\"a.mp4\" controlslist=\"nodownload\" disablepictureinpicture disableremoteplayback></video>")]
+    [InlineData("<a href=\"x\" ping=\"y\" referrerpolicy=\"no-referrer\">x</a><area href=\"x\" ping=\"y\" referrerpolicy=\"origin\" />")]
+    [InlineData("<div on:animationend=\"Hit\" on:transitionend=\"Hit\" on:suspend=\"Hit\"></div>")]
+    public void ValidHtmlAttributesBuild(string html)
+    {
+        const string cs = "public partial class Comp { void Hit(OneUI.Components.DomEvent e) { } }";
+        Gen.Result r = Gen.Run(cs, html);
+        Assert.Empty(r.Diagnostics);
+        Assert.Empty(r.CompileErrors);
+    }
+
+    [Theory]
+    [InlineData("<div webkitdirectory></div>", "webkitdirectory")]
+    [InlineData("<a capture=\"user\">x</a>", "capture")]
+    [InlineData("<div fetchpriority=\"high\"></div>", "fetchpriority")]
+    [InlineData("<div commandfor=\"d\"></div>", "commandfor")]
+    [InlineData("<span closedby=\"any\"></span>", "closedby")]
+    [InlineData("<input webkitdirctory />", "webkitdirctory")]
+    public void MisplacedHtmlAttributesAreStillErrors(string html, string at) => ExpectTemplate("OUI0011", html, at);
+
     [Fact]
     public void Oui0012UnknownDirective() => ExpectTemplate("OUI0012", "<div foo:bar=\"1\"></div>", "foo:bar");
 
