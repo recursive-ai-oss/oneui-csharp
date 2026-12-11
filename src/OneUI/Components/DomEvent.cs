@@ -264,6 +264,8 @@ public static class DomEvents
         "submit" or "reset" or "scroll" or "load" or "error" or "toggle" or "select" or "selectstart" or "selectionchange" => typeof(DomEvent),
         "cancel" or "close" or "beforetoggle" or "slotchange" or "cuechange" or "formdata" or "invalid" or "contextlost" or "contextrestored" or "scrollend" or "beforematch"
             or "enterpictureinpicture" or "leavepictureinpicture" => typeof(DomEvent),
+        "suspend" or "command" or "animationstart" or "animationend" or "animationiteration" or "animationcancel" or "transitionrun" or "transitionstart"
+            or "transitionend" or "transitioncancel" => typeof(DomEvent),
         "resize" => typeof(ResizeEvent),
         "visibilitychange" => typeof(VisibilityChangeEvent),
         "beforeprint" or "afterprint" or "online" or "offline" or "languagechange" or "pageshow" or "pagehide" or "fullscreenchange" or "fullscreenerror" => typeof(DomEvent),
