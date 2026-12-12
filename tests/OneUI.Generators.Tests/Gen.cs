@@ -20,18 +20,18 @@ internal static class Gen
     public sealed record Result(ImmutableArray<Diagnostic> Diagnostics, string Source, ImmutableArray<Diagnostic> CompileErrors);
 
     /// <summary>Supplies the OneUIHotReload build property the way MSBuild does.</summary>
-    private sealed class Options(bool hot) : AnalyzerConfigOptionsProvider
+    private sealed class Options(bool hot, bool strict) : AnalyzerConfigOptionsProvider
     {
-        private sealed class Values(bool hot) : AnalyzerConfigOptions
+        private sealed class Values(bool hot, bool strict) : AnalyzerConfigOptions
         {
             public override bool TryGetValue(string key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? value)
             {
-                value = key == "build_property.OneUIHotReload" ? (hot ? "true" : "false") : null;
+                value = key == "build_property.OneUIHotReload" ? (hot ? "true" : "false") : key == "build_property.OneUIStrictTemplates" ? (strict ? "true" : "false") : null;
                 return value is not null;
             }
         }
 
-        public override AnalyzerConfigOptions GlobalOptions { get; } = new Values(hot);
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new Values(hot, strict);
 
         public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
 
@@ -78,9 +78,9 @@ internal static class Gen
     }
 
     /// <summary>One component <c>Name</c>: <paramref name="cs"/> is the class body, <paramref name="html"/> its template.</summary>
-    public static Result Run(string cs, string html, string? css = null, string name = "Comp", string extraCs = "", MetadataReference[]? references = null, bool hot = false, params (string Name, string Html)[] more)
+    public static Result Run(string cs, string html, string? css = null, string name = "Comp", string extraCs = "", MetadataReference[]? references = null, bool hot = false, bool strict = false, string? fullSource = null, params (string Name, string Html)[] more)
     {
-        string source = "using OneUI.Components;\nnamespace App;\n" + cs + "\n" + extraCs;
+        string source = fullSource ?? "using OneUI.Components;\nnamespace App;\n" + cs + "\n" + extraCs;
         var trees = new[] { CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), "/proj/" + name + ".cs") };
         var comp = CSharpCompilation.Create("t", trees, references is null ? Refs : [.. Refs, .. references], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         var texts = new List<AdditionalText> { new Text("/proj/" + name + ".html", html) };
@@ -95,7 +95,7 @@ internal static class Gen
         }
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create([new MarkupGenerator().AsSourceGenerator()], additionalTexts: texts,
-            parseOptions: new CSharpParseOptions(LanguageVersion.Latest), optionsProvider: new Options(hot));
+            parseOptions: new CSharpParseOptions(LanguageVersion.Latest), optionsProvider: new Options(hot, strict));
         driver = driver.RunGeneratorsAndUpdateCompilation(comp, out Compilation output, out ImmutableArray<Diagnostic> diags);
         string generated = string.Join("\n", driver.GetRunResult().GeneratedTrees.Select(t => t.GetText().ToString()));
         ImmutableArray<Diagnostic> errors = output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToImmutableArray();

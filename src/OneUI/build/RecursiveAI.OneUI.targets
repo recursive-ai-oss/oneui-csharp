@@ -1,9 +1,15 @@
 <Project>
 
-  <!-- Every .html file and its .css neighbour in the project is a component template for the markup compiler (the class with the same
-       name pairs with it). Set OneUIMarkupGlob to false to choose the files yourself with <AdditionalFiles>. -->
+  <!-- Every .html file and its .css neighbour in the project goes to the markup compiler, which uses the .html files that pair with a class
+       of the same name as component templates. Set OneUIMarkupGlob to false to choose the files yourself with <AdditionalFiles>. -->
   <ItemGroup Condition="'$(OneUIMarkupGlob)' != 'false'">
     <AdditionalFiles Include="**/*.html;**/*.css" Exclude="$(BaseOutputPath)/**;$(BaseIntermediateOutputPath)/**;bin/**;obj/**;wwwroot/**" />
+  </ItemGroup>
+
+  <!-- An .html file is a template when a class of the same name exists in the project; any other .html file is left alone. Set
+       OneUIStrictTemplates to true to report those files (OUI0001), which catches a misspelled template name. -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="OneUIStrictTemplates" />
   </ItemGroup>
 
   <!-- Development builds carry what a running app needs to re-apply an edited template in place (a table of each template's

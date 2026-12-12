@@ -4,7 +4,7 @@ The markup compiler reports every problem with a stable id, at the line and colu
 
 | Id | Meaning | Fix |
 |---|---|---|
-| <a id="oui0001"></a>OUI0001 | A template has no class with its file name. | Declare `public partial class Name` for `Name.html`. |
+| <a id="oui0001"></a>OUI0001 | A template has no class with its file name (reported only with `OneUIStrictTemplates` set to `true`; otherwise an unpaired `.html` file is not a template). | Declare `public partial class Name` for `Name.html`. |
 | <a id="oui0002"></a>OUI0002 | Several classes match the template's name. | Put the template in the same folder as the class you mean. |
 | <a id="oui0003"></a>OUI0003 | The class cannot be a markup component: not `partial`, generic, nested, static, or it derives from something other than `Component`. | Make it a top-level, non-generic `partial class` and drop the base. |
 | <a id="oui0004"></a>OUI0004 | The template is not well formed: unclosed or mismatched tag, unterminated `{`, bad attribute. | Close the tag or brace; write `{{` for a literal brace. |
