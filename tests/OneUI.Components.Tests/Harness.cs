@@ -51,4 +51,8 @@ internal sealed class Harness
     };
 
     public static int Count(ChangeSet set, ChangeKind kind) => set.Changes.Count(c => c.Kind == kind);
+
+    /// <summary>Counts the changes of a kind whose element name or attribute name is <paramref name="name"/>; for <see cref="ChangeKind.SetText"/> any text change.</summary>
+    public static int Count(ChangeSet set, ChangeKind kind, string name) =>
+        set.Changes.Count(c => c.Kind == kind && (kind == ChangeKind.SetText || c.Name == name));
 }

@@ -24,8 +24,12 @@ public sealed class Row<T> : IRowIndex
     {
         Scope = scope;
         Item = item;
-        Index = index;
+        Pos = index;
     }
+
+    internal int Pos;
+    internal bool UsesIndex;
+    internal bool Queued;
 
     /// <summary>The scope that owns the row's nodes and bindings.</summary>
     public Scope Scope { get; }
@@ -34,7 +38,17 @@ public sealed class Row<T> : IRowIndex
     public T Item { get; internal set; }
 
     /// <summary>The row's current position in the list.</summary>
-    public int Index { get; internal set; }
+    public int Index
+    {
+        get
+        {
+            // A list update re-runs a row's bindings for a shifted position only when something has read it.
+            UsesIndex = true;
+            return Pos;
+        }
+
+        internal set => Pos = value;
+    }
 }
 
 /// <summary>
@@ -63,6 +77,8 @@ public sealed partial class Scope
     private readonly List<Entry> _entries = [];
     private readonly List<(int Node, string Type, Action<DomEvent> Handler)> _listeners = [];
     private readonly Scope? _parent;
+    private ulong _subDeps;
+    private ulong _belowDeps;
     private bool _disposed;
     private bool _top;
 
@@ -596,8 +612,11 @@ public sealed partial class Scope
     }
 
     /// <summary>
-    /// Builds a keyed list. When the sequence changes, rows whose key disappeared are removed, rows with a new key are created, and
-    /// rows that stay keep their nodes: only rows outside the longest run that is already in order are moved.
+    /// Builds a keyed list. When the sequence changes, only what differs is touched: rows are matched from both ends first, so an
+    /// append, a prepend, an insert or a removal in the middle creates, removes or moves only the rows involved and emits no change
+    /// for the others. A stretch that was reordered is matched by key and only rows outside its longest run that is already in order
+    /// are moved. A change costs a key comparison per row plus work proportional to the rows that changed; no binding of an unchanged
+    /// row runs. A row's bindings that read <see cref="Row{T}.Index"/> run again when its position shifts.
     /// </summary>
     /// <typeparam name="T">The item type.</typeparam>
     /// <typeparam name="TKey">The key type; keys must be unique within the list.</typeparam>
@@ -614,69 +633,167 @@ public sealed partial class Scope
         Scope list = AddChild(parent, before, Owner);
         var rows = new List<Row<T>>();
         var keys = new List<TKey>();
+        var byKey = new Dictionary<TKey, Row<T>>();
+        var keyEq = EqualityComparer<TKey>.Default;
+        var itemEq = EqualityComparer<T>.Default;
+        List<Row<T>>? pending = null;
         list.Subscribe(deps, Update, runNow: true);
+
+        void Queue(Row<T> row)
+        {
+            if (!row.Queued)
+            {
+                row.Queued = true;
+                (pending ??= []).Add(row);
+            }
+        }
 
         void Update()
         {
-            var next = new List<T>(items());
+            IEnumerable<T> source = items();
+            IList<T> next = source as IList<T> ?? new List<T>(source);
             int n = next.Count;
-            var nextKeys = new TKey[n];
-            var wanted = new Dictionary<TKey, int>(n);
-            for (int i = 0; i < n; i++)
+            int m = rows.Count;
+
+            // Rows that keep their place at the start and at the end.
+            int s = 0;
+            int lim = Math.Min(m, n);
+            while (s < lim && keyEq.Equals(key(next[s]), keys[s]))
             {
-                nextKeys[i] = key(next[i]);
-                if (!wanted.TryAdd(nextKeys[i], i))
+                if (!itemEq.Equals(rows[s].Item, next[s]))
                 {
-                    throw new InvalidOperationException($"Duplicate key '{nextKeys[i]}' in a keyed list; keys must be unique.");
+                    rows[s].Item = next[s];
+                    Queue(rows[s]);
+                }
+
+                s++;
+            }
+
+            int e1 = m;
+            int e2 = n;
+            while (e1 > s && e2 > s && keyEq.Equals(key(next[e2 - 1]), keys[e1 - 1]))
+            {
+                Row<T> kept = rows[e1 - 1];
+                if (!itemEq.Equals(kept.Item, next[e2 - 1]))
+                {
+                    kept.Item = next[e2 - 1];
+                    Queue(kept);
+                }
+
+                e1--;
+                e2--;
+            }
+
+            int oldCount = e1 - s;
+            int newCount = e2 - s;
+            if (oldCount > 0 || newCount > 0)
+            {
+                Splice(s, e1, e2, next);
+            }
+
+            // Positions: only rows after the first change can have moved. Bindings run only for rows that read the index.
+            int end = n == m ? e2 : n;
+            for (int i = s; i < end; i++)
+            {
+                Row<T> r = rows[i];
+                if (r.Pos != i)
+                {
+                    r.Pos = i;
+                    if (r.UsesIndex)
+                    {
+                        Queue(r);
+                    }
                 }
             }
 
-            // Drop rows whose key is gone.
-            var keptRows = new List<Row<T>>(rows.Count);
-            var keptKeys = new List<TKey>(rows.Count);
-            for (int i = 0; i < rows.Count; i++)
+            if (pending is not null)
             {
-                if (wanted.ContainsKey(keys[i]))
+                List<Row<T>> run = pending;
+                pending = null;
+                foreach (Row<T> r in run)
                 {
-                    keptRows.Add(rows[i]);
-                    keptKeys.Add(keys[i]);
+                    r.Queued = false;
+                    r.Scope.Run(Owner, ItemDeps);
+                }
+            }
+        }
+
+        // Replaces the old rows [s, e1) by the new items [s, e2), creating, removing and moving only what differs.
+        void Splice(int s, int e1, int e2, IList<T> next)
+        {
+            int oldCount = e1 - s;
+            int newCount = e2 - s;
+            var newKeys = new TKey[newCount];
+            var wanted = new Dictionary<TKey, int>(newCount);
+            for (int j = 0; j < newCount; j++)
+            {
+                newKeys[j] = key(next[s + j]);
+                if (!wanted.TryAdd(newKeys[j], j))
+                {
+                    throw new InvalidOperationException($"Duplicate key '{newKeys[j]}' in a keyed list; keys must be unique.");
+                }
+            }
+
+            // Where each new row's old row sits within the old stretch; -1 marks a new row. A key found outside the stretch is a duplicate.
+            var seq = new int[newCount];
+            var keepOld = oldCount == 0 ? null : new bool[oldCount];
+            int reused = 0;
+            for (int j = 0; j < newCount; j++)
+            {
+                if (byKey.TryGetValue(newKeys[j], out Row<T>? old))
+                {
+                    int p = old.Pos - s;
+                    if (p < 0 || p >= oldCount)
+                    {
+                        throw new InvalidOperationException($"Duplicate key '{newKeys[j]}' in a keyed list; keys must be unique.");
+                    }
+
+                    seq[j] = p;
+                    keepOld![p] = true;
+                    reused++;
                 }
                 else
                 {
-                    rows[i].Scope.Dispose(true, detach: false);
+                    seq[j] = -1;
                 }
             }
 
-            list.PruneDisposed();
-
-            // Positions of the kept rows in the old order, listed in the new order; -1 marks a new row.
-            var oldPos = new Dictionary<TKey, int>(keptRows.Count);
-            for (int i = 0; i < keptKeys.Count; i++)
-            {
-                oldPos[keptKeys[i]] = i;
-            }
-
-            var seq = new int[n];
-            for (int j = 0; j < n; j++)
-            {
-                seq[j] = oldPos.TryGetValue(nextKeys[j], out int p) ? p : -1;
-            }
-
-            bool[] stays = LongestIncreasing(seq);
-            var newRows = new Row<T>[n];
+            // Where the stretch ends in the document: the first node of the row after it.
             int anchor = before;
+            for (int i = e1; i < rows.Count; i++)
+            {
+                int first = rows[i].Scope.FirstNode();
+                if (first != 0)
+                {
+                    anchor = first;
+                    break;
+                }
+            }
+
+            for (int p = 0; p < oldCount; p++)
+            {
+                if (!keepOld![p])
+                {
+                    Row<T> gone = rows[s + p];
+                    byKey.Remove(keys[s + p]);
+                    gone.Scope.Dispose(true, detach: false);
+                }
+            }
+
+            bool[]? stays = reused > 1 ? LongestIncreasing(seq) : null;
+            var placed = new Row<T>[newCount];
             var nodes = new List<int>();
 
-            // A development-build rebuild matches new nodes to old ones in document order, so a list that is all new is built first to last.
-            bool forward = keptRows.Count == 0 && Context.IsReusingNodes;
-            for (int step = 0; step < n; step++)
+            // A development-build rebuild matches new nodes to old ones in document order, so a stretch that is all new is built first to last.
+            bool forward = reused == 0 && Context.IsReusingNodes;
+            for (int step = 0; step < newCount; step++)
             {
-                int j = forward ? step : n - 1 - step;
+                int j = forward ? step : newCount - 1 - step;
                 Row<T> row;
                 if (seq[j] >= 0)
                 {
-                    row = keptRows[seq[j]];
-                    if (!stays[j])
+                    row = rows[s + seq[j]];
+                    if (stays is not null && !stays[j])
                     {
                         nodes.Clear();
                         row.Scope.CollectNodes(nodes);
@@ -685,48 +802,69 @@ public sealed partial class Scope
                             Context.Move(parent, node, anchor);
                         }
                     }
+
+                    if (!itemEq.Equals(row.Item, next[s + j]))
+                    {
+                        row.Item = next[s + j];
+                        Queue(row);
+                    }
                 }
                 else
                 {
-                    Scope rs = list.AddChild(parent, 0, Owner, manualEntry: true);
-                    row = new Row<T>(rs, next[j], j);
+                    Scope rs = list.NewRowScope(parent);
+                    row = new Row<T>(rs, next[s + j], s + j);
+                    byKey[newKeys[j]] = row;
                     build(row, parent, anchor);
                 }
 
-                newRows[j] = row;
-                int first = row.Scope.FirstNode();
-                if (first != 0 && !forward)
+                placed[j] = row;
+                int firstNode = row.Scope.FirstNode();
+                if (firstNode != 0 && !forward)
                 {
-                    anchor = first;
+                    anchor = firstNode;
                 }
             }
 
-            // Retained rows whose item or position changed re-run the bindings that read them.
-            for (int j = 0; j < n; j++)
+            var placedKeys = newKeys;
+            var placedScopes = new Scope[newCount];
+            var placedEntries = new Entry[newCount];
+            for (int j = 0; j < newCount; j++)
             {
-                Row<T> row = newRows[j];
-                if (seq[j] >= 0)
-                {
-                    bool same = row.Index == j && EqualityComparer<T>.Default.Equals(row.Item, next[j]);
-                    if (!same)
-                    {
-                        row.Item = next[j];
-                        row.Index = j;
-                        row.Scope.Run(Owner, ItemDeps);
-                    }
-                }
+                placedScopes[j] = placed[j].Scope;
+                placedEntries[j] = new Entry(0, placed[j].Scope);
             }
 
-            rows.Clear();
-            rows.AddRange(newRows);
-            keys.Clear();
-            keys.AddRange(nextKeys);
-            list._entries.Clear();
-            foreach (Row<T> r in rows)
-            {
-                list._entries.Add(new Entry(0, r.Scope));
-            }
+            Replace(rows, s, oldCount, placed);
+            Replace(keys, s, oldCount, placedKeys);
+            Replace(list._children, s, oldCount, placedScopes);
+            Replace(list._entries, s, oldCount, placedEntries);
         }
+    }
+
+    // Swaps list[start, start + removed) for the replacement, moving the tail once.
+    private static void Replace<TItem>(List<TItem> list, int start, int removed, TItem[] replacement)
+    {
+        int common = Math.Min(removed, replacement.Length);
+        for (int i = 0; i < common; i++)
+        {
+            list[start + i] = replacement[i];
+        }
+
+        if (removed > common)
+        {
+            list.RemoveRange(start + common, removed - common);
+        }
+        else if (replacement.Length > common)
+        {
+            list.InsertRange(start + common, new ArraySegment<TItem>(replacement, common, replacement.Length - common));
+        }
+    }
+
+    // A scope for one list row: owned by this list scope, but kept in the list's order by the list itself.
+    private Scope NewRowScope(int parent)
+    {
+        var child = new Scope(Context, Owner, this, parent) { _top = parent == ParentNode };
+        return child;
     }
 
     internal void Subscribe(ulong deps, Action run, bool runNow = false)
@@ -739,6 +877,11 @@ public sealed partial class Scope
         if (deps != 0)
         {
             _subs.Add(new Subscription(deps, run));
+            _subDeps |= deps;
+            for (Scope? p = _parent; p is not null && (p._belowDeps & deps) != deps; p = p._parent)
+            {
+                p._belowDeps |= deps;
+            }
         }
     }
 
@@ -749,7 +892,7 @@ public sealed partial class Scope
             return;
         }
 
-        if (ReferenceEquals(Owner, owner))
+        if (ReferenceEquals(Owner, owner) && (_subDeps & mask) != 0)
         {
             int n = _subs.Count;
             for (int i = 0; i < n && !_disposed; i++)
@@ -760,6 +903,12 @@ public sealed partial class Scope
                     s.Run();
                 }
             }
+        }
+
+        // Nothing below subscribed to these bits: skip the walk, so a list of rows that only read their item costs nothing here.
+        if ((_belowDeps & mask) == 0)
+        {
+            return;
         }
 
         for (int i = 0; i < _children.Count; i++)
@@ -834,12 +983,6 @@ public sealed partial class Scope
             _parent._children.Remove(this);
             _parent._entries.RemoveAll(e => ReferenceEquals(e.Child, this));
         }
-    }
-
-    private void PruneDisposed()
-    {
-        _children.RemoveAll(c => c._disposed);
-        _entries.RemoveAll(e => e.Child is { _disposed: true });
     }
 
     internal void CollectNodes(List<int> into)
