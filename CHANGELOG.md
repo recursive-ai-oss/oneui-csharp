@@ -14,6 +14,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- A keyed list (`<template each key>`) costs what changed: rows are matched from both ends, so an append, prepend, insert or removal creates or removes only the rows involved and touches no other row, and a reordered stretch is matched by key and moved with a longest-increasing-run plan. A list of 100,000 rows takes about 1.5 ms to append to (it was 27 ms). `Row.Index` bindings re-run only for rows whose position shifted, and a state change no longer walks rows whose bindings do not read that state.
+
 - The accepted CSS properties follow the engine previews OneRender 1.8.0-preview.35 and OneHtml 1.10.0-preview.12: the flow-relative longhands the engine resolves to their physical partners now build instead of failing `OUI0101` (`border-start-start-radius` and the other three corner radii, `border-{block,inline}-{start,end}-{width,style,color}`, `margin-`/`padding-`/`inset-`/`scroll-margin-`/`scroll-padding-{block,inline}-{start,end}`, `inline-size`, `block-size`, `min-`/`max-` forms, `contain-intrinsic-{block,inline}-size`, `overflow-{block,inline}`, `background-position-{block,inline}` and the four `corner-*-shape`). Flow-relative names whose physical partner the engine does not compute (`overscroll-behavior-block`, `border-*-clip` and similar) stay `OUI0101`. Value grammars follow the newer table (`column-rule-*` lists, SVG geometry numbers). `tools/css-table` reads the logical longhands from OneHtml's table.
 
 ### Added

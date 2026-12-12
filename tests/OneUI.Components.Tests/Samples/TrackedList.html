@@ -1,0 +1,10 @@
+<ul>
+  <template each="{Items}" item="t" key="{t.Id}">
+    <li data-id="{t.Id}">{t.Title}</li>
+  </template>
+</ul>
+<ol>
+  <template each="{Items}" item="t" index="i" key="{t.Id}">
+    <li>{i}</li>
+  </template>
+</ol>
