@@ -171,6 +171,47 @@ foreach (PropertyInfo p in PropertyTable.All)
     }
 }
 
+// Flow-relative (logical) longhands: onerender resolves each to its physical partner under the element's writing mode and direction
+// (CSS Logical Properties 1, CSS Cascade 5 section 6.4), so they are not in its computed-property list, yet they are drawn.
+// OneHtml's table marks them; the shorthands among them are already covered above through their grammar.
+// Only those whose physical partner (in every writing mode) is a property onerender computes are kept: a flow-relative name for a
+// property the engine does not draw would pass here and do nothing.
+Assembly htmlAsm = typeof(PropertyTable).Assembly;
+Type idsType = htmlAsm.GetType("RecursiveAI.OneHtml.Css.PropertyIds", throwOnError: true)!;
+Type mapType = htmlAsm.GetType("RecursiveAI.OneHtml.Css.LogicalMap", throwOnError: true)!;
+MethodInfo physicalOf = mapType.GetMethod("Physical", BindingFlags.Public | BindingFlags.Static)!;
+Array infos = (Array)idsType.GetField("Info", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+var logicalAdded = new List<string>();
+var logicalSkipped = new List<string>();
+for (int id = 0; id < infos.Length; id++)
+{
+    PropertyInfo p = (PropertyInfo)infos.GetValue(id)!;
+    if (!p.IsLogical || p.IsShorthand || p.LegacyAliasOf is not null || p.Name.StartsWith("-", StringComparison.Ordinal) || longhands.Contains(p.Name))
+    {
+        continue;
+    }
+
+    bool drawn = true;
+    for (int mode = 0; mode < 10; mode++)
+    {
+        int phys = (int)physicalOf.Invoke(null, [id, mode])!;
+        drawn &= phys >= 0 && longhands.Contains(((PropertyInfo)infos.GetValue(phys)!).Name);
+    }
+
+    if (drawn)
+    {
+        longhands.Add(p.Name);
+        logicalAdded.Add(p.Name);
+    }
+    else
+    {
+        logicalSkipped.Add(p.Name);
+    }
+}
+
+Console.WriteLine($"logical properties not drawn by the engine (still rejected): {string.Join(' ', logicalSkipped)}");
+Console.WriteLine($"logical properties added: {string.Join(' ', logicalAdded)}");
+
 // SVG shapes take their paint properties (fill, stroke and friends) from the page's cascade. The engine does not compute them for HTML
 // boxes, so they are not in Properties.Names; the SVG serializer lists the ones it carries from the cascade into the shape's style.
 // Those are valid in a stylesheet when OneHtml's property table knows them (it validates their values).
