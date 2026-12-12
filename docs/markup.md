@@ -9,9 +9,13 @@ Counter.cs     public partial class Counter { [State] public partial int Count {
 ```
 
 The package ships the markup compiler as an analyzer. Every `.html` file (and the `.css` next to it) in the project is passed to it
-(`RecursiveAI.OneUI.targets` adds them as `AdditionalFiles`; set `OneUIMarkupGlob` to `false` to list them yourself). The class must be
+(`RecursiveAI.OneUI.targets` adds them as `AdditionalFiles`; set `OneUIMarkupGlob` to `false` to list them yourself). An `.html` file is a
+template when a class of the same name exists; any other `.html` file (a data file, a document the app loads) is left alone. Set
+`OneUIStrictTemplates` to `true` in the project to report such files as `OUI0001`, which catches a misspelled template name. The class must be
 a top-level, non-generic `partial class`; the compiler adds `: OneUI.Components.Component`, the state implementations and the `Build`
-method. Every name in the template is checked at build time (see `diagnostics.md`).
+method. Every name in the template is checked at build time (see `diagnostics.md`). Names resolve as they would in code written in the
+class's own `.cs` file: its `using` directives (including `using static` and aliases, at file or namespace level), its namespace and the
+namespaces around it, and the project's global usings.
 
 ## State and parameters
 

@@ -27,8 +27,12 @@ public sealed class MarkupGenerator : IIncrementalGenerator
         // The OneUIHotReload MSBuild property (true in Debug builds) asks for the template table and element lines of a development build.
         IncrementalValueProvider<bool> hot = context.AnalyzerConfigOptionsProvider.Select((o, _) =>
             o.GlobalOptions.TryGetValue("build_property.OneUIHotReload", out string? v) && string.Equals(v, "true", StringComparison.OrdinalIgnoreCase));
-        IncrementalValueProvider<((Compilation Left, ImmutableArray<AdditionalText> Right) Left, bool Right)> all = context.CompilationProvider.Combine(files.Collect()).Combine(hot);
-        context.RegisterSourceOutput(all, (spc, pair) => Run(spc, pair.Left.Left, pair.Left.Right, pair.Right));
+        // OneUIStrictTemplates (MSBuild, default false): every .html file must pair with a class, so a misnamed template is OUI0001.
+        IncrementalValueProvider<bool> strict = context.AnalyzerConfigOptionsProvider.Select((o, _) =>
+            o.GlobalOptions.TryGetValue("build_property.OneUIStrictTemplates", out string? v) && string.Equals(v, "true", StringComparison.OrdinalIgnoreCase));
+        IncrementalValueProvider<(((Compilation Left, ImmutableArray<AdditionalText> Right) Left, bool Right) Left, bool Right)> all =
+            context.CompilationProvider.Combine(files.Collect()).Combine(hot).Combine(strict);
+        context.RegisterSourceOutput(all, (spc, pair) => Run(spc, pair.Left.Left.Left, pair.Left.Left.Right, pair.Left.Right, pair.Right));
     }
 
     private sealed class Template
@@ -50,7 +54,7 @@ public sealed class MarkupGenerator : IIncrementalGenerator
         public string? ForwardTag { get; set; }
     }
 
-    private static void Run(SourceProductionContext spc, Compilation compilation, ImmutableArray<AdditionalText> files, bool hot)
+    private static void Run(SourceProductionContext spc, Compilation compilation, ImmutableArray<AdditionalText> files, bool hot, bool strict)
     {
         var templates = new List<Template>();
         var css = new Dictionary<string, AdditionalText>(StringComparer.OrdinalIgnoreCase);
@@ -82,12 +86,21 @@ public sealed class MarkupGenerator : IIncrementalGenerator
             templates.Add(t);
         }
 
+        List<INamedTypeSymbol> classes = AllClasses(compilation.Assembly.GlobalNamespace).ToList();
+
+        // An .html file with no class of its name is not a template (a data file, a document the app loads); the project can ask for
+        // OUI0001 on it with OneUIStrictTemplates.
+        if (!strict)
+        {
+            var classNames = new HashSet<string>(classes.Select(c => c.Name), StringComparer.Ordinal);
+            templates.RemoveAll(t => !classNames.Contains(t.Name));
+        }
+
         if (templates.Count == 0)
         {
             return;
         }
 
-        List<INamedTypeSymbol> classes = AllClasses(compilation.Assembly.GlobalNamespace).ToList();
         var byTemplateName = templates.GroupBy(t => t.Name).ToDictionary(g => g.Key, g => g.First());
         var components = new Dictionary<string, ComponentRef>();
         foreach (INamedTypeSymbol c in classes)

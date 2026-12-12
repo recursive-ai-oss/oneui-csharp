@@ -67,7 +67,11 @@ public class DiagnosticTests
     }
 
     [Fact]
-    public void Oui0001TemplateWithoutClass() => ExpectCode("OUI0001", Body, name: "Nope");
+    public void Oui0001TemplateWithoutClass()
+    {
+        Gen.Result r = Gen.Run(Body, "<p>x</p>", name: "Nope", strict: true);
+        Assert.Contains(r.Diagnostics, x => x.Id == "OUI0001");
+    }
 
     [Fact]
     public void Oui0002AmbiguousClass() => ExpectCode("OUI0002", Body, extra: "namespace B { public partial class Comp { } }");

@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A template's expressions see the `using` directives of the component's own `.cs` file (plain, `using static` and aliases, at file or namespace level), its namespace and the namespaces around it, as code written in that file would. `<Chart Kind="{ChartKind.Line}" />` no longer needs a project-wide global using.
+- An `.html` file with no class of its name is not a template and no longer fails with `OUI0001`, so a plain HTML data file can sit in the project. Set `OneUIStrictTemplates` to `true` to get `OUI0001` for such files again (it catches a misspelled template name).
 - Template reload accepts `style:property="{expr}"` on a property whose value is only keywords or a colour, as the build does; it used to reject the edit with `OUI0102`.
 - Removing the focused element makes the document fire `blur` and `focusout` at it once the removal is applied. The handlers of a removed node used to be gone by then, so a component never saw them. `UiContext` now keeps a removed node's `blur` and `focusout` handlers until the backend calls the new `ReleaseRemovedListeners()` after it has delivered the events.
 - `style:property="{expr}"` on a property whose value is only keywords (`app-region`, `display`, `user-select` and the rest) no longer fails with `OUI0102`: a bound value is not checked at build time, only a fixed one is.
