@@ -44,6 +44,8 @@ Each rule's subject pseudo-element limits its declarations to what CSS Pseudo-El
 
 `app-region` and `-webkit-app-region` (`none`, `drag`, `no-drag`: the parts of a frameless window that move it; the component's stylesheet and inline styles reach the page as written, and the host reads the engine's computed value, so no `--app-region` custom property is needed), `touch-action`, `scroll-snap-type`, `scroll-snap-align`, `scroll-snap-stop`, `scroll-padding*`, `scroll-margin*`, `scroll-behavior` and `overscroll-behavior` are accepted: the pinned engine computes them. `resize` (`none`, `both`, `horizontal`, `vertical`, `block`, `inline`) is accepted too, as the pinned engine computes it. `:modal` and `:popover-open` are fed by the host from dialogs and popovers.
 
+Flow-relative longhands (`border-start-start-radius`, `border-inline-start-width`, `margin-inline-end`, `inline-size`, `inset-block-start`, `overflow-inline` and the rest of CSS Logical Properties 1) are accepted when the engine resolves them to a physical property it computes, so a component can mirror under `direction: rtl` or a vertical `writing-mode` without a second rule. The tool keeps a logical name only if its physical partner exists in every writing mode; `overscroll-behavior-block` and `overscroll-behavior-inline` are `OUI0101` because the engine has no per-axis overscroll property.
+
 ## The table
 
 `src/OneUI.Generators/Css/CssSupport.g.cs` and `CssGrammar.g.cs` are generated:

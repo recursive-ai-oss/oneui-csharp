@@ -13,8 +13,8 @@
   <ItemGroup>
     <!-- tools/css-table only: the engine packages whose property tables feed the generator. -->
     <!-- TODO(release): the engine previews come from the local feed; pin the released RecursiveAI.OneHtml and RecursiveAI.OneRender before release. -->
-    <PackageVersion Include="RecursiveAI.OneHtml" Version="1.10.0-preview.7" />
-    <PackageVersion Include="RecursiveAI.OneRender" Version="1.8.0-preview.25" />
+    <PackageVersion Include="RecursiveAI.OneHtml" Version="1.10.0-preview.12" />
+    <PackageVersion Include="RecursiveAI.OneRender" Version="1.8.0-preview.35" />
   </ItemGroup>
   <ItemGroup>
     <!-- Test projects only. -->
