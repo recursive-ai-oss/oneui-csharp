@@ -473,6 +473,9 @@ public class DiagnosticTests
     public void Oui0086CanvasSizeLiteral() => ExpectTemplate("OUI0086", "<p><canvas width=\"abc\"></canvas></p>", "width=\"abc\"");
 
     [Fact]
+    public void Oui0090IframeValue() => ExpectTemplate("OUI0090", "<iframe loading=\"later\"></iframe>", "loading=");
+
+    [Fact]
     public void EveryDiagnosticIdIsDocumentedAndTested()
     {
         string[] ids = typeof(Diag).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)

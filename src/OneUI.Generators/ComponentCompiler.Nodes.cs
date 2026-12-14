@@ -323,6 +323,12 @@ internal sealed partial class ComponentCompiler
             return;
         }
 
+        if (el.Tag == "iframe" && !_svgAttrs && !a.HasExpr && a.HasValue && HtmlSupport.IframeValueProblem(name, a.Literal) is { } iframeProblem)
+        {
+            Report(Diag.IframeValue, a.NameStart, a.End, name, a.Literal, iframeProblem);
+            return;
+        }
+
         if (name == "style")
         {
             if (a.HasExpr)

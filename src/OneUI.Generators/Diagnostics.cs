@@ -90,6 +90,9 @@ internal static class Diag
     public static readonly DiagnosticDescriptor CanvasSize = E("OUI0086", "Invalid canvas size",
         "'{0}=\"{1}\"' on '<canvas>' is not a non-negative integer; the bitmap size is a whole number of pixels (HTML Standard, canvas element), and anything else would silently become the default of {2}");
 
+    public static readonly DiagnosticDescriptor IframeValue = E("OUI0090", "Invalid iframe attribute value",
+        "'{0}=\"{1}\"' on '<iframe>' is not valid: {2}; a browser would ignore it and use the default");
+
     public static readonly DiagnosticDescriptor RefAttribute = E("OUI0070", "Invalid ref", "{0}");
 
     public static readonly DiagnosticDescriptor CssSyntax = E("OUI0100", "CSS syntax error", "{0}");

@@ -159,6 +159,20 @@ document simulates (`ActiveElement`, Tab, Enter and Space activation, label clic
 
 `ElementRef` drives the HTML dialog and Popover APIs: `ShowModal()`, `Show()`, `Close(returnValue)`, `ReturnValue`, `IsDialogOpen` on a `<dialog>`; `ShowPopover()`, `HidePopover()`, `TogglePopover(force)` and `IsPopoverOpen` on an element with `popover`; `RequestFullscreen()` and `ExitFullscreen()`. The events (`on:close`, `on:cancel`, `on:beforetoggle`, `on:toggle`, `on:fullscreenchange`) are declared in the template, and CSS can use `:modal` and `:popover-open`. A call the HTML Standard makes an error (a modal opened twice non-modally, a popover method on an element with no `popover`) throws `DomException`. See [change-sets.md](change-sets.md#version-6-dialogs-popovers-and-fullscreen).
 
+## Embedded documents
+
+`<iframe>` is allowed beside the rest of a template, with the attributes the HTML Standard gives it: `src`, `srcdoc`, `name`, `sandbox`, `allow`,
+`allowfullscreen`, `loading`, `referrerpolicy`, `width` and `height`, plus the global ones (`title`, `class`, `style`, ...). Every attribute can be
+bound with `{expr}`, and changing a bound `src` or `srcdoc` loads the new document. `ref="{Frame}"` works as on any element. A fixed value is checked at
+build time (`OUI0090`): `loading` is `eager` or `lazy`, `referrerpolicy` one of the Referrer Policy keywords, `sandbox` a list of sandbox keywords,
+`width` and `height` a whole number of pixels or a percentage. A bound value is not checked.
+
+In the browser the element is the real `<iframe>` and honours every attribute. The native renderer shows HTML documents from `src` (a `data:` URL,
+a file or app resource, or an address the app's document policy allows) and `srcdoc`, laid out and painted inside the frame with its own scrolling.
+It has no scripts, no other origin and no navigation inside the frame, so `sandbox`, `allow`, `allowfullscreen`, `loading`, `referrerpolicy` and
+`name` are accepted and have no effect there: the frame is always sandboxed in that sense, and loads when it is laid out. Code that relies on one of them
+for security must not assume the native renderer enforces a looser setting than the browser does; it never grants more.
+
 ## SVG
 
 `<svg>` and these elements inside it are created in the SVG namespace: `g`, `defs`, `symbol`, `use`, `path`, `circle`, `ellipse`, `rect`, `line`,
