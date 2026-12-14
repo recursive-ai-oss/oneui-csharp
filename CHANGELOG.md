@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-14
+
 ### Changed
 
 - The help link of each markup diagnostic points at the docs of the release that ships the compiler (`blob/v<version>/docs/...`), not at `main`.

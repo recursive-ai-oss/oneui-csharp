@@ -32,7 +32,7 @@
   <PropertyGroup Label="Package validation">
     <!-- Packing fails on an unintended breaking change against the last published version; bump the baseline after each release. -->
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>1.5.0</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>1.6.0</PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <PropertyGroup Label="Reproducible packages">
@@ -49,7 +49,7 @@
     <Copyright>Copyright (c) Recursive AI, LLC</Copyright>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <!-- The one place the package version lives. -->
-    <Version>1.6.0</Version>
+    <Version>1.6.1</Version>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/recursive-ai-oss/oneui-csharp</RepositoryUrl>
     <PackageProjectUrl>https://recursiveai.org/oneui/</PackageProjectUrl>
