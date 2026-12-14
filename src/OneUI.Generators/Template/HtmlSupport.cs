@@ -10,7 +10,7 @@ internal static class HtmlSupport
         "a abbr address area article aside audio b bdi bdo blockquote br button canvas caption cite code col colgroup data datalist dd del details dfn dialog div dl dt " +
         "em fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr i img input ins kbd label legend li main map mark menu meter nav ol optgroup option " +
         "output p picture pre progress q rp rt ruby s samp search section select slot small source span strong sub summary sup table tbody td template textarea tfoot th " +
-        "thead time tr track u ul var video wbr");
+        "thead time tr track u ul var video wbr iframe");
 
     private static readonly Dictionary<string, string> Unsupported = new Dictionary<string, string>
     {
@@ -23,7 +23,6 @@ internal static class HtmlSupport
         ["head"] = "a component is a fragment, not a document",
         ["body"] = "a component is a fragment, not a document",
         ["html"] = "a component is a fragment, not a document",
-        ["iframe"] = "embedded documents are not supported",
         ["object"] = "embedded content is not supported",
         ["embed"] = "embedded content is not supported",
         ["noscript"] = "there is no scripting to turn off",
@@ -51,6 +50,7 @@ internal static class HtmlSupport
         ["dialog"] = Set("open closedby"),
         ["fieldset"] = Set("disabled name form"),
         ["form"] = Set("action method enctype target novalidate autocomplete name accept-charset rel"),
+        ["iframe"] = Set("src srcdoc name sandbox allow allowfullscreen loading referrerpolicy width height"),
         ["img"] = Set("src alt width height loading decoding srcset sizes crossorigin referrerpolicy usemap ismap fetchpriority"),
         ["input"] = Set("type name value checked disabled readonly required placeholder min max step minlength maxlength size pattern multiple accept autocomplete list form formaction formmethod formtarget formenctype formnovalidate src alt width height dirname capture popovertarget popovertargetaction command commandfor webkitdirectory colorspace alpha"),
         ["label"] = Set("for form"),
@@ -74,7 +74,7 @@ internal static class HtmlSupport
 
     /// <summary>Boolean attributes: present or absent.</summary>
     public static readonly HashSet<string> BooleanAttributes = Set(
-        "disabled checked readonly required selected multiple hidden autofocus open reversed controls autoplay loop muted default novalidate formnovalidate ismap inert playsinline itemscope disableremoteplayback disablepictureinpicture webkitdirectory alpha");
+        "disabled checked readonly required selected multiple hidden autofocus open reversed controls autoplay loop muted default novalidate formnovalidate ismap inert playsinline itemscope disableremoteplayback disablepictureinpicture webkitdirectory alpha allowfullscreen");
 
     /// <summary>The DOM events markup may bind with <c>on:</c> and the payload class of each; must match <c>OneUI.Components.DomEvents</c>.</summary>
     public static readonly Dictionary<string, string> Events = BuildEvents();
@@ -166,6 +166,63 @@ internal static class HtmlSupport
         }
 
         return PerElement.TryGetValue(tag, out HashSet<string>? set) && set.Contains(name);
+    }
+
+    private static readonly HashSet<string> ReferrerPolicies = Set("no-referrer no-referrer-when-downgrade origin origin-when-cross-origin same-origin strict-origin strict-origin-when-cross-origin unsafe-url");
+
+    private static readonly char[] AsciiSpace = { ' ', '\t', '\n', '\r', '\f' };
+
+    private static readonly HashSet<string> SandboxTokens = Set(
+        "allow-downloads allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts " +
+        "allow-storage-access-by-user-activation allow-top-navigation allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols");
+
+    /// <summary>
+    /// Checks a fixed value of an <c>iframe</c> attribute against the HTML Standard (the iframe element, "Referrer policy attributes", "Lazy loading attributes",
+    /// "Dimension attributes"), so a typo is a build error rather than a silent default. Returns what is wrong, or null.
+    /// </summary>
+    public static string? IframeValueProblem(string name, string value)
+    {
+        switch (name)
+        {
+            case "loading":
+                return value.Equals("eager", StringComparison.OrdinalIgnoreCase) || value.Equals("lazy", StringComparison.OrdinalIgnoreCase) ? null : "it must be 'eager' or 'lazy'";
+            case "referrerpolicy":
+                return value.Length == 0 || ReferrerPolicies.Contains(value.ToLowerInvariant()) ? null : "it must be one of " + string.Join(", ", ReferrerPolicies);
+            case "sandbox":
+                foreach (string t in value.Split(AsciiSpace, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (!SandboxTokens.Contains(t.ToLowerInvariant()))
+                    {
+                        return "'" + t + "' is not a sandbox keyword; they are " + string.Join(", ", SandboxTokens);
+                    }
+                }
+
+                return null;
+            case "width":
+            case "height":
+                string v = value.Trim();
+                if (v.EndsWith("%", StringComparison.Ordinal))
+                {
+                    v = v.Substring(0, v.Length - 1);
+                }
+
+                if (v.Length == 0 || v.Length > 9)
+                {
+                    return "it must be a whole number of pixels or a percentage";
+                }
+
+                foreach (char ch in v)
+                {
+                    if (ch is < '0' or > '9')
+                    {
+                        return "it must be a whole number of pixels or a percentage";
+                    }
+                }
+
+                return null;
+            default:
+                return null;
+        }
     }
 
     public static bool SupportsValueBinding(string tag) => tag == "input" || tag == "textarea" || tag == "select";

@@ -7,7 +7,14 @@ internal static class Diag
 {
     private const string Category = "OneUI.Markup";
 
-    internal const string Docs = "https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/";
+    /// <summary>The docs folder of the release that ships this generator (tag <c>v&lt;version&gt;</c>), so a diagnostic never explains behavior of a later version. The version is the assembly's, set from the package version at build time.</summary>
+    internal static readonly string Docs = "https://github.com/recursive-ai-oss/oneui-csharp/blob/v" + ReleaseVersion() + "/docs/";
+
+    private static string ReleaseVersion()
+    {
+        System.Version v = typeof(Diag).Assembly.GetName().Version!;
+        return v.Major + "." + v.Minor + "." + System.Math.Max(v.Build, 0);
+    }
 
     // Each diagnostic links to its row in docs/diagnostics.md; the CSS ones to the CSS support page, which lists what is accepted.
     private static DiagnosticDescriptor E(string id, string title, string message, DiagnosticSeverity sev = DiagnosticSeverity.Error) =>
@@ -89,6 +96,9 @@ internal static class Diag
         "'{1}' is not a parameter of '{0}', and '{0}' forwards its other attributes to its <{2}>, which {3}");
     public static readonly DiagnosticDescriptor CanvasSize = E("OUI0086", "Invalid canvas size",
         "'{0}=\"{1}\"' on '<canvas>' is not a non-negative integer; the bitmap size is a whole number of pixels (HTML Standard, canvas element), and anything else would silently become the default of {2}");
+
+    public static readonly DiagnosticDescriptor IframeValue = E("OUI0090", "Invalid iframe attribute value",
+        "'{0}=\"{1}\"' on '<iframe>' is not valid: {2}; a browser would ignore it and use the default");
 
     public static readonly DiagnosticDescriptor RefAttribute = E("OUI0070", "Invalid ref", "{0}");
 
