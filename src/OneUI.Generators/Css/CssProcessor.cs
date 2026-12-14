@@ -46,7 +46,7 @@ internal static partial class CssSupport
     private static readonly HashSet<string> WideKeywords = new HashSet<string> { "inherit", "initial", "unset", "revert", "revert-layer" };
 
     /// <summary>Where the CSS support pages live; diagnostics name a page there so a developer can reach it from the build output.</summary>
-    public const string DocsUrl = Diag.Docs;
+    public static readonly string DocsUrl = Diag.Docs;
 
     public static bool IsWideKeyword(string word) => WideKeywords.Contains(word.ToLowerInvariant());
 

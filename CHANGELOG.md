@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The help link of each markup diagnostic points at the docs of the release that ships the compiler (`blob/v<version>/docs/...`), not at `main`.
+
 ### Added
 
 - `<iframe>` in component templates, with `src`, `srcdoc`, `name`, `sandbox`, `allow`, `allowfullscreen`, `loading`, `referrerpolicy`, `width`, `height` and the global attributes. Attributes can be bound with `{expr}`, `ElementRef` works on it, and a fixed value is checked at build time (`OUI0090`). It was `OUI0013`; `script`, `style`, `object`, `embed` and the others stay `OUI0013`. See `docs/markup.md`.

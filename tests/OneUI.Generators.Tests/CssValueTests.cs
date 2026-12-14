@@ -293,8 +293,8 @@ public class CssValueTests
     public void AnUnknownPropertyPointsAtADocsPageThatExists()
     {
         Diagnostic d = Assert.Single(Build(".a { zzzzzzz: 1; }").Diagnostics, x => x.Id == "OUI0101");
-        Assert.Contains("https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/css-properties.md", d.GetMessage(), StringComparison.Ordinal);
-        Assert.Equal("https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/css-support.md", d.Descriptor.HelpLinkUri);
+        Assert.Contains(Diag.Docs + "css-properties.md", d.GetMessage(), StringComparison.Ordinal);
+        Assert.Equal(Diag.Docs + "css-support.md", d.Descriptor.HelpLinkUri);
         Diagnostic near = Assert.Single(Build(".a { colr: red; }").Diagnostics, x => x.Id == "OUI0101");
         Assert.Contains("did you mean 'color'?", near.GetMessage(), StringComparison.Ordinal);
     }
@@ -304,7 +304,7 @@ public class CssValueTests
     {
         foreach (string id in new[] { "OUI0004", "OUI0100", "OUI0105", "OUI0106" })
         {
-            Assert.StartsWith("https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/", GetHelp(id), StringComparison.Ordinal);
+            Assert.StartsWith(Diag.Docs, GetHelp(id), StringComparison.Ordinal);
         }
 
         static string GetHelp(string id) =>

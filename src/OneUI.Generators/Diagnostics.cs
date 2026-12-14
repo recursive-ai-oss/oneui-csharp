@@ -7,7 +7,14 @@ internal static class Diag
 {
     private const string Category = "OneUI.Markup";
 
-    internal const string Docs = "https://github.com/recursive-ai-oss/oneui-csharp/blob/main/docs/";
+    /// <summary>The docs folder of the release that ships this generator (tag <c>v&lt;version&gt;</c>), so a diagnostic never explains behavior of a later version. The version is the assembly's, set from the package version at build time.</summary>
+    internal static readonly string Docs = "https://github.com/recursive-ai-oss/oneui-csharp/blob/v" + ReleaseVersion() + "/docs/";
+
+    private static string ReleaseVersion()
+    {
+        System.Version v = typeof(Diag).Assembly.GetName().Version!;
+        return v.Major + "." + v.Minor + "." + System.Math.Max(v.Build, 0);
+    }
 
     // Each diagnostic links to its row in docs/diagnostics.md; the CSS ones to the CSS support page, which lists what is accepted.
     private static DiagnosticDescriptor E(string id, string title, string message, DiagnosticSeverity sev = DiagnosticSeverity.Error) =>

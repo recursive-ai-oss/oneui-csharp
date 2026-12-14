@@ -476,6 +476,21 @@ public class DiagnosticTests
     public void Oui0090IframeValue() => ExpectTemplate("OUI0090", "<iframe loading=\"later\"></iframe>", "loading=");
 
     [Fact]
+    public void HelpLinksPointAtTheDocsOfTheReleaseThatShipsTheGenerator()
+    {
+        string version = new System.Text.RegularExpressions.Regex(@"<Version>(\d+\.\d+\.\d+)</Version>").Match(File.ReadAllText(Path.Combine(Root(), "Directory.Build.props"))).Groups[1].Value;
+        string prefix = "https://github.com/recursive-ai-oss/oneui-csharp/blob/v" + version + "/docs/";
+        foreach (System.Reflection.FieldInfo f in typeof(Diag).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+        {
+            var d = (DiagnosticDescriptor)f.GetValue(null)!;
+            Assert.StartsWith(prefix, d.HelpLinkUri, StringComparison.Ordinal);
+            Assert.Matches(@"/docs/(css-support\.md|diagnostics\.md#oui\d{4})$", d.HelpLinkUri);
+        }
+
+        Assert.DoesNotContain("/blob/main/", Diag.Docs, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void EveryDiagnosticIdIsDocumentedAndTested()
     {
         string[] ids = typeof(Diag).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
