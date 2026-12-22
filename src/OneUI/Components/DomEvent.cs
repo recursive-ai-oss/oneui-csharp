@@ -329,17 +329,18 @@ public static class DomEvents
 
     /// <summary>Whether an event of this type is cancelable, so <see cref="DomEvent.PreventDefault"/> changes what the backend does next (UI Events, Pointer Events, Touch Events, Clipboard API, Input Events and HTML specifications). A backend ignores the flag on the others.</summary>
     /// <param name="type">The DOM event type.</param>
-    /// <returns><see langword="true"/> for example for <c>click</c>, <c>keydown</c>, <c>beforeinput</c>, <c>paste</c>, <c>dragover</c>, <c>drop</c> and <c>touchstart</c>; <see langword="false"/> for <c>input</c>, <c>focus</c>, <c>pointerenter</c>, <c>pointercancel</c>, <c>dragend</c> and <c>selectionchange</c>.</returns>
+    /// <returns><see langword="true"/> for example for <c>click</c>, <c>keydown</c>, <c>beforeinput</c>, <c>compositionstart</c>, <c>paste</c>, <c>dragover</c>, <c>drop</c> and <c>touchstart</c>; <see langword="false"/> for <c>input</c>, <c>focus</c>, <c>pointerenter</c>, <c>pointercancel</c>, <c>dragend</c> and <c>selectionchange</c>.</returns>
     public static bool IsCancelable(string type) => type is
         "click" or "dblclick" or "auxclick" or "contextmenu" or "mousedown" or "mouseup" or "mousemove" or "mouseover" or "mouseout" or "wheel"
         or "pointerdown" or "pointerup" or "pointermove" or "pointerover" or "pointerout"
         or "keydown" or "keyup" or "keypress" or "beforeinput" or "copy" or "cut" or "paste"
         or "drag" or "dragstart" or "dragenter" or "dragover" or "drop"
         or "touchstart" or "touchmove" or "touchend" or "submit" or "reset" or "selectstart"
-        or "cancel" or "beforetoggle" or "invalid" or "contextlost";
+        or "cancel" or "beforetoggle" or "invalid" or "contextlost" or "compositionstart";
 
     /// <summary>Whether an event of this type bubbles to ancestors' listeners (UI Events and HTML specifications).</summary>
     /// <param name="type">The DOM event type.</param>
-    /// <returns><see langword="false"/> for <c>focus</c>, <c>blur</c>, <c>mouseenter</c>, <c>mouseleave</c>, <c>pointerenter</c>, <c>pointerleave</c>, <c>selectionchange</c>, <c>load</c>, <c>error</c>, <c>scroll</c>, <c>cancel</c>, <c>close</c>, <c>toggle</c>, <c>beforetoggle</c>, <c>invalid</c>, <c>cuechange</c>, <c>scrollend</c>, <c>contextlost</c> and <c>contextrestored</c>.</returns>
-    public static bool Bubbles(string type) => type is not ("focus" or "blur" or "mouseenter" or "mouseleave" or "pointerenter" or "pointerleave" or "selectionchange" or "load" or "error" or "scroll" or "cancel" or "close" or "toggle" or "beforetoggle" or "invalid" or "cuechange" or "scrollend" or "contextlost" or "contextrestored");
+    /// <returns><see langword="false"/> for <c>focus</c>, <c>blur</c>, <c>mouseenter</c>, <c>mouseleave</c>, <c>pointerenter</c>, <c>pointerleave</c>, <c>selectionchange</c>, <c>load</c>, <c>error</c>, <c>scroll</c>, <c>cancel</c>, <c>close</c>, <c>toggle</c>, <c>beforetoggle</c>, <c>invalid</c>, <c>cuechange</c>, <c>scrollend</c>, <c>contextlost</c>, <c>contextrestored</c>, <c>resize</c>, <c>beforeprint</c>, <c>afterprint</c>, <c>online</c>, <c>offline</c>, <c>languagechange</c>, <c>pageshow</c> and <c>pagehide</c>.</returns>
+    public static bool Bubbles(string type) => type is not ("focus" or "blur" or "mouseenter" or "mouseleave" or "pointerenter" or "pointerleave" or "selectionchange" or "load" or "error" or "scroll" or "cancel" or "close" or "toggle" or "beforetoggle" or "invalid" or "cuechange" or "scrollend" or "contextlost" or "contextrestored"
+        or "resize" or "beforeprint" or "afterprint" or "online" or "offline" or "languagechange" or "pageshow" or "pagehide");
 }

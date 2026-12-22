@@ -243,4 +243,15 @@ public class EventSetTests
         h.Context.Dispatch(h.Dom.Require("#zone").Id, new MouseEvent("wheel"));
         Assert.Null(dropped);
     }
+
+    [Fact]
+    public void CompositionStartIsCancelableAndResizeDoesNotBubble()
+    {
+        Assert.True(DomEvents.IsCancelable("compositionstart"));
+        foreach (string type in new[] { "resize", "beforeprint", "afterprint", "online", "offline", "languagechange", "pageshow", "pagehide" })
+        {
+            Assert.False(DomEvents.Bubbles(type), type);
+        }
+    }
+
 }
