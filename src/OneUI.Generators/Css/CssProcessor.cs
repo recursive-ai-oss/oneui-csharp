@@ -820,13 +820,14 @@ internal sealed class CssProcessor
             parent.Emitted = true;
         }
 
-        BlockContent(scope, preStart);
+        BlockContent(scope);
     }
 
     // Reads the body of a style rule (or of a group at-rule inside one) up to its closing brace: declarations, nested style rules and nested
     // group at-rules, in order.
-    private void BlockContent(StyleScope scope, int errorAt)
+    private void BlockContent(StyleScope scope)
     {
+        int errorAt = _i - 1; // the opening brace, which an unclosed block is reported at
         var decls = new StringBuilder();
         while (true)
         {
@@ -945,7 +946,7 @@ internal sealed class CssProcessor
             parent.Emitted = true;
             _out.Append(trimmed).Append('{');
             var inner = new StyleScope { Resolved = parent.Resolved, Scoped = parent.Scoped, Pseudos = parent.Pseudos };
-            BlockContent(inner, s);
+            BlockContent(inner);
             _out.Append('}');
             return;
         }
@@ -1379,6 +1380,26 @@ internal sealed class CssProcessor
         for (int i = 0; i < sel.Length; i++)
         {
             char c = sel[i];
+            if (c == '\\')
+            {
+                i++;
+                continue;
+            }
+
+            if (c == '/' && i + 1 < sel.Length && sel[i + 1] == '*')
+            {
+                int close2 = sel.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                i = close2 < 0 ? sel.Length : close2 + 1;
+                continue;
+            }
+
+            // A pseudo-element is only allowed in the last compound selector (Selectors 4 section 3.6): it has no descendants or siblings.
+            if (subject is not null && (c is '>' or '+' or '~' || (char.IsWhiteSpace(c) && HasMoreSelector(sel, i))))
+            {
+                _issues.Add(new CssIssue(Diag.CssUnsupported, offset + i, offset + sel.Length, "Nothing can be selected after '::" + subject + "': a pseudo-element has no descendants or siblings"));
+                return subject;
+            }
+
             if (c == '[')
             {
                 int e = sel.IndexOf(']', i);
@@ -1499,6 +1520,25 @@ internal sealed class CssProcessor
         }
 
         return subject;
+    }
+
+    // Whether anything but white space and comments follows.
+    private static bool HasMoreSelector(string sel, int from)
+    {
+        for (int i = from; i < sel.Length; i++)
+        {
+            if (sel[i] == '/' && i + 1 < sel.Length && sel[i + 1] == '*')
+            {
+                int close = sel.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                i = close < 0 ? sel.Length : close + 1;
+            }
+            else if (!char.IsWhiteSpace(sel[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void CheckArguments(string sel, int from, int to, int offset, bool nested)

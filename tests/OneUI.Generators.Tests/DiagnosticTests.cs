@@ -142,6 +142,15 @@ public class DiagnosticTests
     [InlineData("<input webkitdirctory />", "webkitdirctory")]
     public void MisplacedHtmlAttributesAreStillErrors(string html, string at) => ExpectTemplate("OUI0011", html, at);
 
+    [Theory]
+    [InlineData(".a::before .b { color: red }", " .b")]
+    [InlineData(".a::before > .b { color: red }", " > .b")]
+    [InlineData(".a::after+.b { color: red }", "+.b")]
+    public void NothingFollowsAPseudoElement(string css, string at) => ExpectCss("OUI0103", css, at);
+
+    [Fact]
+    public void AnUnclosedRuleIsReportedAtItsBrace() => ExpectCss("OUI0100", ".a { color: red;", "{");
+
     [Fact]
     public void Oui0012UnknownDirective() => ExpectTemplate("OUI0012", "<div foo:bar=\"1\"></div>", "foo:bar");
 
