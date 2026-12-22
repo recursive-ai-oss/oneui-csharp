@@ -29,14 +29,14 @@ internal static class HtmlSupport
     };
 
     private static readonly HashSet<string> Global = Set(
-        "id class style title lang dir hidden tabindex role accesskey contenteditable draggable spellcheck translate inert autofocus enterkeyhint inputmode nonce popover is part exportparts slot autocapitalize autocorrect writingsuggestions itemid itemprop itemref itemscope itemtype");
+        "id class style title lang dir hidden tabindex role accesskey contenteditable draggable spellcheck translate inert autofocus enterkeyhint inputmode nonce popover is part exportparts slot autocapitalize autocorrect writingsuggestions itemid itemprop itemref itemscope itemtype headingoffset headingreset");
 
     private static readonly Dictionary<string, HashSet<string>> PerElement = new Dictionary<string, HashSet<string>>
     {
         ["a"] = Set("href target rel download hreflang type referrerpolicy ping"),
         ["area"] = Set("alt coords shape href target download rel ping referrerpolicy"),
-        ["audio"] = Set("src controls autoplay loop muted preload crossorigin controlslist disableremoteplayback"),
-        ["video"] = Set("src controls autoplay loop muted preload crossorigin poster width height playsinline controlslist disableremoteplayback disablepictureinpicture"),
+        ["audio"] = Set("src controls autoplay loop muted preload crossorigin controlslist disableremoteplayback loading"),
+        ["video"] = Set("src controls autoplay loop muted preload crossorigin poster width height playsinline controlslist disableremoteplayback disablepictureinpicture loading"),
         ["blockquote"] = Set("cite"),
         ["q"] = Set("cite"),
         ["button"] = Set("type disabled name value form formaction formmethod formtarget formenctype formnovalidate popovertarget popovertargetaction command commandfor"),
@@ -51,8 +51,8 @@ internal static class HtmlSupport
         ["fieldset"] = Set("disabled name form"),
         ["form"] = Set("action method enctype target novalidate autocomplete name accept-charset rel"),
         ["iframe"] = Set("src srcdoc name sandbox allow allowfullscreen loading referrerpolicy width height"),
-        ["img"] = Set("src alt width height loading decoding srcset sizes crossorigin referrerpolicy usemap ismap fetchpriority"),
-        ["input"] = Set("type name value checked disabled readonly required placeholder min max step minlength maxlength size pattern multiple accept autocomplete list form formaction formmethod formtarget formenctype formnovalidate src alt width height dirname capture popovertarget popovertargetaction command commandfor webkitdirectory colorspace alpha"),
+        ["img"] = Set("src alt width height loading decoding srcset sizes crossorigin referrerpolicy usemap ismap fetchpriority controls"),
+        ["input"] = Set("type name value checked disabled readonly required placeholder min max step minlength maxlength size pattern multiple accept autocomplete list form formaction formmethod formtarget formenctype formnovalidate src alt width height dirname capture popovertarget popovertargetaction command commandfor webkitdirectory colorspace alpha switch"),
         ["label"] = Set("for form"),
         ["li"] = Set("value"),
         ["map"] = Set("name"),
@@ -74,7 +74,7 @@ internal static class HtmlSupport
 
     /// <summary>Boolean attributes: present or absent.</summary>
     public static readonly HashSet<string> BooleanAttributes = Set(
-        "disabled checked readonly required selected multiple hidden autofocus open reversed controls autoplay loop muted default novalidate formnovalidate ismap inert playsinline itemscope disableremoteplayback disablepictureinpicture webkitdirectory alpha allowfullscreen");
+        "disabled checked readonly required selected multiple hidden autofocus open reversed controls autoplay loop muted default novalidate formnovalidate ismap inert playsinline itemscope disableremoteplayback disablepictureinpicture webkitdirectory alpha allowfullscreen headingreset switch");
 
     /// <summary>The DOM events markup may bind with <c>on:</c> and the payload class of each; must match <c>OneUI.Components.DomEvents</c>.</summary>
     public static readonly Dictionary<string, string> Events = BuildEvents();

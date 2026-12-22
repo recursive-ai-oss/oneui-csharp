@@ -122,6 +122,9 @@ public class DiagnosticTests
     [InlineData("<video src=\"a.mp4\" controlslist=\"nodownload\" disablepictureinpicture disableremoteplayback></video>")]
     [InlineData("<a href=\"x\" ping=\"y\" referrerpolicy=\"no-referrer\">x</a><area href=\"x\" ping=\"y\" referrerpolicy=\"origin\" />")]
     [InlineData("<div on:animationend=\"Hit\" on:transitionend=\"Hit\" on:suspend=\"Hit\"></div>")]
+    [InlineData("<div headingoffset=\"2\" headingreset><h1>x</h1></div>")]
+    [InlineData("<audio src=\"a.mp3\" loading=\"lazy\"></audio><video src=\"a.mp4\" loading=\"eager\"></video>")]
+    [InlineData("<img src=\"a.png\" alt=\"\" controls /><input type=\"checkbox\" switch />")]
     public void ValidHtmlAttributesBuild(string html)
     {
         const string cs = "public partial class Comp { void Hit(OneUI.Components.DomEvent e) { } }";
