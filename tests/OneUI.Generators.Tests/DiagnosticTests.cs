@@ -148,6 +148,14 @@ public class DiagnosticTests
     [InlineData(".a::after+.b { color: red }", "+.b")]
     public void NothingFollowsAPseudoElement(string css, string at) => ExpectCss("OUI0103", css, at);
 
+    [Theory]
+    [InlineData("cubic-bezier(2, 0, 1, 1)")]
+    [InlineData("cubic-bezier(0, 0, -0.1, 1)")]
+    [InlineData("steps(0)")]
+    [InlineData("steps(1, jump-none)")]
+    public void EasingArgumentsOutOfRange(string easing) =>
+        ExpectCss("OUI0102", ".a { transition-timing-function: " + easing + " }", easing);
+
     [Fact]
     public void AnUnclosedRuleIsReportedAtItsBrace() => ExpectCss("OUI0100", ".a { color: red;", "{");
 

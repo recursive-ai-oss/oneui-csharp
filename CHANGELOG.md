@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A popover with an unknown `popover` value is `manual`, not `auto`: opening another popover no longer closes it.
 - An unclosed block of a style rule (`OUI0100`) is reported at its `{` again, not at the start of the selector.
 - A selector that continues after a pseudo-element, such as `.a::before .b`, is `OUI0103`. It used to build and match nothing, so a stylesheet that built before may now fail.
+- `cubic-bezier()` with an x coordinate outside 0 to 1, and `steps()` with too few steps, are `OUI0102`. A stylesheet that built before may now fail; the browser was dropping those declarations.
 
 ## [1.6.1] - 2026-12-14
 
