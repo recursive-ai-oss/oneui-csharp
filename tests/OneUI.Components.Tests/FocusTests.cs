@@ -172,10 +172,11 @@ public class FocusTests
         h.Dom.Press("a");
         Assert.Equal(2, c.Presses);
 
-        // Space on a checkbox toggles it; Enter does not.
+        // Space on a checkbox toggles it; Enter does not, but submits the form through its default button (#b).
         h.Dom.Focus("#cb");
         h.Dom.Press("Enter");
         Assert.False(c.Agree);
+        Assert.Equal(3, c.Presses);
         h.Dom.Press(" ");
         Assert.True(c.Agree);
 
@@ -183,8 +184,8 @@ public class FocusTests
         h.Dom.Focus("#swallow");
         h.Dom.Press("Enter");
         h.Dom.Press(" ");
-        Assert.Equal(2, c.Presses);
-        Assert.Equal("true/false/2", h.Dom.Text("#out"));
+        Assert.Equal(3, c.Presses);
+        Assert.Equal("true/false/3", h.Dom.Text("#out"));
     }
 
     [Fact]

@@ -1,0 +1,295 @@
+using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace OneUI.Components.Reference;
+
+// Form submission after the HTML Standard: submit buttons, the form owner, implicit submission and the constraint checks that can be made
+// from the document alone.
+public sealed partial class ReferenceDocument
+{
+    private static readonly Regex EmailAddress = new(
+        @"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\z",
+        RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    private static string InputType(DomNode n) => n.GetAttribute("type")?.ToLowerInvariant() switch
+    {
+        { } t and ("hidden" or "search" or "tel" or "url" or "email" or "password" or "date" or "month" or "week" or "time" or "datetime-local"
+            or "number" or "range" or "color" or "checkbox" or "radio" or "file" or "submit" or "image" or "reset" or "button") => t,
+        _ => "text",
+    };
+
+    // The input types whose fields block implicit submission.
+    private static bool IsTextLikeField(DomNode n) => n.Tag == "input" && !n.IsSvg
+        && InputType(n) is "text" or "search" or "url" or "tel" or "email" or "password" or "date" or "month" or "week" or "time" or "datetime-local" or "number";
+
+    private static bool IsSubmitButton(DomNode n)
+    {
+        if (n.IsSvg)
+        {
+            return false;
+        }
+
+        if (n.Tag == "input")
+        {
+            return InputType(n) is "submit" or "image";
+        }
+
+        return n.Tag == "button" && n.GetAttribute("type")?.ToLowerInvariant() switch
+        {
+            "submit" => true,
+            "reset" or "button" => false,
+            // The "auto" state: a command button, or a select's button, does not submit.
+            _ => n.GetAttribute("command") is null && n.GetAttribute("commandfor") is null && n.Parent?.Tag != "select",
+        };
+    }
+
+    /// <summary>The submit button whose activation a click on <paramref name="n"/> is: the node or an ancestor, unless other interactive content is nearer.</summary>
+    private static DomNode? SubmitButtonFor(DomNode n)
+    {
+        for (DomNode? a = n; a is not null; a = a.Parent)
+        {
+            if (IsSubmitButton(a))
+            {
+                return a;
+            }
+
+            if (IsInteractive(a))
+            {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    private DomNode? FormOwner(DomNode n)
+    {
+        if (n.GetAttribute("form") is { } id)
+        {
+            DomNode? named = null;
+            Walk(Root, x => named ??= x.IsElement && x.GetAttribute("id") == id ? x : null);
+            return named is { Tag: "form", IsSvg: false } ? named : null;
+        }
+
+        for (DomNode? a = n.Parent; a is not null; a = a.Parent)
+        {
+            if (a.Tag == "form" && !a.IsSvg)
+            {
+                return a;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The elements owned by a form, in tree order.</summary>
+    private List<DomNode> FormElements(DomNode form)
+    {
+        var owned = new List<DomNode>();
+        Walk(Root, x =>
+        {
+            if (x.Tag is "button" or "input" or "select" or "textarea" && !x.IsSvg && ReferenceEquals(FormOwner(x), form))
+            {
+                owned.Add(x);
+            }
+        });
+        return owned;
+    }
+
+    private void ImplicitSubmit(DomNode field)
+    {
+        if (field.Tag != "input" || field.IsSvg || !(IsTextLikeField(field) || IsToggleInput(field)) || IsDisabled(field) || FormOwner(field) is not { } form)
+        {
+            return;
+        }
+
+        List<DomNode> owned = FormElements(form);
+        if (owned.FirstOrDefault(IsSubmitButton) is { } button)
+        {
+            ClickNode(button, pointer: false);
+        }
+        else if (IsTextLikeField(field) && owned.Count(IsTextLikeField) == 1)
+        {
+            Submit(form, null);
+        }
+    }
+
+    private void Submit(DomNode form, DomNode? submitter)
+    {
+        if (!IsAttached(form))
+        {
+            return;
+        }
+
+        if (form.GetAttribute("novalidate") is null && submitter?.GetAttribute("formnovalidate") is null)
+        {
+            List<DomNode> owned = FormElements(form);
+            List<DomNode> invalid = [.. owned.Where(c => IsInvalid(c, owned))];
+            foreach (DomNode c in invalid)
+            {
+                Dispatch(c, new DomEvent("invalid") { Target = c.Id });
+            }
+
+            if (invalid.Count > 0)
+            {
+                return;
+            }
+        }
+
+        var submit = new DomEvent("submit") { Target = form.Id };
+        Dispatch(form, submit);
+        string? method = submitter?.GetAttribute("formmethod") ?? form.GetAttribute("method");
+        if (submit.DefaultPrevented || !string.Equals(method, "dialog", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        for (DomNode? a = form.Parent; a is not null; a = a.Parent)
+        {
+            if (IsDialog(a))
+            {
+                CloseDialogRequested(a, submitter?.GetAttribute("value"));
+                return;
+            }
+        }
+    }
+
+    private static bool IsChecked(DomNode n) =>
+        n.GetProperty("checked") is { } now ? now == "true" : n.GetAttribute("checked") is not null;
+
+    // Whether a control is a candidate for constraint validation and does not satisfy its constraints.
+    private static bool IsInvalid(DomNode n, List<DomNode> formElements)
+    {
+        if (n.Tag == "button" || IsDisabled(n) || (n.Tag != "select" && n.GetAttribute("readonly") is not null))
+        {
+            return false;
+        }
+
+        for (DomNode? a = n.Parent; a is not null; a = a.Parent)
+        {
+            if (a.Tag == "datalist")
+            {
+                return false;
+            }
+        }
+
+        bool required = n.GetAttribute("required") is not null;
+        if (n.Tag == "select")
+        {
+            return required && IsMissingSelection(n);
+        }
+
+        if (n.Tag == "textarea")
+        {
+            string content = n.GetProperty("value") ?? n.TextContent;
+            return content.Length == 0 ? required : IsTooShort(n, content);
+        }
+
+        string type = InputType(n);
+        switch (type)
+        {
+            case "hidden" or "submit" or "image" or "reset" or "button" or "range" or "color":
+                return false;
+            case "checkbox":
+                return required && !IsChecked(n);
+            case "radio":
+                string? name = n.GetAttribute("name");
+                List<DomNode> group = string.IsNullOrEmpty(name)
+                    ? [n]
+                    : [.. formElements.Where(x => x.Tag == "input" && InputType(x) == "radio" && x.GetAttribute("name") == name)];
+                return group.Any(x => x.GetAttribute("required") is not null) && !group.Any(IsChecked);
+        }
+
+        string value = n.GetProperty("value") ?? n.GetAttribute("value") ?? "";
+        if (type is "email" or "url")
+        {
+            value = value.Trim();
+        }
+
+        if (type == "number")
+        {
+            if (!TryNumber(value, out double number))
+            {
+                return required;
+            }
+
+            bool hasMin = TryNumber(n.GetAttribute("min"), out double min);
+            if ((hasMin && number < min) || (TryNumber(n.GetAttribute("max"), out double max) && number > max))
+            {
+                return true;
+            }
+
+            if (string.Equals(n.GetAttribute("step"), "any", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            double step = TryNumber(n.GetAttribute("step"), out double s) && s > 0 ? s : 1;
+            double stepBase = hasMin ? min : TryNumber(n.GetAttribute("value"), out double initial) ? initial : 0;
+            double steps = (number - stepBase) / step;
+            return Math.Abs(steps - Math.Round(steps)) > 1e-7;
+        }
+
+        if (value.Length == 0)
+        {
+            return required;
+        }
+
+        if (type is "date" or "month" or "week" or "time" or "datetime-local")
+        {
+            return false;
+        }
+
+        bool many = type == "email" && n.GetAttribute("multiple") is not null;
+        string[] parts = many ? [.. value.Split(',').Select(p => p.Trim())] : [value];
+        if ((type == "email" && !parts.All(EmailAddress.IsMatch))
+            || (type == "url" && !(Uri.TryCreate(value, UriKind.Absolute, out _) && value.Contains(':', StringComparison.Ordinal) && char.IsAsciiLetter(value[0]))))
+        {
+            return true;
+        }
+
+        return IsTooShort(n, value) || (n.GetAttribute("pattern") is { } pattern && !parts.All(p => MatchesPattern(pattern, p)));
+    }
+
+    private static bool IsTooShort(DomNode n, string value) =>
+        n.UserEdited && int.TryParse(n.GetAttribute("minlength"), NumberStyles.None, CultureInfo.InvariantCulture, out int min) && value.Length < min;
+
+    private static bool TryNumber(string? text, out double number) =>
+        double.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out number)
+        && double.IsFinite(number);
+
+    // As the attribute does, the pattern has to match the whole value and is ignored when it is not a regular expression.
+    private static bool MatchesPattern(string pattern, string value)
+    {
+        try
+        {
+            _ = new Regex(pattern, RegexOptions.CultureInvariant);
+            return Regex.IsMatch(value, "^(?:" + pattern + @")\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        }
+        catch (ArgumentException)
+        {
+            return true;
+        }
+    }
+
+    // A required select is missing a value when nothing is selected, or only its placeholder option (HTML, "placeholder label option").
+    private static bool IsMissingSelection(DomNode select)
+    {
+        var options = new List<DomNode>();
+        Walk(select, x =>
+        {
+            if (x.Tag == "option")
+            {
+                options.Add(x);
+            }
+        });
+        static string ValueOf(DomNode o) => o.GetAttribute("value") ?? string.Join(' ', o.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        bool single = select.GetAttribute("multiple") is null
+            && (!int.TryParse(select.GetAttribute("size"), NumberStyles.None, CultureInfo.InvariantCulture, out int size) || size <= 1);
+        DomNode? chosen = select.GetProperty("value") is { } now
+            ? options.FirstOrDefault(o => ValueOf(o) == now)
+            : options.LastOrDefault(o => o.GetAttribute("selected") is not null) ?? (single ? options.FirstOrDefault(o => !IsDisabled(o)) : null);
+        return chosen is null || (single && ReferenceEquals(chosen, options[0]) && ReferenceEquals(chosen.Parent, select) && ValueOf(chosen).Length == 0);
+    }
+}

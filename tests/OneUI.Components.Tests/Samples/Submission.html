@@ -1,0 +1,16 @@
+<div on:submit='{Log += "bubbled "}'>
+  <form id="f" on:submit="Sent">
+    <input id="name" required on:invalid='{Log += "invalid "}' />
+    <input id="mail" type="email" />
+    <button id="plain" type="button">Plain</button>
+    <button id="reset" type="reset">Reset</button>
+    <button id="go" on:click='{Log += "click "}'><span id="inner">Go</span></button>
+    <button id="skip" formnovalidate>Skip checks</button>
+  </form>
+  <button id="outside" form="f">Outside</button>
+  <label id="label" for="go">Label</label>
+  <form id="single" on:submit="Sent"><input id="only" /><input id="box" type="checkbox" /></form>
+  <form id="two" on:submit="Sent"><input id="first" /><input id="second" /></form>
+  <form id="off" on:submit="Sent"><input id="offField" /><button disabled>Off</button></form>
+  <dialog id="d" open><form method="dialog"><button id="ok" value="yes">OK</button></form></dialog>
+</div>

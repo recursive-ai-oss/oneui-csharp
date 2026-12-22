@@ -89,7 +89,13 @@ public sealed partial class ReferenceDocument
     /// <summary>
     /// Clicks the first match as a pointer would: focuses the nearest focusable ancestor-or-self, dispatches <c>click</c> and, unless a
     /// handler called <c>PreventDefault</c>, runs the activation behavior: a checkbox toggles (a radio button selects) and sends
-    /// <c>input</c> and <c>change</c>; a <c>label</c> focuses and clicks its control (the <c>for</c> element or its first labelable descendant).
+    /// <c>input</c> and <c>change</c>; a <c>label</c> focuses and clicks its control (the <c>for</c> element or its first labelable descendant);
+    /// a submit button (a <c>button</c> with no, an unknown or the <c>submit</c> type, or an <c>input</c> of type <c>submit</c> or <c>image</c>)
+    /// submits its form owner (the <c>form</c> attribute's element, else the ancestor <c>form</c>). Submitting checks the constraints of the
+    /// form's controls unless the form has <c>novalidate</c> or the button <c>formnovalidate</c>: each invalid control gets <c>invalid</c> and
+    /// nothing is submitted. Otherwise <c>submit</c> is dispatched at the form and, unless prevented, a form with <c>method="dialog"</c> closes
+    /// its dialog. Nothing navigates, and reset buttons do nothing. Checked constraints are <c>required</c>, the <c>email</c> and <c>url</c>
+    /// types, <c>pattern</c>, <c>minlength</c> (on typed text) and <c>min</c>, <c>max</c> and <c>step</c> of number inputs.
     /// Disabled controls ignore it.
     /// </summary>
     /// <param name="selector">The selector.</param>
@@ -122,6 +128,7 @@ public sealed partial class ReferenceDocument
             }
 
             n.SetProp("value", value);
+            n.UserEdited = true;
             Dispatch(n, new InputEvent("input") { Target = n.Id, Value = value, InputType = "insertText", Data = value });
             if (commit)
             {
@@ -133,7 +140,9 @@ public sealed partial class ReferenceDocument
     /// <summary>
     /// Presses and releases a key on the first match: <c>keydown</c> then <c>keyup</c>, then what the browser does unless a handler called
     /// <c>PreventDefault</c> on the event: Tab moves focus along the tab order (Shift+Tab backwards); Enter clicks a focused button, link with
-    /// <c>href</c> or button-type input; Space (<c>" "</c>) clicks a button, button-type input, checkbox or radio button on release.
+    /// <c>href</c> or button-type input; Enter in a text-like field, checkbox or radio button of a form submits it implicitly: the form's first
+    /// submit button is clicked (nothing happens when it is disabled), and a form without one is submitted only from its single text-like
+    /// field. Space (<c>" "</c>) clicks a button, button-type input, checkbox or radio button on release.
     /// </summary>
     /// <param name="selector">The selector.</param>
     /// <param name="key">The key value, such as <c>"Enter"</c>, <c>"Tab"</c> or <c>" "</c>.</param>
@@ -166,6 +175,10 @@ public sealed partial class ReferenceDocument
             else if (key == "Enter" && IsEnterActivated(n))
             {
                 ClickNode(n, pointer: false);
+            }
+            else if (key == "Enter")
+            {
+                ImplicitSubmit(n);
             }
         }
 
@@ -221,6 +234,16 @@ public sealed partial class ReferenceDocument
             n.SetProp("checked", now ? "true" : "false");
             Dispatch(n, new InputEvent("input") { Target = n.Id, Checked = now });
             Dispatch(n, new InputEvent("change") { Target = n.Id, Checked = now });
+            return;
+        }
+
+        if (SubmitButtonFor(n) is { } submitter)
+        {
+            if (!IsDisabled(submitter) && FormOwner(submitter) is { } form)
+            {
+                Submit(form, submitter);
+            }
+
             return;
         }
 

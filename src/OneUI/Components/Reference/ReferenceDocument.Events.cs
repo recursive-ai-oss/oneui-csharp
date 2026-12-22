@@ -87,6 +87,7 @@ public sealed partial class ReferenceDocument
 
             string value = (n.GetProperty("value") ?? "") + text;
             n.SetProp("value", value);
+            n.UserEdited = true;
             Dispatch(n, new InputEvent("input") { Target = n.Id, Value = value, InputType = "insertFromPaste", Data = text });
         });
         return e;
@@ -140,11 +141,13 @@ public sealed partial class ReferenceDocument
                 }
 
                 n.SetProp("value", baseValue + step);
+                n.UserEdited = true;
                 Dispatch(n, new InputEvent("input") { Target = n.Id, Value = baseValue + step, InputType = "insertCompositionText", Data = step, IsComposing = true });
             }
 
             Dispatch(n, new CompositionEvent("compositionend") { Target = n.Id, Data = committed });
             n.SetProp("value", baseValue + committed);
+            n.UserEdited = true;
             Dispatch(n, new InputEvent("input") { Target = n.Id, Value = baseValue + committed, InputType = "insertCompositionText", Data = committed });
         });
     }

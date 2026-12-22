@@ -40,6 +40,9 @@ public sealed class DomNode
 
     internal bool IsModalDialog { get; set; }
 
+    // Whether the value property was last set by typing rather than by the component: minlength constrains only that.
+    internal bool UserEdited { get; set; }
+
     /// <summary>The data of a text node, or <see langword="null"/> for an element.</summary>
     public string? Text { get; internal set; }
 
@@ -569,7 +572,13 @@ public sealed partial class ReferenceDocument : IChangeSink, IDocumentQueries, O
                 Element(c.Node, "RemoveStyle").SetStyleValue(c.Name ?? "", null);
                 break;
             case ChangeKind.SetProperty:
-                Element(c.Node, "SetProperty").SetProp(c.Name ?? "", c.Value ?? "");
+                DomNode sp = Element(c.Node, "SetProperty");
+                sp.SetProp(c.Name ?? "", c.Value ?? "");
+                if (c.Name == "value")
+                {
+                    sp.UserEdited = false;
+                }
+
                 break;
             case ChangeKind.AddListener when c.Node is ChangeSetProtocol.WindowNode:
                 _windowListens.Add(c.Name ?? "");
