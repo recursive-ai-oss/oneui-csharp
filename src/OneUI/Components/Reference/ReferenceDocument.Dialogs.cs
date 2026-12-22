@@ -31,13 +31,13 @@ public sealed partial class ReferenceDocument
 
     private static bool IsDialog(DomNode n) => n.Tag == "dialog" && !n.IsSvg;
 
-    // The popover attribute's state: absent is no popover, the empty string and unknown values are auto, as the HTML Standard says.
+    // The popover attribute's state: absent is no popover, the empty string is auto and an unknown value is manual, as the HTML Standard says.
     private static string? PopoverKind(DomNode n) => n.GetAttribute("popover")?.ToLowerInvariant() switch
     {
         null => null,
-        "manual" => "manual",
+        "" or "auto" => "auto",
         "hint" => "hint",
-        _ => "auto",
+        _ => "manual",
     };
 
     private void QueueEvent(DomNode n, string type) =>

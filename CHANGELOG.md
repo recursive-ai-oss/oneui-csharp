@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `headingoffset` and `headingreset` on any element, `loading` on `<audio>` and `<video>`, `controls` on `<img>` and `switch` on `<input>` no longer fail with `OUI0011`.
 - `DomEvents.IsCancelable("compositionstart")` is true.
 - `resize`, `beforeprint`, `afterprint`, `online`, `offline`, `languagechange`, `pageshow` and `pagehide` no longer bubble: one raised on the document with `ReferenceDocument.RaiseOnDocument` no longer reaches `<window>` handlers.
+- A popover with an unknown `popover` value is `manual`, not `auto`: opening another popover no longer closes it.
 
 ## [1.6.1] - 2026-12-14
 

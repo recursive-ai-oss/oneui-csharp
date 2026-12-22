@@ -70,4 +70,11 @@ public class SubmissionTests
         Assert.Null(h.Dom.Require("#d").GetAttribute("open"));
         Assert.Equal("yes", h.Dom.Require("#d").GetProperty("returnValue"));
     }
+
+    [Fact]
+    public void AnUnknownPopoverValueIsManual()
+    {
+        (Harness h, _) = Mount();
+        Assert.Equal("manual", h.Context.GetElementState(h.Dom.Require("#pop").Id)!.Value.Popover);
+    }
 }
