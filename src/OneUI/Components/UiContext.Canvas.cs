@@ -6,6 +6,9 @@ public sealed partial class UiContext
 {
     private readonly Dictionary<int, CanvasContext2D> _canvases = [];
     private readonly List<CanvasContext2D> _canvasQueue = [];
+
+    // Frames closed early because a later command reads their canvas; they go out first, at the next submit.
+    private readonly List<CanvasFrame> _sealedFrames = [];
     private ICanvasHost? _canvasHost;
     private bool _canvasHostSet;
 
@@ -68,7 +71,28 @@ public sealed partial class UiContext
         if (_canvases.Remove(node, out CanvasContext2D? c))
         {
             _canvasQueue.Remove(c);
+            _sealedFrames.RemoveAll(f => f.Node == node);
         }
+    }
+
+    // Called before a command that reads another canvas (or this one) is recorded. A host replays whole frames, so when the source has
+    // commands waiting, everything waiting becomes frames that precede the command, in the order the canvases were queued.
+    internal void SealCanvasFramesBeforeReading(CanvasImageSource source)
+    {
+        if (source.Kind != CanvasImageSourceKind.Element || !_canvases.TryGetValue(source.Node, out CanvasContext2D? canvas) || !canvas.IsQueued)
+        {
+            return;
+        }
+
+        foreach (CanvasContext2D waiting in _canvasQueue)
+        {
+            if (waiting.Drain() is { } frame)
+            {
+                _sealedFrames.Add(frame);
+            }
+        }
+
+        _canvasQueue.Clear();
     }
 
     internal void CanvasChanged(CanvasContext2D canvas)
@@ -113,17 +137,24 @@ public sealed partial class UiContext
 
     private bool SubmitCanvases()
     {
-        if (_canvasQueue.Count == 0)
+        if (_canvasQueue.Count == 0 && _sealedFrames.Count == 0)
         {
             return false;
         }
 
         CanvasContext2D[] queue = [.. _canvasQueue];
+        CanvasFrame[] sealedFrames = [.. _sealedFrames];
         _canvasQueue.Clear();
+        _sealedFrames.Clear();
         ICanvasHost? host = CanvasHost;
         _busy = true;
         try
         {
+            foreach (CanvasFrame frame in sealedFrames)
+            {
+                host?.SubmitCanvas(frame);
+            }
+
             foreach (CanvasContext2D canvas in queue)
             {
                 CanvasFrame? frame = canvas.Drain();

@@ -42,7 +42,7 @@ The bitmap is `width` × `height` pixels from the element's attributes (300 × 1
 
 ## The command stream (the backend seam)
 
-`ICanvasHost.SubmitCanvas(CanvasFrame)` is called after the change set that created the canvas or changed its attributes was applied, once per canvas per commit, on the UI thread. A `CanvasFrame` is immutable and holds:
+`ICanvasHost.SubmitCanvas(CanvasFrame)` is called after the change set that created the canvas or changed its attributes was applied, on the UI thread: once per canvas per commit, except that `DrawImage` or a pattern whose source is a canvas with drawing still waiting first closes the waiting frames. A commit can then send several frames for one canvas; a host replays frames in the order it receives them, and the source holds what was drawn before the call. A `CanvasFrame` is immutable and holds:
 
 | Member | Meaning |
 |---|---|

@@ -577,7 +577,8 @@ public interface ICanvasHost
 {
     /// <summary>
     /// Applies a frame, after the change set that created the canvas or changed its attributes has been applied. The bitmap persists between
-    /// frames. Not called for a canvas removed in the same commit.
+    /// frames. Not called for a canvas removed in the same commit. A commit can send several frames for one canvas, when a command read a
+    /// canvas that had drawing waiting: replay them in the order received.
     /// </summary>
     /// <param name="frame">The frame.</param>
     void SubmitCanvas(CanvasFrame frame);

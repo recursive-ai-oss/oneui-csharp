@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - In `ReferenceDocument`, clicking a checkbox that has the `checked` attribute unchecks it (it used to stay checked), and clicking a radio button unchecks the others with the same name and form. A component test that relied on either behaves differently.
 - `ReferenceDocument` reset buttons raise `reset` and, unless it is prevented, restore the form's controls to their defaults. They used to do nothing.
 - Media events (`play`, `pause`, `ended`, `timeupdate` and the rest) no longer bubble: an `on:play` on an element around a `<video>` or `<audio>` no longer runs, as in a browser. Put it on the media element.
+- `DrawImage` and patterns whose source is a canvas drawn in the same handler now show that drawing. They drew nothing when the destination canvas had been used first. A commit can now send more than one frame for a canvas, in the order they are to be replayed.
 - `headingoffset` and `headingreset` on any element, `loading` on `<audio>` and `<video>`, `controls` on `<img>` and `switch` on `<input>` no longer fail with `OUI0011`.
 - `DomEvents.IsCancelable("compositionstart")` is true.
 - `resize`, `beforeprint`, `afterprint`, `online`, `offline`, `languagechange`, `pageshow` and `pagehide` no longer bubble: one raised on the document with `ReferenceDocument.RaiseOnDocument` no longer reaches `<window>` handlers.

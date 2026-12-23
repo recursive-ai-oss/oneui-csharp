@@ -339,6 +339,11 @@ public sealed class CanvasContext2D
         {
             ArgumentNullException.ThrowIfNull(value);
             _state.Fill = value;
+            if (value.Pattern is { } pattern)
+            {
+                _ui.SealCanvasFramesBeforeReading(pattern.Source);
+            }
+
             Emit(new CanvasCommand(CanvasOp.SetFillStyle, Arg: value.Snapshot(this)));
         }
     }
@@ -352,6 +357,11 @@ public sealed class CanvasContext2D
         {
             ArgumentNullException.ThrowIfNull(value);
             _state.Stroke = value;
+            if (value.Pattern is { } pattern)
+            {
+                _ui.SealCanvasFramesBeforeReading(pattern.Source);
+            }
+
             Emit(new CanvasCommand(CanvasOp.SetStrokeStyle, Arg: value.Snapshot(this)));
         }
     }
@@ -1231,6 +1241,7 @@ public sealed class CanvasContext2D
         ArgumentNullException.ThrowIfNull(image);
         if (Finite(numbers))
         {
+            _ui.SealCanvasFramesBeforeReading(image);
             Emit(new CanvasCommand(CanvasOp.DrawImage, Arg: image, Numbers: numbers));
         }
     }
