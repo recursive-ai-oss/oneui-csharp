@@ -19,6 +19,20 @@ internal sealed class CssIssue
 
     public DiagnosticDescriptor Descriptor { get; }
 
+    /// <summary>Whether an error, not just a warning, was added from <paramref name="from"/> on: an error drops the declaration.</summary>
+    public static bool AnyError(List<CssIssue> issues, int from)
+    {
+        for (int i = from; i < issues.Count; i++)
+        {
+            if (issues[i].Descriptor.DefaultSeverity == DiagnosticSeverity.Error)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public int Start { get; }
 
     public int End { get; }
@@ -186,6 +200,12 @@ internal static partial class CssSupport
             string expected = "a value matching '" + (syntax.Length > 200 ? syntax.Substring(0, 200) + "..." : syntax) + "' (CSS value syntax" + keywords + ")";
             string? hint = ValueHint(name, v);
             issues.Add(new CssIssue(Diag.CssValue, vs, vs + v.Length, v, property, hint is null ? expected : expected + "; " + hint));
+        }
+        else if (CssValueSyntax.EasingOutOfRange(v) is { } easing)
+        {
+            int at = vs + v.IndexOf(easing, StringComparison.Ordinal);
+            issues.Add(new CssIssue(Diag.CssValueWarning, at, at + easing.Length, easing, property,
+                "cubic-bezier() with x coordinates from 0 to 1, or steps() with at least one step (two with jump-none); the browser drops this declaration"));
         }
     }
 
@@ -389,7 +409,7 @@ internal sealed class CssProcessor
                 issues.Add(new CssIssue(i.Descriptor, i.Start + baseOffset, i.End + baseOffset, i.Args));
             }
 
-            if (local.Count == 0)
+            if (!CssIssue.AnyError(local, 0))
             {
                 result.Add(new KeyValuePair<string, string>(prop.ToLowerInvariant(), value.Trim()));
             }
@@ -763,7 +783,7 @@ internal sealed class CssProcessor
 
             int before = _issues.Count;
             CssSupport.CheckDeclaration(prop, value, ps, vs, _issues);
-            if (_issues.Count == before)
+            if (!CssIssue.AnyError(_issues, before))
             {
                 _out.Append(prop.Trim()).Append(':').Append(value.Trim()).Append(';');
             }
@@ -895,7 +915,7 @@ internal sealed class CssProcessor
             string value = _css.Substring(colon + 1, end - colon - 1);
             int before = _issues.Count;
             CssSupport.CheckDeclaration(prop, value, s, colon + 1, _issues);
-            if (_issues.Count == before && scope.Pseudos is not null)
+            if (!CssIssue.AnyError(_issues, before) && scope.Pseudos is not null)
             {
                 foreach (string pe in scope.Pseudos)
                 {
@@ -907,7 +927,7 @@ internal sealed class CssProcessor
                 }
             }
 
-            if (_issues.Count == before)
+            if (!CssIssue.AnyError(_issues, before))
             {
                 decls.Append(prop).Append(':').Append(value.Trim()).Append(';');
             }
@@ -1377,29 +1397,10 @@ internal sealed class CssProcessor
     private string? CheckSelector(string sel, int offset, bool nested)
     {
         string? subject = null;
+        int subjectEnd = 0;
         for (int i = 0; i < sel.Length; i++)
         {
             char c = sel[i];
-            if (c == '\\')
-            {
-                i++;
-                continue;
-            }
-
-            if (c == '/' && i + 1 < sel.Length && sel[i + 1] == '*')
-            {
-                int close2 = sel.IndexOf("*/", i + 2, StringComparison.Ordinal);
-                i = close2 < 0 ? sel.Length : close2 + 1;
-                continue;
-            }
-
-            // A pseudo-element is only allowed in the last compound selector (Selectors 4 section 3.6): it has no descendants or siblings.
-            if (subject is not null && (c is '>' or '+' or '~' || (char.IsWhiteSpace(c) && HasMoreSelector(sel, i))))
-            {
-                _issues.Add(new CssIssue(Diag.CssUnsupported, offset + i, offset + sel.Length, "Nothing can be selected after '::" + subject + "': a pseudo-element has no descendants or siblings"));
-                return subject;
-            }
-
             if (c == '[')
             {
                 int e = sel.IndexOf(']', i);
@@ -1455,6 +1456,7 @@ internal sealed class CssProcessor
                     else
                     {
                         subject = "scroll-button";
+                        subjectEnd = close + 1;
                     }
 
                     i = close;
@@ -1471,6 +1473,7 @@ internal sealed class CssProcessor
                 else
                 {
                     subject = name;
+                    subjectEnd = ne;
                 }
 
                 i = ne - 1;
@@ -1519,7 +1522,40 @@ internal sealed class CssProcessor
             i = functional ? close : ne - 1;
         }
 
+        if (subject is not null)
+        {
+            CheckNothingFollows(sel, subjectEnd, offset, subject);
+        }
+
         return subject;
+    }
+
+    // A pseudo-element is only allowed in the last compound selector (Selectors 4 section 3.6): it has no descendants or siblings.
+    private void CheckNothingFollows(string sel, int from, int offset, string subject)
+    {
+        for (int i = from; i < sel.Length; i++)
+        {
+            char c = sel[i];
+            if (c == '(')
+            {
+                i = MatchParen(sel, i);
+            }
+            else if (c == '[')
+            {
+                int e = sel.IndexOf(']', i);
+                i = e < 0 ? sel.Length : e;
+            }
+            else if (c == '/' && i + 1 < sel.Length && sel[i + 1] == '*')
+            {
+                int e = sel.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                i = e < 0 ? sel.Length : e + 1;
+            }
+            else if (c is '>' or '+' or '~' || (char.IsWhiteSpace(c) && HasMoreSelector(sel, i)))
+            {
+                _issues.Add(new CssIssue(Diag.CssUnsupportedWarning, offset + i, offset + sel.Length, "Nothing can be selected after '::" + subject + "': a pseudo-element has no descendants or siblings, so this selector matches nothing"));
+                return;
+            }
+        }
     }
 
     // Whether anything but white space and comments follows.

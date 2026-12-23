@@ -146,7 +146,7 @@ public class DiagnosticTests
     [InlineData(".a::before .b { color: red }", " .b")]
     [InlineData(".a::before > .b { color: red }", " > .b")]
     [InlineData(".a::after+.b { color: red }", "+.b")]
-    public void NothingFollowsAPseudoElement(string css, string at) => ExpectCss("OUI0103", css, at);
+    public void NothingFollowsAPseudoElement(string css, string at) => ExpectCssWarning("OUI0103", css, at);
 
     [Theory]
     [InlineData("cubic-bezier(2, 0, 1, 1)")]
@@ -154,7 +154,23 @@ public class DiagnosticTests
     [InlineData("steps(0)")]
     [InlineData("steps(1, jump-none)")]
     public void EasingArgumentsOutOfRange(string easing) =>
-        ExpectCss("OUI0102", ".a { transition-timing-function: " + easing + " }", easing);
+        ExpectCssWarning("OUI0102", ".a { transition-timing-function: " + easing + " }", easing);
+
+    // 1.6.1 built these, so they warn and the output is what it was.
+    private static void ExpectCssWarning(string id, string css, string at)
+    {
+        ExpectCss(id, css, at);
+        Gen.Result r = Gen.Run(Body, "<p class=\"a\">x</p>", css);
+        Assert.Equal(DiagnosticSeverity.Warning, Assert.Single(r.Diagnostics).Severity);
+        Assert.Contains(css.Contains("easing", StringComparison.Ordinal) || css.Contains("timing", StringComparison.Ordinal) ? "transition-timing-function:" : "color:red", r.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnErrorAfterAPseudoElementStaysAnError()
+    {
+        Gen.Result r = Gen.Run(Body, "<p class=\"a\">x</p>", ".a::before .b:first-child { color: red }");
+        Assert.Contains(r.Diagnostics, d => d.Id == "OUI0103" && d.Severity == DiagnosticSeverity.Error);
+    }
 
     [Fact]
     public void AnUnclosedRuleIsReportedAtItsBrace() => ExpectCss("OUI0100", ".a { color: red;", "{");

@@ -127,6 +127,65 @@ internal static class CssValueSyntax
     }
 
     /// <summary>True when the value holds a function whose result is only known at run time.</summary>
+    /// <summary>The first cubic-bezier() or steps() in a value whose numbers are out of range, as written; null when there is none.</summary>
+    public static string? EasingOutOfRange(string value) => CssValueTokens.Parse(value) is { } values ? FirstBadEasing(value, values) : null;
+
+    private static string? FirstBadEasing(string value, List<Cv> values)
+    {
+        foreach (Cv v in values)
+        {
+            if (v.Kind == CvKind.Function && !EasingInRange(v))
+            {
+                int at = value.IndexOf(v.Text + "(", StringComparison.OrdinalIgnoreCase);
+                int close = at < 0 ? -1 : value.IndexOf(')', at);
+                return close < 0 ? value : value.Substring(at, close - at + 1);
+            }
+
+            if (v.Kids is { } kids && FirstBadEasing(value, kids) is { } nested)
+            {
+                return nested;
+            }
+        }
+
+        return null;
+    }
+
+    // CSS Easing 1: the x coordinates of cubic-bezier() are in [0, 1]; steps() takes at least one step, two with jump-none. A math
+    // function is left to the browser, which clamps its result.
+    private static bool EasingInRange(Cv f)
+    {
+        bool bezier = string.Equals(f.Text, "cubic-bezier", StringComparison.OrdinalIgnoreCase);
+        if (f.Kids is null || !(bezier || string.Equals(f.Text, "steps", StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        var args = new List<Cv>();
+        foreach (Cv a in f.Kids)
+        {
+            if (a.Kind != CvKind.Comma)
+            {
+                args.Add(a);
+            }
+        }
+
+        if (bezier)
+        {
+            for (int i = 0; i < args.Count; i += 2)
+            {
+                if (args[i].Kind == CvKind.Number && (args[i].Num < 0 || args[i].Num > 1))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        int min = args.Count > 1 && string.Equals(args[1].Text, "jump-none", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
+        return args.Count == 0 || args[0].Kind != CvKind.Number || args[0].Num >= min;
+    }
+
     public static bool HasSubstitution(List<Cv> values)
     {
         foreach (Cv v in values)
@@ -813,7 +872,7 @@ internal static class CssValueSyntax
                         ok = v.Kind == CvKind.Delim && v.Text == "/";
                         break;
                     case GKind.Func:
-                        ok = v.Kind == CvKind.Function && string.Equals(v.Text, n.Text, StringComparison.OrdinalIgnoreCase) && FunctionBody(n, v) && EasingInRange(v);
+                        ok = v.Kind == CvKind.Function && string.Equals(v.Text, n.Text, StringComparison.OrdinalIgnoreCase) && FunctionBody(n, v);
                         break;
                     case GKind.Type:
                         ok = TypeMatches(n, v);
@@ -844,42 +903,6 @@ internal static class CssValueSyntax
             start[0] = true;
             bool[] end = Eval(n.Kids[0], inner, start);
             return end[inner.Count];
-        }
-
-        // CSS Easing 1: the x coordinates of cubic-bezier() are in [0, 1]; steps() takes at least one step, two with jump-none. A math
-        // function is left to the browser, which clamps its result.
-        private static bool EasingInRange(Cv f)
-        {
-            bool bezier = string.Equals(f.Text, "cubic-bezier", StringComparison.OrdinalIgnoreCase);
-            if (f.Kids is null || !(bezier || string.Equals(f.Text, "steps", StringComparison.OrdinalIgnoreCase)))
-            {
-                return true;
-            }
-
-            var args = new List<Cv>();
-            foreach (Cv a in f.Kids)
-            {
-                if (a.Kind != CvKind.Comma)
-                {
-                    args.Add(a);
-                }
-            }
-
-            if (bezier)
-            {
-                for (int i = 0; i < args.Count; i += 2)
-                {
-                    if (args[i].Kind == CvKind.Number && (args[i].Num < 0 || args[i].Num > 1))
-                    {
-                        return false;
-                    }
-                }
-
-                return true;
-            }
-
-            int min = args.Count > 1 && string.Equals(args[1].Text, "jump-none", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
-            return args.Count == 0 || args[0].Kind != CvKind.Number || args[0].Num >= min;
         }
 
         private bool PropRefMatches(GNode n, Cv v)

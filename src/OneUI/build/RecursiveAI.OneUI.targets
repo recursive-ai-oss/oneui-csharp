@@ -12,6 +12,12 @@
     <CompilerVisibleProperty Include="OneUIStrictTemplates" />
   </ItemGroup>
 
+  <!-- OUI0102 and OUI0103 are errors, except for the newest CSS checks, which warn. Keep those warnings from failing a build that
+       treats warnings as errors; this has no effect on the errors. -->
+  <PropertyGroup>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);OUI0102;OUI0103</WarningsNotAsErrors>
+  </PropertyGroup>
+
   <!-- Development builds carry what a running app needs to re-apply an edited template in place (a table of each template's
        expressions and handlers, and the line of each element). OneUIHotReload is true in Debug and false otherwise unless the project sets
        it. False writes none of it, and the feature switch lets the trimmer and NativeAOT remove the code that reads it. -->

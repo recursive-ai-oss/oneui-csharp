@@ -109,6 +109,15 @@ internal sealed class TemplateInterpreter
 
     private void Report(DiagnosticDescriptor d, int start, int end, params object[] args) => Problems.Add(new Problem { Descriptor = d, Start = start, End = end, Args = args });
 
+    // A CSS warning does not reject a reload; the next build reports it.
+    private void ReportError(CssIssue issue)
+    {
+        if (issue.Descriptor.DefaultSeverity == DiagnosticSeverity.Error)
+        {
+            Report(issue.Descriptor, issue.Start, issue.End, issue.Args);
+        }
+    }
+
     private void Need(string what, int start, int end) => Problems.Add(new Problem { Needs = what, Start = start, End = end });
 
     private static HotBlock Seq(List<HotBlock> steps) => (s, p, b, rows) =>
@@ -420,7 +429,7 @@ internal sealed class TemplateInterpreter
             List<KeyValuePair<string, string>> declarations = CssProcessor.ParseInline(a.Literal, a.ValueStart, issues);
             foreach (CssIssue ci in issues)
             {
-                Report(ci.Descriptor, ci.Start, ci.End, ci.Args);
+                ReportError(ci);
             }
 
             bool fixedStyle = _forwardTag is not null;
@@ -545,10 +554,10 @@ internal sealed class TemplateInterpreter
         CssSupport.CheckDeclaration(prop, a.HasExpr ? "var(--bound)" : a.Literal, a.NameStart + a.Colon + 1, a.ValueStart, issues);
         foreach (CssIssue ci in issues)
         {
-            Report(ci.Descriptor, ci.Start, ci.End, ci.Args);
+            ReportError(ci);
         }
 
-        if (issues.Count > 0)
+        if (CssIssue.AnyError(issues, 0))
         {
             return null;
         }

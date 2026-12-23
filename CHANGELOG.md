@@ -12,8 +12,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - `resize`, `beforeprint`, `afterprint`, `online`, `offline`, `languagechange`, `pageshow` and `pagehide` no longer bubble: one raised on the document with `ReferenceDocument.RaiseOnDocument` no longer reaches `<window>` handlers.
 - A popover with an unknown `popover` value is `manual`, not `auto`: opening another popover no longer closes it.
 - An unclosed block of a style rule (`OUI0100`) is reported at its `{` again, not at the start of the selector.
-- A selector that continues after a pseudo-element, such as `.a::before .b`, is `OUI0103`. It used to build and match nothing, so a stylesheet that built before may now fail.
-- `cubic-bezier()` with an x coordinate outside 0 to 1, and `steps()` with too few steps, are `OUI0102`. A stylesheet that built before may now fail; the browser was dropping those declarations.
+- A selector that continues after a pseudo-element, such as `.a::before .b`, now gets an `OUI0103` warning: it matches nothing. It is a warning, not an error, so a build that worked still works.
+- `cubic-bezier()` with an x coordinate outside 0 to 1, and `steps()` with too few steps, now get an `OUI0102` warning: the browser drops those declarations. It is a warning, not an error, and the package keeps it one in projects that treat warnings as errors.
 
 ## [1.6.1] - 2026-12-14
 

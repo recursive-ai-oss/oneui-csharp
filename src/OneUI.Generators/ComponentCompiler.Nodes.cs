@@ -441,7 +441,7 @@ internal sealed partial class ComponentCompiler
             Report(ci.Descriptor, ci.Start, ci.End, ci.Args);
         }
 
-        if (issues.Count > 0)
+        if (CssIssue.AnyError(issues, 0))
         {
             return;
         }

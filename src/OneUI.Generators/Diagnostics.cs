@@ -108,6 +108,11 @@ internal static class Diag
     public static readonly DiagnosticDescriptor CssValue = E("OUI0102", "Invalid CSS value", "'{0}' is not a valid value for '{1}'; expected {2}");
     public static readonly DiagnosticDescriptor CssUnsupported = E("OUI0103", "Unsupported CSS construct", "{0}");
 
+    // Checks added after 1.6.1 under the same ids. They warn and leave the output alone, so that an update does not break a build.
+    public static readonly DiagnosticDescriptor CssValueWarning = E("OUI0102", "Invalid CSS value",
+        "'{0}' is not a valid value for '{1}'; expected {2}", DiagnosticSeverity.Warning);
+    public static readonly DiagnosticDescriptor CssUnsupportedWarning = E("OUI0103", "Unsupported CSS construct", "{0}", DiagnosticSeverity.Warning);
+
     public static readonly DiagnosticDescriptor CssPseudoProperty = E("OUI0104", "CSS property not allowed in a pseudo-element",
         "'{0}' does not apply to '{1}': {2}");
 
