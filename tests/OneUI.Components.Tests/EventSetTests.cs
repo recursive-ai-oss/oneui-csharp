@@ -254,4 +254,14 @@ public class EventSetTests
         }
     }
 
+
+    [Fact]
+    public void MediaEventsDoNotBubble()
+    {
+        foreach (string type in new[] { "play", "pause", "playing", "ended", "timeupdate", "volumechange", "loadedmetadata", "canplay", "seeked", "progress" })
+        {
+            Assert.False(DomEvents.Bubbles(type), type);
+        }
+    }
+
 }

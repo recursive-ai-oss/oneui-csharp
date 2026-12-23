@@ -340,7 +340,9 @@ public static class DomEvents
 
     /// <summary>Whether an event of this type bubbles to ancestors' listeners (UI Events and HTML specifications).</summary>
     /// <param name="type">The DOM event type.</param>
-    /// <returns><see langword="false"/> for <c>focus</c>, <c>blur</c>, <c>mouseenter</c>, <c>mouseleave</c>, <c>pointerenter</c>, <c>pointerleave</c>, <c>selectionchange</c>, <c>load</c>, <c>error</c>, <c>scroll</c>, <c>cancel</c>, <c>close</c>, <c>toggle</c>, <c>beforetoggle</c>, <c>invalid</c>, <c>cuechange</c>, <c>scrollend</c>, <c>contextlost</c>, <c>contextrestored</c>, <c>resize</c>, <c>beforeprint</c>, <c>afterprint</c>, <c>online</c>, <c>offline</c>, <c>languagechange</c>, <c>pageshow</c> and <c>pagehide</c>.</returns>
+    /// <returns><see langword="false"/> for <c>focus</c>, <c>blur</c>, <c>mouseenter</c>, <c>mouseleave</c>, <c>pointerenter</c>, <c>pointerleave</c>, <c>selectionchange</c>, <c>load</c>, <c>error</c>, <c>scroll</c>, <c>cancel</c>, <c>close</c>, <c>toggle</c>, <c>beforetoggle</c>, <c>invalid</c>, <c>cuechange</c>, <c>scrollend</c>, <c>contextlost</c>, <c>contextrestored</c>, <c>resize</c>, <c>beforeprint</c>, <c>afterprint</c>, <c>online</c>, <c>offline</c>, <c>languagechange</c>, <c>pageshow</c>, <c>pagehide</c> and the media element events (<c>play</c>, <c>pause</c>, <c>timeupdate</c>, <c>ended</c> and the rest).</returns>
     public static bool Bubbles(string type) => type is not ("focus" or "blur" or "mouseenter" or "mouseleave" or "pointerenter" or "pointerleave" or "selectionchange" or "load" or "error" or "scroll" or "cancel" or "close" or "toggle" or "beforetoggle" or "invalid" or "cuechange" or "scrollend" or "contextlost" or "contextrestored"
-        or "resize" or "beforeprint" or "afterprint" or "online" or "offline" or "languagechange" or "pageshow" or "pagehide");
+        or "resize" or "beforeprint" or "afterprint" or "online" or "offline" or "languagechange" or "pageshow" or "pagehide"
+        or "loadstart" or "progress" or "suspend" or "abort" or "emptied" or "stalled" or "loadedmetadata" or "loadeddata" or "canplay" or "canplaythrough"
+        or "playing" or "waiting" or "seeking" or "seeked" or "ended" or "durationchange" or "timeupdate" or "play" or "pause" or "ratechange" or "volumechange");
 }
