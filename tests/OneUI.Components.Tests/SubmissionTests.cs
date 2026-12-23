@@ -77,4 +77,47 @@ public class SubmissionTests
         (Harness h, _) = Mount();
         Assert.Equal("manual", h.Context.GetElementState(h.Dom.Require("#pop").Id)!.Value.Popover);
     }
+
+    [Fact]
+    public void ACheckedCheckboxUnchecksOnClick()
+    {
+        (Harness h, _) = Mount();
+        h.Dom.Click("#tick");
+        Assert.Equal("false", h.Dom.Require("#tick").GetProperty("checked"));
+    }
+
+    [Fact]
+    public void ClickingARadioUnchecksTheRestOfItsGroupOnly()
+    {
+        (Harness h, _) = Mount();
+        h.Dom.Click("#r2");
+        Assert.Equal("true", h.Dom.Require("#r2").GetProperty("checked"));
+        Assert.Equal("false", h.Dom.Require("#r1").GetProperty("checked"));
+        Assert.Null(h.Dom.Require("#outsideRadio").GetProperty("checked"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AResetButtonRestoresDefaultsUnlessPrevented(bool prevent)
+    {
+        (Harness h, Submission s) = Mount();
+        s.KeepOnReset = prevent;
+        h.Dom.Input("#text", "x");
+        h.Dom.Input("#area", "y");
+        h.Dom.Input("#pick", "a");
+        h.Dom.Click("#tick");
+        h.Dom.Click("#r2");
+
+        h.Dom.Click("#clear");
+
+        string Value(string id, string property = "value") => h.Dom.Require(id).GetProperty(property)!;
+        Assert.Equal("reset ", s.Log);
+        Assert.Equal(prevent ? "x" : "start", Value("#text"));
+        Assert.Equal(prevent ? "y" : "draft", Value("#area"));
+        Assert.Equal(prevent ? "a" : "b", Value("#pick"));
+        Assert.Equal(prevent ? "false" : "true", Value("#tick", "checked"));
+        Assert.Equal(prevent ? "false" : "true", Value("#r1", "checked"));
+        Assert.Equal(prevent ? "true" : "false", Value("#r2", "checked"));
+    }
 }

@@ -13,5 +13,14 @@
   <form id="two" on:submit="Sent"><input id="first" /><input id="second" /></form>
   <form id="off" on:submit="Sent"><input id="offField" /><button disabled>Off</button></form>
   <dialog id="d" open><form method="dialog"><button id="ok" value="yes">OK</button></form></dialog>
+  <form id="r" on:reset="Clearing">
+    <input id="text" value="start" />
+    <textarea id="area">draft</textarea>
+    <input id="tick" type="checkbox" checked />
+    <select id="pick"><option value="a">A</option><option value="b" selected>B</option></select>
+    <input id="r1" type="radio" name="n" checked /><input id="r2" type="radio" name="n" />
+    <button id="clear" type="reset">Clear</button>
+  </form>
+  <input id="outsideRadio" type="radio" name="n" checked />
   <p id="pop" popover="zzz">x</p>
 </div>

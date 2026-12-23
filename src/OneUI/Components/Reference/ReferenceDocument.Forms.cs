@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace OneUI.Components.Reference;
 
-// Form submission after the HTML Standard: submit buttons, the form owner, implicit submission and the constraint checks that can be made
+// Form submission and reset after the HTML Standard: submit and reset buttons, the form owner, implicit submission and the constraint checks that can be made
 // from the document alone.
 public sealed partial class ReferenceDocument
 {
@@ -44,12 +44,15 @@ public sealed partial class ReferenceDocument
         };
     }
 
-    /// <summary>The submit button whose activation a click on <paramref name="n"/> is: the node or an ancestor, unless other interactive content is nearer.</summary>
-    private static DomNode? SubmitButtonFor(DomNode n)
+    private static bool IsResetButton(DomNode n) => !n.IsSvg
+        && ((n.Tag == "input" && InputType(n) == "reset") || (n.Tag == "button" && string.Equals(n.GetAttribute("type"), "reset", StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>The submit or reset button whose activation a click on <paramref name="n"/> is: the node or an ancestor, unless other interactive content is nearer.</summary>
+    private static DomNode? FormButtonFor(DomNode n)
     {
         for (DomNode? a = n; a is not null; a = a.Parent)
         {
-            if (IsSubmitButton(a))
+            if (IsSubmitButton(a) || IsResetButton(a))
             {
                 return a;
             }
@@ -95,6 +98,94 @@ public sealed partial class ReferenceDocument
             }
         });
         return owned;
+    }
+
+    // A radio button group is the radio buttons of one tree with the same non-empty name and the same form owner.
+    private void UncheckRestOfGroup(DomNode radio)
+    {
+        if (radio.GetAttribute("name") is not { Length: > 0 } name)
+        {
+            return;
+        }
+
+        DomNode tree = radio;
+        while (tree.Parent is not null)
+        {
+            tree = tree.Parent;
+        }
+
+        DomNode? form = FormOwner(radio);
+        Walk(tree, x =>
+        {
+            if (!ReferenceEquals(x, radio) && x.Tag == "input" && !x.IsSvg && InputType(x) == "radio" && x.GetAttribute("name") == name
+                && ReferenceEquals(FormOwner(x), form) && IsChecked(x))
+            {
+                x.SetProp("checked", "false");
+            }
+        });
+    }
+
+    private void Reset(DomNode form)
+    {
+        if (!IsAttached(form))
+        {
+            return;
+        }
+
+        var reset = new DomEvent("reset") { Target = form.Id };
+        Dispatch(form, reset);
+        if (reset.DefaultPrevented)
+        {
+            return;
+        }
+
+        foreach (DomNode control in FormElements(form))
+        {
+            RestoreDefault(control);
+        }
+    }
+
+    // Only a property that was set can differ from the default; without one, readers already see the attributes.
+    private void RestoreDefault(DomNode n)
+    {
+        n.UserEdited = false;
+        if (n.Tag == "input" && InputType(n) is "checkbox" or "radio")
+        {
+            bool on = n.GetAttribute("checked") is not null;
+            if (n.GetProperty("checked") is not null)
+            {
+                n.SetProp("checked", on ? "true" : "false");
+            }
+
+            if (on && InputType(n) == "radio")
+            {
+                UncheckRestOfGroup(n);
+            }
+
+            return;
+        }
+
+        if (n.GetProperty("value") is null)
+        {
+            return;
+        }
+
+        switch (n.Tag)
+        {
+            case "textarea":
+                n.SetProp("value", n.TextContent);
+                break;
+            case "select":
+                n.SetProp("value", DefaultOption(n, Options(n)) is { } option ? OptionValue(option) : "");
+                break;
+            case "input" when InputType(n) == "file":
+                n.SetProp("value", "");
+                break;
+            // For these the value is the attribute itself, which a reset does not touch.
+            case "input" when InputType(n) is not ("hidden" or "submit" or "image" or "reset" or "button"):
+                n.SetProp("value", n.GetAttribute("value") ?? "");
+                break;
+        }
     }
 
     private void ImplicitSubmit(DomNode field)
@@ -273,8 +364,7 @@ public sealed partial class ReferenceDocument
         }
     }
 
-    // A required select is missing a value when nothing is selected, or only its placeholder option (HTML, "placeholder label option").
-    private static bool IsMissingSelection(DomNode select)
+    private static List<DomNode> Options(DomNode select)
     {
         var options = new List<DomNode>();
         Walk(select, x =>
@@ -284,12 +374,24 @@ public sealed partial class ReferenceDocument
                 options.Add(x);
             }
         });
-        static string ValueOf(DomNode o) => o.GetAttribute("value") ?? string.Join(' ', o.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        bool single = select.GetAttribute("multiple") is null
-            && (!int.TryParse(select.GetAttribute("size"), NumberStyles.None, CultureInfo.InvariantCulture, out int size) || size <= 1);
-        DomNode? chosen = select.GetProperty("value") is { } now
-            ? options.FirstOrDefault(o => ValueOf(o) == now)
-            : options.LastOrDefault(o => o.GetAttribute("selected") is not null) ?? (single ? options.FirstOrDefault(o => !IsDisabled(o)) : null);
-        return chosen is null || (single && ReferenceEquals(chosen, options[0]) && ReferenceEquals(chosen.Parent, select) && ValueOf(chosen).Length == 0);
+        return options;
+    }
+
+    private static string OptionValue(DomNode option) =>
+        option.GetAttribute("value") ?? string.Join(' ', option.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private static bool ShowsOneOption(DomNode select) => select.GetAttribute("multiple") is null
+        && (!int.TryParse(select.GetAttribute("size"), NumberStyles.None, CultureInfo.InvariantCulture, out int size) || size <= 1);
+
+    // The option selected before anyone chooses: the last one marked selected, else the first enabled one of a drop-down.
+    private static DomNode? DefaultOption(DomNode select, List<DomNode> options) =>
+        options.LastOrDefault(o => o.GetAttribute("selected") is not null) ?? (ShowsOneOption(select) ? options.FirstOrDefault(o => !IsDisabled(o)) : null);
+
+    // A required select is missing a value when nothing is selected, or only its placeholder option (HTML, "placeholder label option").
+    private static bool IsMissingSelection(DomNode select)
+    {
+        List<DomNode> options = Options(select);
+        DomNode? chosen = select.GetProperty("value") is { } now ? options.FirstOrDefault(o => OptionValue(o) == now) : DefaultOption(select, options);
+        return chosen is null || (ShowsOneOption(select) && ReferenceEquals(chosen, options[0]) && ReferenceEquals(chosen.Parent, select) && OptionValue(chosen).Length == 0);
     }
 }

@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - `ReferenceDocument` submits forms. Clicking a submit button (or Enter or Space on it), and Enter in a field, checkbox or radio button, now dispatch `submit` as a browser does, including the `form` attribute, labels, `required` and the other constraints (with `invalid` events), `novalidate`, `formnovalidate` and `method="dialog"`. Existing component tests behave differently: a `<button>` without a `type` inside a `<form>` now runs the form's `on:submit` handler, an invalid form gets `invalid` events instead, and a `method="dialog"` form closes its dialog. Add `type="button"` to a button that must not submit.
+- In `ReferenceDocument`, clicking a checkbox that has the `checked` attribute unchecks it (it used to stay checked), and clicking a radio button unchecks the others with the same name and form. A component test that relied on either behaves differently.
+- `ReferenceDocument` reset buttons raise `reset` and, unless it is prevented, restore the form's controls to their defaults. They used to do nothing.
 - `headingoffset` and `headingreset` on any element, `loading` on `<audio>` and `<video>`, `controls` on `<img>` and `switch` on `<input>` no longer fail with `OUI0011`.
 - `DomEvents.IsCancelable("compositionstart")` is true.
 - `resize`, `beforeprint`, `afterprint`, `online`, `offline`, `languagechange`, `pageshow` and `pagehide` no longer bubble: one raised on the document with `ReferenceDocument.RaiseOnDocument` no longer reaches `<window>` handlers.

@@ -88,13 +88,16 @@ public sealed partial class ReferenceDocument
 
     /// <summary>
     /// Clicks the first match as a pointer would: focuses the nearest focusable ancestor-or-self, dispatches <c>click</c> and, unless a
-    /// handler called <c>PreventDefault</c>, runs the activation behavior: a checkbox toggles (a radio button selects) and sends
+    /// handler called <c>PreventDefault</c>, runs the activation behavior: a checkbox toggles (a radio button selects and unchecks the others of its
+    /// group: same name and form owner) and sends
     /// <c>input</c> and <c>change</c>; a <c>label</c> focuses and clicks its control (the <c>for</c> element or its first labelable descendant);
     /// a submit button (a <c>button</c> with no, an unknown or the <c>submit</c> type, or an <c>input</c> of type <c>submit</c> or <c>image</c>)
     /// submits its form owner (the <c>form</c> attribute's element, else the ancestor <c>form</c>). Submitting checks the constraints of the
     /// form's controls unless the form has <c>novalidate</c> or the button <c>formnovalidate</c>: each invalid control gets <c>invalid</c> and
     /// nothing is submitted. Otherwise <c>submit</c> is dispatched at the form and, unless prevented, a form with <c>method="dialog"</c> closes
-    /// its dialog. Nothing navigates, and reset buttons do nothing. Checked constraints are <c>required</c>, the <c>email</c> and <c>url</c>
+    /// its dialog. Nothing navigates. A reset button dispatches <c>reset</c> at its form owner and, unless prevented, puts the form's controls back
+    /// to their defaults (the <c>value</c>, <c>checked</c> and <c>selected</c> attributes and a textarea's content) without <c>input</c> or
+    /// <c>change</c> events. Checked constraints are <c>required</c>, the <c>email</c> and <c>url</c>
     /// types, <c>pattern</c>, <c>minlength</c> (on typed text) and <c>min</c>, <c>max</c> and <c>step</c> of number inputs.
     /// Disabled controls ignore it.
     /// </summary>
@@ -230,18 +233,31 @@ public sealed partial class ReferenceDocument
 
         if (IsToggleInput(n))
         {
-            bool now = n.GetAttribute("type")!.Equals("radio", StringComparison.OrdinalIgnoreCase) || n.GetProperty("checked") != "true";
+            bool radio = InputType(n) == "radio";
+            bool now = radio || !IsChecked(n);
             n.SetProp("checked", now ? "true" : "false");
+            if (radio)
+            {
+                UncheckRestOfGroup(n);
+            }
+
             Dispatch(n, new InputEvent("input") { Target = n.Id, Checked = now });
             Dispatch(n, new InputEvent("change") { Target = n.Id, Checked = now });
             return;
         }
 
-        if (SubmitButtonFor(n) is { } submitter)
+        if (FormButtonFor(n) is { } button)
         {
-            if (!IsDisabled(submitter) && FormOwner(submitter) is { } form)
+            if (!IsDisabled(button) && FormOwner(button) is { } form)
             {
-                Submit(form, submitter);
+                if (IsResetButton(button))
+                {
+                    Reset(form);
+                }
+                else
+                {
+                    Submit(form, button);
+                }
             }
 
             return;
