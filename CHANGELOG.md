@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-23
+
 ### Fixed
 
 - `ReferenceDocument` submits forms. Clicking a submit button (or Enter or Space on it), and Enter in a field, checkbox or radio button, now dispatch `submit` as a browser does, including the `form` attribute, labels, `required` and the other constraints (with `invalid` events), `novalidate`, `formnovalidate` and `method="dialog"`. Existing component tests behave differently: a `<button>` without a `type` inside a `<form>` now runs the form's `on:submit` handler, an invalid form gets `invalid` events instead, and a `method="dialog"` form closes its dialog. Add `type="button"` to a button that must not submit.
