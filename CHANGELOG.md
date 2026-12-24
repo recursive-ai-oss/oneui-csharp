@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-## [1.6.2] - 2026-12-23
+## [1.6.2] - 2026-12-24
 
 ### Fixed
 
