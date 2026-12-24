@@ -159,7 +159,7 @@ at its own due time; `Now` and `PendingCount` show the state.
 The sink reports events through `UiContext.Dispatch(nodeId, DomEvent)` for each node on the path that has a listener (the listeners
 it was told about by `AddListener`). `DomEvent` has `Type`, `Target`, `StopPropagation()` and `PreventDefault()`; the subclass for the type is
 `DomEvents.PayloadOf(type)`: `MouseEvent`, `PointerEvent`, `WheelEvent`, `KeyboardEvent`, `InputEvent`, `CompositionEvent`, `ClipboardEvent`, `DragEvent`, `TouchEvent`, `FocusEvent`, `DomEvent` (the table and payload fields are in [events.md](events.md)). Events travel from the sink to the producer only, so adding payload fields or event types changes no protocol version. An event with the wrong payload class or no
-listener is dropped and reported to `UiContext.Diagnostics`. A dispatch runs as one batch: the state changes its handlers make are one commit.
+listener is dropped and reported to `UiContext.Diagnostics`. One call runs that node's handlers as one batch: the state changes they make are one commit. An event with listeners on several nodes of its path is dispatched once for each of them, so a sink that receives a commit applies it at once, in the middle of the event: the next node's handlers find the document already changed, and so does the default action (a listener that disables or removes a submit button stops the submission).
 
 ## Batches
 

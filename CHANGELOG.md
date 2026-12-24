@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Before you upgrade
+
+- **Component tests.** `ReferenceDocument` now applies each listener's changes before the next one runs. A test that counts `Commits` may see more of them, and a test whose handler disables or removes a submit button now sees the submission stop.
+
 ### Fixed
 
 - `ReferenceDocument` applies what a listener changes before the next listener and before the default action, as a browser does: a `click`, `keydown` or `keyup` listener that disables, removes or retypes a submit button stops the submission, a `label` uses the `for` it has after its listeners ran, and a checkbox or radio button is already changed when its `click` listener runs (and changes back if the event is canceled). A test that counts `Commits` may now see one for each listener.
