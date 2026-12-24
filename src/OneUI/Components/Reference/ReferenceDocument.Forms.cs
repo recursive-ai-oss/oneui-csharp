@@ -47,19 +47,17 @@ public sealed partial class ReferenceDocument
     private static bool IsResetButton(DomNode n) => !n.IsSvg
         && ((n.Tag == "input" && InputType(n) == "reset") || (n.Tag == "button" && string.Equals(n.GetAttribute("type"), "reset", StringComparison.OrdinalIgnoreCase)));
 
-    /// <summary>The submit or reset button whose activation a click on <paramref name="n"/> is: the node or an ancestor, unless other interactive content is nearer.</summary>
+    /// <summary>
+    /// The button or input a click on <paramref name="n"/> activates: the node or an ancestor, unless other interactive content is nearer. Its
+    /// type is not looked at, because a listener may change it before the activation runs.
+    /// </summary>
     private static DomNode? FormButtonFor(DomNode n)
     {
         for (DomNode? a = n; a is not null; a = a.Parent)
         {
-            if (IsSubmitButton(a) || IsResetButton(a))
-            {
-                return a;
-            }
-
             if (IsInteractive(a))
             {
-                return null;
+                return !a.IsSvg && a.Tag is "button" or "input" ? a : null;
             }
         }
 
@@ -70,6 +68,11 @@ public sealed partial class ReferenceDocument
     {
         if (n.GetAttribute("form") is { } id)
         {
+            if (!IsAttached(n))
+            {
+                return null;
+            }
+
             DomNode? named = null;
             Walk(Root, x => named ??= x.IsElement && x.GetAttribute("id") == id ? x : null);
             return named is { Tag: "form", IsSvg: false } ? named : null;
@@ -101,11 +104,12 @@ public sealed partial class ReferenceDocument
     }
 
     // A radio button group is the radio buttons of one tree with the same non-empty name and the same form owner.
-    private void UncheckRestOfGroup(DomNode radio)
+    private List<DomNode> UncheckRestOfGroup(DomNode radio)
     {
+        var cleared = new List<DomNode>();
         if (radio.GetAttribute("name") is not { Length: > 0 } name)
         {
-            return;
+            return cleared;
         }
 
         DomNode tree = radio;
@@ -121,8 +125,10 @@ public sealed partial class ReferenceDocument
                 && ReferenceEquals(FormOwner(x), form) && IsChecked(x))
             {
                 x.SetProp("checked", "false");
+                cleared.Add(x);
             }
         });
+        return cleared;
     }
 
     private void Reset(DomNode form)

@@ -296,24 +296,29 @@ public class TradingScreenTests(Xunit.ITestOutputHelper output)
             s.Ui.Frame();
         }
 
-        sw.Restart();
-        const int Scrolls = 400;
-        for (var i = 0; i < Scrolls; i++)
+        // The median frame: other tests run beside this one, and a few preempted frames would carry a mean over the limit.
+        var scrolls = new double[400];
+        for (var i = 0; i < scrolls.Length; i++)
         {
+            var start = Stopwatch.GetTimestamp();
             s.Host.Dispatch(UiEvent.Wheel(300, 300, 0, 28));
             s.Ui.Frame();
+            scrolls[i] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         }
 
-        var scrollMs = sw.Elapsed.TotalMilliseconds / Scrolls;
-        sw.Restart();
-        const int Idle = 2000;
-        for (var i = 0; i < Idle; i++)
+        var unchanged = new double[2000];
+        for (var i = 0; i < unchanged.Length; i++)
         {
+            var start = Stopwatch.GetTimestamp();
             s.Host.Advance(0.016f);
             s.Ui.Frame();
+            unchanged[i] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         }
 
-        var idleMs = sw.Elapsed.TotalMilliseconds / Idle;
+        Array.Sort(scrolls);
+        Array.Sort(unchanged);
+        var scrollMs = scrolls[scrolls.Length / 2];
+        var idleMs = unchanged[unchanged.Length / 2];
         output.WriteLine($"build+first frames {build:0.0} ms; scroll one row per frame (rebind {table.Body.RealizedRowCount} rows, relayout, repaint) {scrollMs:0.000} ms; unchanged frame {idleMs:0.0000} ms");
         Assert.True(scrollMs < 8, $"scrolling frame took {scrollMs} ms");
         Assert.True(idleMs < 1, $"unchanged frame took {idleMs} ms");

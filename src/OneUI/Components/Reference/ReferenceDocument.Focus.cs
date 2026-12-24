@@ -167,6 +167,8 @@ public sealed partial class ReferenceDocument
 
     private void PressOn(DomNode n, string key, EventModifiers modifiers)
     {
+        // A key does not activate an element that its own listeners took out of the document.
+        bool wasAttached = IsAttached(n);
         var down = new KeyboardEvent("keydown") { Target = n.Id, Key = key, Code = key, Modifiers = modifiers };
         Dispatch(n, down);
         if (!down.DefaultPrevented)
@@ -175,11 +177,11 @@ public sealed partial class ReferenceDocument
             {
                 MoveFocus(NextInTabOrder(ActiveElement ?? n, (modifiers & EventModifiers.Shift) != 0));
             }
-            else if (key == "Enter" && IsEnterActivated(n))
+            else if (key == "Enter" && IsEnterActivated(n) && (IsAttached(n) || !wasAttached))
             {
                 ClickNode(n, pointer: false);
             }
-            else if (key == "Enter")
+            else if (key == "Enter" && IsAttached(n))
             {
                 ImplicitSubmit(n);
             }
@@ -187,7 +189,7 @@ public sealed partial class ReferenceDocument
 
         var up = new KeyboardEvent("keyup") { Target = n.Id, Key = key, Code = key, Modifiers = modifiers };
         Dispatch(n, up);
-        if (!down.DefaultPrevented && !up.DefaultPrevented && (key == " " || key == "Space") && IsSpaceActivated(n))
+        if (!down.DefaultPrevented && !up.DefaultPrevented && (key == " " || key == "Space") && IsSpaceActivated(n) && (IsAttached(n) || !wasAttached))
         {
             ClickNode(n, pointer: false);
         }
@@ -224,31 +226,58 @@ public sealed partial class ReferenceDocument
             }
         }
 
+        // As in DOM dispatch, what the click activates is settled before any listener runs; its state (type, disabled, form, for)
+        // is read afterwards, when the listeners' changes are in the document.
+        DomNode? button = FormButtonFor(n);
+        DomNode? label = pointer ? LabelFor(n) : null;
+
+        // A checkbox or radio button changes before the click event, and changes back if the event is canceled.
+        bool toggle = IsToggleInput(n);
+        bool radio = toggle && InputType(n) == "radio";
+        bool wasChecked = toggle && IsChecked(n);
+        var groupWasChecked = new List<DomNode>();
+        if (toggle)
+        {
+            bool now = radio || !wasChecked;
+            n.SetProp("checked", now ? "true" : "false");
+            if (radio)
+            {
+                groupWasChecked = UncheckRestOfGroup(n);
+            }
+        }
+
         var click = new MouseEvent("click") { Target = n.Id };
         Dispatch(n, click);
         if (click.DefaultPrevented)
         {
-            return;
-        }
-
-        if (IsToggleInput(n))
-        {
-            bool radio = InputType(n) == "radio";
-            bool now = radio || !IsChecked(n);
-            n.SetProp("checked", now ? "true" : "false");
-            if (radio)
+            if (toggle)
             {
-                UncheckRestOfGroup(n);
+                n.SetProp("checked", wasChecked ? "true" : "false");
+                foreach (DomNode other in groupWasChecked)
+                {
+                    other.SetProp("checked", "true");
+                }
             }
 
-            Dispatch(n, new InputEvent("input") { Target = n.Id, Checked = now });
-            Dispatch(n, new InputEvent("change") { Target = n.Id, Checked = now });
             return;
         }
 
-        if (FormButtonFor(n) is { } button)
+        if (toggle)
         {
-            if (!IsDisabled(button) && FormOwner(button) is { } form)
+            // A radio button that was already checked has not changed, so browsers raise nothing.
+            if (IsAttached(n) && !(radio && wasChecked))
+            {
+                bool now = IsChecked(n);
+                Dispatch(n, new InputEvent("input") { Target = n.Id, Checked = now });
+                Dispatch(n, new InputEvent("change") { Target = n.Id, Checked = now });
+            }
+
+            return;
+        }
+
+        if (button is not null)
+        {
+            if (!IsDisabled(button) && (IsSubmitButton(button) || IsResetButton(button)) && FormOwner(button) is { } form)
             {
                 if (IsResetButton(button))
                 {
@@ -263,7 +292,7 @@ public sealed partial class ReferenceDocument
             return;
         }
 
-        if (pointer && LabelFor(n) is { } label && LabeledControl(label) is { } control && !ReferenceEquals(control, n) && !IsDisabled(control))
+        if (label is not null && LabeledControl(label) is { } control && !ReferenceEquals(control, n) && !IsDisabled(control))
         {
             // A label's activation behavior: the control is focused and receives a click of its own (HTML, "label" element).
             FocusRequested(control);
@@ -297,6 +326,11 @@ public sealed partial class ReferenceDocument
     {
         if (label.GetAttribute("for") is { } id)
         {
+            if (!IsAttached(label))
+            {
+                return null;
+            }
+
             DomNode? target = null;
             Walk(Root, x => target ??= x.IsElement && x.GetAttribute("id") == id ? x : null);
             return target is not null && IsLabelable(target) ? target : null;

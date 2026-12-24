@@ -1,0 +1,16 @@
+<div id="root" on:play="Heard">
+  <form id="form" on:submit="Submitted">
+    <template if="{!Removed}">
+      <button id="send" type="{TypeNow}" disabled="{Disabled}" on:click="Change" on:keydown="KeyDown" on:keyup="KeyUp"><span id="inner" on:click="Change">Send</span></button>
+    </template>
+    <input id="box" type="checkbox" checked="{Ticked}" on:click="BoxClicked" on:change="Changed">
+    <input id="radio" type="radio" name="r" checked on:input="Changed" on:change="Changed">
+    <input id="other" type="radio" name="r" on:click="Nothing">
+  </form>
+  <label id="label" for="{ForNow}" on:click="Retarget">Name</label>
+  <input id="first" on:click="ClickedFirst">
+  <input id="second" on:click="ClickedSecond">
+  <my-player id="player"><span id="custom">x</span></my-player>
+  <video id="video"></video>
+  <p id="quoted" title="{Echo(&quot;a &amp; b&quot;)}">{Echo("&amp;")}</p>
+</div>

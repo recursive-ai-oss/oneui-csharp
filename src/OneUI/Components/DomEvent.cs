@@ -345,4 +345,9 @@ public static class DomEvents
         or "resize" or "beforeprint" or "afterprint" or "online" or "offline" or "languagechange" or "pageshow" or "pagehide"
         or "loadstart" or "progress" or "suspend" or "abort" or "emptied" or "stalled" or "loadedmetadata" or "loadeddata" or "canplay" or "canplaythrough"
         or "playing" or "waiting" or "seeking" or "seeked" or "ended" or "durationchange" or "timeupdate" or "play" or "pause" or "ratechange" or "volumechange");
+
+    // Names only media elements give a meaning of their own; on any other element an event so named is some custom event.
+    internal static bool IsMediaOnly(string type) => type is "loadstart" or "suspend" or "emptied" or "stalled" or "loadedmetadata" or "loadeddata"
+        or "canplay" or "canplaythrough" or "playing" or "waiting" or "seeking" or "seeked" or "ended" or "durationchange" or "timeupdate" or "play"
+        or "pause" or "ratechange" or "volumechange";
 }

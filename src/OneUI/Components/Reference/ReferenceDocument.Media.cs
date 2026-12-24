@@ -52,7 +52,7 @@ public sealed partial class ReferenceDocument
                 events = ["pause"];
                 break;
             case MediaCommand.Load:
-                s = s with { CurrentTime = 0, Paused = true, Ended = false };
+                s = s with { CurrentTime = 0, Paused = true, Ended = false, PlaybackRate = s.DefaultPlaybackRate };
                 events = ["emptied", "loadstart", "loadedmetadata", "canplay"];
                 break;
             case MediaCommand.SetCurrentTime:

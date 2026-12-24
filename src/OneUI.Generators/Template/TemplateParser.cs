@@ -532,7 +532,7 @@ internal sealed class TemplateParser
                 }
 
                 Flush();
-                string expr = raw.Substring(i + 1, close - i - 1);
+                string expr = DecodeOutsideLiterals(raw.Substring(i + 1, close - i - 1));
                 if (expr.Trim().Length == 0)
                 {
                     Errors.Add(new TemplateError(baseOffset + i, baseOffset + close + 1, "Empty expression '{}'; put a C# expression between the braces"));
@@ -621,6 +621,36 @@ internal sealed class TemplateParser
         }
 
         return sb.ToString();
+    }
+
+    // Character references in an expression are HTML's (a quote written &quot; inside a quoted attribute), but the text of a C# string
+    // or character literal is the author's and stays as written.
+    private static string DecodeOutsideLiterals(string expr)
+    {
+        if (expr.IndexOf('&') < 0)
+        {
+            return expr;
+        }
+
+        var sb = new StringBuilder();
+        int from = 0;
+        for (int i = 0; i < expr.Length; i++)
+        {
+            if (expr[i] is '"' or '\'')
+            {
+                int end = SkipLiteral(expr, i);
+                if (end < 0)
+                {
+                    break;
+                }
+
+                sb.Append(Decode(expr.Substring(from, i - from))).Append(expr, i, end - i + 1);
+                from = end + 1;
+                i = end;
+            }
+        }
+
+        return sb.Append(Decode(expr.Substring(from))).ToString();
     }
 
     private static string Decode(string s)

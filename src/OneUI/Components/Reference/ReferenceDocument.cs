@@ -348,27 +348,40 @@ public sealed partial class ReferenceDocument : IChangeSink, IDocumentQueries, O
     private void Run(Action a)
     {
         UiContext ctx = Context ?? throw new InvalidOperationException("Set ReferenceDocument.Context to the UiContext before dispatching events.");
-        ctx.Batch(() =>
-        {
-            a();
-            DrainFocusEvents();
-        });
+        // No batch around the whole action: each listener's changes reach the document before the next one runs and before the
+        // default action, as in a browser.
+        a();
+        DrainFocusEvents();
     }
 
     private void Dispatch(DomNode target, DomEvent e)
     {
         UiContext ctx = Context!;
         bool bubbles = DomEvents.Bubbles(e.Type);
-        for (DomNode? n = target; n is not null && !e.PropagationStopped; n = n.Parent)
+        if (!bubbles && target.Tag is not ("audio" or "video"))
         {
+            // The media event names mean that only at a media element; a custom element's event of the same name bubbles.
+            bubbles = DomEvents.IsMediaOnly(e.Type);
+        }
+
+        // The path is fixed before the first listener runs, whatever the listeners then move or remove.
+        var path = new List<DomNode> { target };
+        for (DomNode? n = target.Parent; bubbles && n is not null; n = n.Parent)
+        {
+            path.Add(n);
+        }
+
+        foreach (DomNode n in path)
+        {
+            if (e.PropagationStopped)
+            {
+                break;
+            }
+
             if (n.Listens(e.Type))
             {
                 ctx.Dispatch(n.Id, e);
-            }
-
-            if (!bubbles)
-            {
-                break;
+                ctx.CommitAfterListener();
             }
         }
     }

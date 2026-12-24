@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- `ReferenceDocument` applies what a listener changes before the next listener and before the default action, as a browser does: a `click`, `keydown` or `keyup` listener that disables, removes or retypes a submit button stops the submission, a `label` uses the `for` it has after its listeners ran, and a checkbox or radio button is already changed when its `click` listener runs (and changes back if the event is canceled). A test that counts `Commits` may now see one for each listener.
+- In `ReferenceDocument`, clicking a radio button that is already checked no longer raises `input` and `change`.
+- In `ReferenceDocument`, an event named like a media event (`play`, `ended`, …) raised on an element that is not `<audio>` or `<video>`, such as a custom element's own event, bubbles again.
+- Character references inside a `{expression}`, such as `&quot;` in a quoted attribute, are decoded. The text of a C# string or character literal is left as written.
+- `ReferenceDocument`: `Load()` on a media element puts `PlaybackRate` back to `DefaultPlaybackRate`.
+
 ## [1.6.2] - 2026-12-24
 
 ### Fixed

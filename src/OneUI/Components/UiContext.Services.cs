@@ -152,6 +152,16 @@ public sealed partial class UiContext
         CommitNow();
     }
 
+    // For a document that delivers its own events: commits what a listener changed, also inside a caller's batch. Skipped where a commit
+    // cannot start, as for an event raised while one is being applied.
+    internal void CommitAfterListener()
+    {
+        if (!_busy && !_flushing)
+        {
+            CommitNow();
+        }
+    }
+
     private IDocumentQueries Ask()
     {
         IDocumentQueries q = Queries ?? throw new InvalidOperationException("This backend answers no layout or focus queries (UiContext.Queries); check HasQueries.");
