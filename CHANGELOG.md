@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-25
+
 ### Before you upgrade
 
 - **Component tests.** `ReferenceDocument` now applies each listener's changes before the next one runs. A test that counts `Commits` may see more of them, and a test whose handler disables or removes a submit button now sees the submission stop.
@@ -15,6 +17,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - In `ReferenceDocument`, an event named like a media event (`play`, `ended`, …) raised on an element that is not `<audio>` or `<video>`, such as a custom element's own event, bubbles again.
 - Character references inside a `{expression}`, such as `&quot;` in a quoted attribute, are decoded. The text of a C# string or character literal is left as written.
 - `ReferenceDocument`: `Load()` on a media element puts `PlaybackRate` back to `DefaultPlaybackRate`.
+
+### Changed
+
+- Needs OneFont 1.10.1, which limits the work a small hostile font can cause.
 
 ## [1.6.2] - 2026-12-24
 

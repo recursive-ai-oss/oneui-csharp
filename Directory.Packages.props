@@ -4,7 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The one* family: the only packages the library may depend on. -->
-    <PackageVersion Include="RecursiveAI.OneFont" Version="1.10.0" />
+    <PackageVersion Include="RecursiveAI.OneFont" Version="1.10.1" />
   </ItemGroup>
   <ItemGroup>
     <!-- The markup compiler runs inside the compiler; PrivateAssets="all" keeps it out of consumers. -->
